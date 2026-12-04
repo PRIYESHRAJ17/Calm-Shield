@@ -1,3 +1,5 @@
+import { getActivePack } from '../engine/packs';
+import type { ConstraintFlags, PackId } from '../engine/types';
 import type {
   GuidanceItem,
   LanguageCode,
@@ -6,10 +8,22 @@ import type {
 } from '../types/analysis';
 
 // ============================================================================
-// === SATURDAY 11:00 AM CUSTOMIZATION POINT ==================================
-// Everything domain-specific lives here so the template stays 100% generic
-// until the sealed problem statement is revealed at kickoff.
+// === SATURDAY 10:30 AM RETARGETING POINT ====================================
+// 1. Pick ACTIVE_PACK_ID ('generalFraudShield' | 'voiceCloneCall' |
+//    'videoImpersonation' | 'elderCopilot' | 'postScamContainment')
+// 2. Paste verbatim Problem Statement, Challenge, Example & Constraints into PS_CONTEXT_SLOT
+// 3. Flip any RUNTIME_CONSTRAINTS if required by the PS
 // ============================================================================
+
+export const ACTIVE_PACK_ID: PackId = 'generalFraudShield';
+
+export const PS_CONTEXT_SLOT = '';
+
+export const RUNTIME_CONSTRAINTS: ConstraintFlags = {
+  noDataStorage: true,
+  mustWorkOffline: false,
+  mustCiteSource: false,
+};
 
 export const APP_CONFIG = {
   brandName: 'Calm Shield',
@@ -17,50 +31,14 @@ export const APP_CONFIG = {
   defaultCooldownSeconds: 90,
 } as const;
 
-export const TEMPLATE_PRESETS: PresetSample[] = [
-  {
-    id: 'sample-high',
-    severityHint: 'high',
-    label: {
-      en: 'High Priority Sample',
-      hinglish: 'High Priority Sample',
-      hi: 'तत्काल जांच नमूना',
-    },
-    text: {
-      en: 'Sample input requiring immediate pause: claims urgent deadline within 10 minutes, asks to stay isolated and act right away without verifying independently.',
-      hinglish: 'Sample input jisme turant rukne ki zaroorat hai: 10 minute ki urgent deadline aur kisi se baat na karke turant action lene ka pressure.',
-      hi: 'तुरंत रुकने वाला नमूना संदेश: 10 मिनट की समय-सीमा का दबाव डालकर बिना जांचे तुरंत कदम उठाने के लिए कह रहा है।',
-    },
-  },
-  {
-    id: 'sample-caution',
-    severityHint: 'caution',
-    label: {
-      en: 'Needs Review Sample',
-      hinglish: 'Verify Karne Wala Sample',
-      hi: 'संदिग्ध जांच नमूना',
-    },
-    text: {
-      en: 'Sample input with mixed signals: includes an unfamiliar external link and requests an unusual confirmation step before proceeding.',
-      hinglish: 'Mixed signals wala sample: ek anjaan external link aur unusual verification step maang raha hai.',
-      hi: 'मिश्रित संकेतों वाला नमूना: एक अनजान बाहरी लिंक और असामान्य पुष्टि करने का अनुरोध शामिल है।',
-    },
-  },
-  {
-    id: 'sample-safe',
-    severityHint: 'safe',
-    label: {
-      en: 'Safe Control Sample',
-      hinglish: 'Safe Control Sample',
-      hi: 'सुरक्षित नियंत्रण नमूना',
-    },
-    text: {
-      en: 'Sample routine informational notice with no pressure, no secrecy demand, and standard official self-service instructions.',
-      hinglish: 'Normal informational notice jisme koi pressure, secrecy ya jaldi baazi nahi hai.',
-      hi: 'सामान्य सूचनात्मक संदेश जिसमें कोई दबाव, गोपनीयता की मांग या जल्दबाज़ी नहीं है।',
-    },
-  },
-];
+const activePack = getActivePack(ACTIVE_PACK_ID);
+
+export const TEMPLATE_PRESETS: PresetSample[] = activePack.presets.map((p) => ({
+  id: p.id,
+  severityHint: p.severityHint,
+  label: p.label,
+  text: p.text,
+}));
 
 export const PRIVACY_SCOPES: PrivacyScopeItem[] = [
   {
@@ -194,37 +172,8 @@ export const GUIDANCE_ITEMS: GuidanceItem[] = [
   },
 ];
 
-export const DEFAULT_SYSTEM_PROMPT = `You are a calm, protective multimodal AI assistant helping an ordinary, possibly anxious user evaluate an input (text, voice audio, image, or video frames).
-Return STRICT JSON matching this exact schema (no markdown fences):
-{
-  "severity": "safe" | "caution" | "high",
-  "score": number (0 to 100),
-  "headline": "Short plain-language headline (max 8 words)",
-  "plainSummary": "2 clear, empathetic sentences without technical jargon",
-  "calmingInstruction": "1 concrete, reassuring instruction for what to do right now",
-  "signals": [
-    { "label": "Short Label", "value": "Concise finding (max 4 words)", "tone": "safe" | "caution" | "danger" | "neutral" },
-    { "label": "Short Label", "value": "Concise finding (max 4 words)", "tone": "safe" | "caution" | "danger" | "neutral" },
-    { "label": "Short Label", "value": "Concise finding (max 4 words)", "tone": "safe" | "caution" | "danger" | "neutral" }
-  ],
-  "detectedReasons": ["Plain reason 1", "Plain reason 2", "Plain reason 3"],
-  "recommendedActions": [
-    { "title": "Step 1 title", "detail": "Plain step 1 instruction" },
-    { "title": "Step 2 title", "detail": "Plain step 2 instruction" },
-    { "title": "Step 3 title", "detail": "Plain step 3 instruction" }
-  ],
-  "cooldownSeconds": number (0 for safe, 60 for caution, 90 for high),
-  "rawReasoning": "Concise technical reasoning for reviewers"
-}
-Always respond in the user's requested language mode (` +
-  `'en' = clear Indian English, 'hinglish' = natural everyday Hinglish, 'hi' = clear simple Hindi in Devanagari).`;
+export const DEFAULT_SYSTEM_PROMPT = activePack.promptBlocks.role;
 
 export function buildDomainPrompt(language: LanguageCode): string {
-  const langRule =
-    language === 'hi'
-      ? 'Respond in clear, simple Hindi (Devanagari script) for every human-facing field.'
-      : language === 'hinglish'
-      ? 'Respond in natural, easy-to-read Hinglish (Roman script) for every human-facing field.'
-      : 'Respond in clear, calm, plain English for every human-facing field.';
-  return `${DEFAULT_SYSTEM_PROMPT}\nLanguage requirement: ${langRule}`;
+  return `${DEFAULT_SYSTEM_PROMPT} Respond in ${language}.`;
 }

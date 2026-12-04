@@ -1,0 +1,286 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { handleAnalyzeRequest } from '../../api/analyze.ts';
+import { handleHealthRequest } from '../../api/health.ts';
+import { buildActionPlan, OFFICIAL_CONTACTS } from '../../src/engine/actions.ts';
+import { ingestRequest } from '../../src/engine/ingest.ts';
+import { mergeAnalysis } from '../../src/engine/merge.ts';
+import { getActivePack, listPacks } from '../../src/engine/packs/index.ts';
+import { presentToUI } from '../../src/engine/present.ts';
+import { runProviderChain } from '../../src/engine/providers/chainRunner.ts';
+import { MockProvider } from '../../src/engine/providers/mockProvider.ts';
+import { runRulesEngine } from '../../src/engine/providers/rulesProvider.ts';
+import { normalizeThinkingLevel, parseModelChain } from '../../src/engine/runtime.config.ts';
+import { analyzeSignals, normalizeScamText } from '../../src/engine/signals.ts';
+import { scrubUntrustedPhonesAndUrls, validateModelOutput } from '../../src/engine/validate.ts';
+import { encodePcm16MonoWavBytes } from '../../src/lib/mediaUtils.ts';
+
+describe('runtime.config', () => {
+  it('never defaults to deprecated gemini-2.5-flash and clamps MINIMAL to LOW', () => {
+    const chain = parseModelChain('gemini-2.5-flash,gemini-3.8-flash');
+    assert.ok(!chain.includes('gemini-2.5-flash'));
+    assert.deepEqual(chain, ['gemini-3.8-flash']);
+    assert.equal(normalizeThinkingLevel('MINIMAL'), 'LOW');
+    assert.equal(normalizeThinkingLevel('medium'), 'MEDIUM');
+  });
+});
+
+describe('ingest', () => {
+  it('rejects empty input with calm friendly message', () => {
+    const res = ingestRequest({ text: '   ', language: 'hi' });
+    assert.equal(res.ok, false);
+    if (!res.ok) {
+      assert.equal(res.errorCode, 'EMPTY_INPUT');
+      assert.ok(res.userMessage.hi.length > 10);
+    }
+  });
+
+  it('truncates giant input with notice instead of crashing', () => {
+    const huge = 'urgent scam test '.repeat(2000);
+    const res = ingestRequest({ text: huge, language: 'en' });
+    assert.equal(res.ok, true);
+    if (res.ok) {
+      assert.equal(res.evidence.truncated, true);
+      assert.ok(res.evidence.rawText.length <= 12000);
+      assert.ok(res.evidence.notices.some((n) => n.includes('trimmed')));
+    }
+  });
+
+  it('skips unsupported media while continuing with valid modalities', () => {
+    const res = ingestRequest({
+      text: 'CBI officer wants Rs 50,000 now',
+      attachments: [
+        { kind: 'image', name: 'bad.exe', mimeType: 'application/x-msdownload', base64Data: 'AAA' },
+      ],
+    });
+    assert.equal(res.ok, true);
+    if (res.ok) {
+      assert.equal(res.evidence.attachments.length, 0);
+      assert.ok(res.evidence.notices.some((n) => n.includes('Unsupported image format')));
+    }
+  });
+
+  it('flags silent video frames explicitly as missing audio', () => {
+    const res = ingestRequest({
+      text: 'Video call clip',
+      attachments: [
+        { kind: 'video', name: 'clip.mp4', mimeType: 'video/mp4', videoFrames: ['AAA', 'BBB'] },
+      ],
+    });
+    assert.equal(res.ok, true);
+    if (res.ok) {
+      assert.equal(res.evidence.hasAudio, false);
+      assert.equal(res.evidence.hasVideoFrames, true);
+      assert.ok(res.evidence.missingModalities.some((m) => m.includes('silent frames')));
+    }
+  });
+});
+
+describe('signals & obfuscation', () => {
+  it('normalizes spaced letters, leetspeak, and Cyrillic homoglyphs', () => {
+    const { deobfuscated } = normalizeScamText('СВІ оffісеr asks for o t p and 4nydesk');
+    assert.ok(deobfuscated.includes('cbi'));
+    assert.ok(deobfuscated.includes('otp'));
+    assert.ok(deobfuscated.includes('anydesk'));
+  });
+
+  it('keeps pressure alone at most caution, but escalates pressure+money to high', () => {
+    const pOnly = ingestRequest({ text: 'Please reply urgently within 10 minutes.' });
+    assert.ok(pOnly.ok);
+    const sig1 = analyzeSignals(pOnly.evidence);
+    assert.notEqual(sig1.floorVerdict, 'high');
+
+    const pMoney = ingestRequest({ text: 'Urgently within 10 minutes transfer Rs 5,000 via UPI!' });
+    assert.ok(pMoney.ok);
+    const sig2 = analyzeSignals(pMoney.evidence);
+    assert.equal(sig2.floorVerdict, 'high');
+  });
+
+  it('keeps legitimate requested OTP & bank debit alert safe', () => {
+    const debit = ingestRequest({
+      text: 'INR 1200 debited from A/c XX1234 via UPI. Avl Bal INR 9000. Never share OTP with anyone.',
+    });
+    assert.ok(debit.ok);
+    const sig = analyzeSignals(debit.evidence);
+    assert.equal(sig.floorVerdict, 'safe');
+    assert.equal(sig.calibrationSafeOverride, true);
+  });
+});
+
+describe('validate & whitelist scrubber', () => {
+  it('scrubs non-whitelisted phone numbers and URLs while preserving 1930 and cybercrime.gov.in', () => {
+    const scrubbed = scrubUntrustedPhonesAndUrls(
+      'Call +91 9876543210 or 1800-111-2222 or visit http://fake-sbi.xyz. Official: 1930 and https://cybercrime.gov.in',
+    );
+    assert.ok(!scrubbed.includes('9876543210'));
+    assert.ok(!scrubbed.includes('1800-111-2222'));
+    assert.ok(!scrubbed.includes('fake-sbi.xyz'));
+    assert.ok(scrubbed.includes('1930'));
+    assert.ok(scrubbed.includes('https://cybercrime.gov.in'));
+  });
+
+  it('rejects invalid schema and drops non-whitelist contact IDs', () => {
+    const bad = validateModelOutput({ verdict: 'maybe' }, 'en');
+    assert.equal(bad.valid, false);
+  });
+});
+
+describe('chainRunner & merge safety floors', () => {
+  it('repairs malformed JSON on first retry and falls back across 404/429/timeout', async () => {
+    const ing = ingestRequest({ text: 'CBI officer digital arrest transfer Rs 50,000 now' });
+    assert.ok(ing.ok);
+    const sig = analyzeSignals(ing.evidence);
+    const pack = getActivePack('generalFraudShield');
+
+    const repairMock = new MockProvider({ 'gemini-3.8-flash': 'malformed-json' });
+    const repaired = await runProviderChain({
+      provider: repairMock,
+      config: {
+        modelChain: ['gemini-3.8-flash', 'gemini-3.6-flash'],
+        thinkingLevel: 'LOW',
+        perCallTimeoutMs: 5000,
+        maxRetriesPerModel: 1,
+        maxRepairRetries: 1,
+        forceRules: false,
+        strictMode: true,
+      },
+      evidence: ing.evidence,
+      signals: sig,
+      pack,
+      skipSleep: true,
+    });
+    assert.equal(repaired.source, 'model');
+    assert.equal(repairMock.calls.length, 2);
+
+    const failMock = new MockProvider({
+      'gemini-3.8-flash': 'deprecated-404',
+      'gemini-3.6-flash': 'rate-limit-429',
+    });
+    const fallback = await runProviderChain({
+      provider: failMock,
+      config: {
+        modelChain: ['gemini-3.8-flash', 'gemini-3.6-flash'],
+        thinkingLevel: 'LOW',
+        perCallTimeoutMs: 5000,
+        maxRetriesPerModel: 1,
+        maxRepairRetries: 1,
+        forceRules: false,
+        strictMode: true,
+      },
+      evidence: ing.evidence,
+      signals: sig,
+      pack,
+      skipSleep: true,
+    });
+    assert.equal(fallback.source, 'rules');
+    assert.equal(fallback.degraded, true);
+  });
+
+  it('never lets a model "safe" verdict override a hard scam floor', async () => {
+    const res = await handleAnalyzeRequest(
+      { text: 'CBI digital arrest: stay on video call, do not tell anyone, pay Rs 50,000 now!' },
+      { provider: new MockProvider({ 'gemini-3.8-flash': 'force-safe-on-scam' }), skipSleep: true },
+    );
+    assert.equal(res.status, 200);
+    assert.equal(res.payload.severity, 'high');
+  });
+
+  it('sanitizes over-confident deepfake claims and refuses audio claims on silent video', () => {
+    const ing = ingestRequest({
+      text: 'Silent video clip',
+      attachments: [{ kind: 'video', name: 'v.mp4', mimeType: 'video/mp4', videoFrames: ['AAA'] }],
+    });
+    assert.ok(ing.ok);
+    const sig = analyzeSignals(ing.evidence);
+    const pack = getActivePack('videoImpersonation');
+    const rulesOut = runRulesEngine({ evidence: ing.evidence, signals: sig, pack });
+    rulesOut.deepfakeAssessment = {
+      level: 'strong_cues',
+      basis: [{ modality: 'audio', cue: 'Voice sounds robotic' }],
+      limits: '99% probability fake',
+    };
+    const merged = mergeAnalysis({
+      evidence: ing.evidence,
+      signals: sig,
+      modelResult: rulesOut,
+      pack,
+      source: 'model',
+      modelUsed: 'gemini-3.8-flash',
+      degraded: false,
+    });
+    assert.equal(merged.deepfakeAssessment.level, 'cannot_assess');
+    assert.ok(merged.deepfakeAssessment.limits.includes('Silent video frames only'));
+  });
+});
+
+describe('packs, actions, presenter, WAV encoder, health', () => {
+  it('loads all 5 domain packs and builds valid UI contract', () => {
+    const packs = listPacks();
+    assert.equal(packs.length, 5);
+    const ing = ingestRequest({ text: 'I already sent Rs 10,000 to scammer', language: 'en' });
+    assert.ok(ing.ok);
+    const sig = analyzeSignals(ing.evidence);
+    const pack = getActivePack('postScamContainment');
+    const raw = runRulesEngine({ evidence: ing.evidence, signals: sig, pack });
+    const final = mergeAnalysis({
+      evidence: ing.evidence,
+      signals: sig,
+      modelResult: raw,
+      pack,
+      source: 'rules',
+      modelUsed: 'rules',
+      degraded: true,
+    });
+    assert.equal(final.situation, 'already_paid');
+    assert.ok(final.contacts.some((c) => c.id === OFFICIAL_CONTACTS.helpline_1930.id));
+
+    const ui = presentToUI({
+      final,
+      evidence: ing.evidence,
+      latencyMs: 25,
+      payloadSha256: 'abc',
+    });
+    assert.equal(ui.signals.length, 3);
+    assert.ok(ui.detectedReasons.length >= 2);
+    assert.ok(ui.recommendedActions.length >= 3);
+    assert.equal(new Set(ui.detectedReasons).size, ui.detectedReasons.length);
+  });
+
+  it('encodes valid RIFF/WAVE header for mono 16kHz audio', () => {
+    const wav = encodePcm16MonoWavBytes(new Float32Array([0, 0.5, -0.5, 0]), 16000);
+    assert.equal(String.fromCharCode(...wav.slice(0, 4)), 'RIFF');
+    assert.equal(String.fromCharCode(...wav.slice(8, 12)), 'WAVE');
+    assert.equal(wav.byteLength, 44 + 8);
+  });
+
+  it('reports health cleanly with and without key', async () => {
+    const noKey = await handleHealthRequest({ apiKey: '' });
+    assert.equal(noKey.status, 200);
+    assert.equal(noKey.payload.keyPresent, false);
+
+    const withMockPing = await handleHealthRequest({
+      apiKey: 'fake-test-key',
+      pingFn: async (model) => {
+        if (model === 'gemini-3.6-flash') throw new Error('404 not found');
+      },
+    });
+    assert.equal(withMockPing.payload.keyPresent, true);
+    assert.equal(withMockPing.payload.primaryOk, true);
+    assert.equal(withMockPing.payload.models[0].ok, true);
+    assert.equal(withMockPing.payload.models[1].ok, false);
+  });
+
+  it('builds time-ordered containment actions with verified channels only', () => {
+    const plan = buildActionPlan({
+      situation: 'already_paid',
+      verdict: 'high',
+      language: 'en',
+      pack: getActivePack('postScamContainment'),
+      headline: 'Already paid',
+    });
+    assert.equal(plan.doNow.length, 3);
+    assert.ok(plan.doNow[1].detail.includes('1930'));
+    assert.ok(plan.doNow[1].detail.includes('cybercrime.gov.in'));
+    assert.equal(plan.testQuestions.length, 2);
+  });
+});

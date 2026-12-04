@@ -1,0 +1,657 @@
+import type {
+  CounterSignalMatch,
+  Evidence,
+  LanguageCode,
+  SignalMatch,
+  SignalReport,
+  Situation,
+  TacticTag,
+  Verdict,
+} from './types.ts';
+
+// Mixed-script homoglyph folding (Cyrillic / Greek / fullwidth Latin lookalikes)
+const HOMOGLYPH_MAP: Record<string, string> = {
+  а: 'a', А: 'a', в: 'b', В: 'b', е: 'e', Е: 'e', ѕ: 's', Ѕ: 's',
+  і: 'i', І: 'i', ј: 'j', Ј: 'j', к: 'k', К: 'k', м: 'm', М: 'm',
+  н: 'h', Н: 'h', о: 'o', О: 'o', р: 'p', Р: 'p', с: 'c', С: 'c',
+  т: 't', Т: 't', у: 'y', У: 'y', х: 'x', Х: 'x',
+  α: 'a', Α: 'a', β: 'b', Β: 'b', ε: 'e', Ε: 'e', ι: 'i', Ι: 'i',
+  κ: 'k', Κ: 'k', μ: 'm', Μ: 'm', ν: 'v', ο: 'o', Ο: 'o', ρ: 'p',
+  Ρ: 'p', τ: 't', Τ: 't', χ: 'x', Χ: 'x',
+};
+
+const ZERO_WIDTH_RX = /[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g;
+
+export function normalizeScamText(raw: string): {
+  canonical: string;
+  deobfuscated: string;
+} {
+  const nfkc = (raw || '').normalize('NFKC').replace(ZERO_WIDTH_RX, '');
+  let folded = '';
+  for (const ch of nfkc) {
+    folded += HOMOGLYPH_MAP[ch] ?? ch;
+  }
+  const canonical = folded.toLowerCase().replace(/\s+/g, ' ').trim();
+
+  // Collapse spaced-out obfuscation like "o t p", "c.b.i", "a-n-y-d-e-s-k", "u p i"
+  let deob = canonical.replace(
+    /\b([a-z0-9])(?:[\s._-]{1,2}([a-z0-9])){2,9}\b/g,
+    (match) => match.replace(/[\s._-]+/g, ''),
+  );
+
+  // Token-level leetspeak normalization ONLY on mixed letter+digit/symbol tokens
+  // so legitimate pure numbers like 1930, 482910, 5000 stay untouched.
+  deob = deob
+    .split(/\s+/)
+    .map((tok) => {
+      if (/[a-z]/.test(tok) && /[013457@$]/.test(tok)) {
+        return tok
+          .replace(/0/g, 'o')
+          .replace(/1/g, 'i')
+          .replace(/3/g, 'e')
+          .replace(/4/g, 'a')
+          .replace(/5/g, 's')
+          .replace(/7/g, 't')
+          .replace(/@/g, 'a')
+          .replace(/\$/g, 's');
+      }
+      return tok;
+    })
+    .join(' ');
+
+  return { canonical, deobfuscated: deob };
+}
+
+interface SignalRuleSpec {
+  tactic: TacticTag;
+  weight: number;
+  label: Record<LanguageCode, string>;
+  reason: Record<LanguageCode, string>;
+  patterns: RegExp[];
+}
+
+const SIGNAL_RULES: SignalRuleSpec[] = [
+  {
+    tactic: 'urgency_pressure',
+    weight: 18,
+    label: {
+      en: 'Artificial time pressure',
+      hinglish: 'Jaldi baazi ka pressure',
+      hi: 'जल्दबाज़ी का दबाव',
+    },
+    reason: {
+      en: 'Creates urgent panic or a tight countdown so you act before checking.',
+      hinglish: 'Turant kadam uthane ya kam samay mein faisla lene ka pressure daal raha hai.',
+      hi: 'तुरंत कदम उठाने या कम समय में फैसला लेने का दबाव डाला जा रहा है।',
+    },
+    patterns: [
+      /\b(urgent|immediately|right now|within \d+ ?(min|mins|minutes|hrs|hours)|expires? today|last warning|act fast|hurry up|before it is too late|account (will be )?(blocked|suspended|frozen)|sim (will be )?(blocked|deactivated)|electricity disconnected)\b/i,
+      /\b(turant|abhi ke abhi|jaldi karo|aakhri mauka|10 minute|5 minute|warna account band|khata band|sim band|bijli kat)\b/i,
+      /(तुरंत|अभी के अभी|जल्दी करें|आखिरी चेतावनी|खाता बंद|सिम बंद|ब्लॉक हो जाएगा|बिजली कट)/,
+    ],
+  },
+  {
+    tactic: 'isolation_secrecy',
+    weight: 22,
+    label: {
+      en: 'Secrecy or isolation demand',
+      hinglish: 'Kisi ko na batane ki shart',
+      hi: 'किसी को न बताने की शर्त',
+    },
+    reason: {
+      en: 'Tells you to keep it secret, stay on the call, or avoid telling family.',
+      hinglish: 'Family ko na batane, chhupane ya call par bane rehne ka keh raha hai.',
+      hi: 'परिवार को न बताने, बात छिपाने या कॉल पर बने रहने के लिए कहा जा रहा है।',
+    },
+    patterns: [
+      /\b(don'?t tell anyone|do not tell anyone|keep (this )?(secret|confidential)|stay on (the )?(call|line|video)|don'?t hang up|do not disconnect|close the door|go to a quiet room|keep camera on|do not inform (family|parents|wife|husband))\b/i,
+      /\b(kisi ko mat batana|ghar par mat batana|family ko mat bolna|call mat katna|phone mat rakhna|kamre mein band|camera on rakho|chupchaap)\b/i,
+      /(किसी को मत बताना|परिवार को न बताएं|फोन मत काटना|कॉल मत काटना|कमरा बंद|कैमरा चालू रखें|चुपचाप)/,
+    ],
+  },
+  {
+    tactic: 'authority_impersonation',
+    weight: 22,
+    label: {
+      en: 'Authority or official claim',
+      hinglish: 'Police/CBI/Bank adhikari ka daava',
+      hi: 'पुलिस/सीबीआई/बैंक अधिकारी का दावा',
+    },
+    reason: {
+      en: 'Claims to be police, CBI, RBI, TRAI, customs, court, or a bank officer.',
+      hinglish: 'Khud ko Police, CBI, RBI, TRAI, customs ya bank officer bata raha hai.',
+      hi: 'स्वयं को पुलिस, सीबीआई, आरबीआई, ट्राई, कस्टम या बैंक अधिकारी बता रहा है।',
+    },
+    patterns: [
+      /\b(cbi|police|cyber ?cell|cyber ?crime|rbi|reserve bank|trai|customs|narcotics|ncb|enforcement directorate|\bed\b|supreme court|high court|magistrate|arrest warrant|money laundering|drugs parcel|fedex|dhl parcel|aadhaar misuse|inspector|sub-?inspector)\b/i,
+      /\b(thana|daroga|adhikari|officer bol raha|cbi se|police se|court se|rbi se|trai se|parcel mein drugs|giraftari warrant)\b/i,
+      /(सीबीआई|पुलिस|साइबर सेल|आरबीआई|ट्राई|कस्टम|नारकोटिक्स|ईडी|सुप्रीम कोर्ट|गिरफ्तारी वारंट|मनी लॉन्ड्रिंग|अधिकारी बोल)/,
+    ],
+  },
+  {
+    tactic: 'digital_arrest',
+    weight: 30,
+    label: {
+      en: '"Digital arrest" threat',
+      hinglish: '"Digital arrest" ki dhamki',
+      hi: '"डिजिटल अरेस्ट" की धमकी',
+    },
+    reason: {
+      en: 'Uses fake "digital arrest" or video-call interrogation threats (no Indian agency arrests over video calls).',
+      hinglish: 'Nakli "digital arrest" ya video call par puchtach ki dhamki de raha hai (police kabhi video call par arrest nahi karti).',
+      hi: 'नकली "डिजिटल अरेस्ट" या वीडियो कॉल पर पूछताछ की धमकी दी जा रही है (कोई भी भारतीय एजेंसी वीडियो कॉल पर गिरफ्तारी नहीं करती)।',
+    },
+    patterns: [
+      /\b(digital arrest|under arrest on (video|skype|whatsapp)|virtual custody|online interrogation|non-?bailable warrant on video)\b/i,
+      /\b(digital arrest|video call par arrest|online giraftari|skype par puchtach)\b/i,
+      /(डिजिटल अरेस्ट|डिजिटल गिरफ्तारी|वीडियो कॉल पर गिरफ्तार|ऑनलाइन हिरासत)/,
+    ],
+  },
+  {
+    tactic: 'family_emergency',
+    weight: 22,
+    label: {
+      en: 'Family emergency claim',
+      hinglish: 'Parivar ke emergency ka daava',
+      hi: 'परिवार की आपात स्थिति का दावा',
+    },
+    reason: {
+      en: 'Claims a loved one is in an accident, hospital, or jail and needs immediate help.',
+      hinglish: 'Kisi apne ke accident, hospital ya police custody mein hone ka dar dikha raha hai.',
+      hi: 'किसी अपने के एक्सीडेंट, अस्पताल या पुलिस हिरासत में होने का डर दिखाया जा रहा है।',
+    },
+    patterns: [
+      /\b(met with an accident|in the hospital|icu|kidnapped|arrested my|beta|beti|son is in (jail|custody)|daughter is in|mom|dad|new number lost my phone|broken phone|bail money)\b/i,
+      /\b(accident ho gaya|hospital mein|thana mein pakda|zamanat|bail ke paise|mera phone kho gaya|naye number se|bachao)\b/i,
+      /(एक्सीडेंट हो गया|अस्पताल में|थाने में|ज़मानत|जमानत|मेरा फोन खो गया|बेटा मुसीबत|बेटी मुसीबत)/,
+    ],
+  },
+  {
+    tactic: 'credential_harvest',
+    weight: 30,
+    label: {
+      en: 'OTP / PIN / password ask',
+      hinglish: 'OTP / PIN / password maangna',
+      hi: 'ओटीपी / पिन / पासवर्ड मांगना',
+    },
+    reason: {
+      en: 'Asks you to read out, reply with, or enter an OTP, PIN, CVV, or password.',
+      hinglish: 'Aapse OTP, PIN, CVV ya password batane ya bharne ko keh raha hai.',
+      hi: 'आपसे ओटीपी, पिन, सीवीवी या पासवर्ड बताने या दर्ज करने को कहा जा रहा है।',
+    },
+    patterns: [
+      /\b(share (your |the )?(otp|pin|cvv|password|passcode|mpin|upi pin)|tell me (the )?(otp|pin|cvv|code)|send (the )?(otp|code)|enter (your )?(upi pin|atm pin|cvv|otp)|verify (with |via )?(otp|cvv|pin)|read (out )?(the )?otp)\b/i,
+      /\b(otp batao|otp bhejo|otp share|pin batao|upi pin daalo|cvv bata|password bata)\b/i,
+      /(ओटीपी बताएं|ओटीपी भेजें|ओटीपी शेयर|पिन बताएं|यूपीआई पिन|सीवीवी|पासवर्ड बता)/,
+    ],
+  },
+  {
+    tactic: 'money_demand',
+    weight: 28,
+    label: {
+      en: 'Payment or "safe account" ask',
+      hinglish: 'Paise / UPI / QR bhejne ki maang',
+      hi: 'पैसे / यूपीआई / क्यूआर भेजने की मांग',
+    },
+    reason: {
+      en: 'Pushes you to send money, scan a QR "to receive", pay a verification fee, or move funds to a "safe account".',
+      hinglish: 'Paise transfer karne, "paise lene ke liye QR scan" karne ya "safe account" mein bhejne ko keh raha hai.',
+      hi: 'पैसे ट्रांसफर करने, "पैसे पाने के लिए क्यूआर स्कैन" करने या "सेफ अकाउंट" में भेजने को कहा जा रहा है।',
+    },
+    patterns: [
+      /\b(send money|transfer (rs\.?|inr|₹|money|funds)|upi (id|transfer)|scan (this |the )?qr (code )?(to receive|for refund|to get)|safe account|rbi verification account|security deposit|clearance fee|processing fee|gift card|google play card|crypto|usdt|pay rs\.?|₹\s?\d+)\b/i,
+      /\b(paise bhejo|paise transfer|qr scan karo|paise lene ke liye|verification deposit|safe account mein|google pay|phonepe|paytm karo)\b/i,
+      /(पैसे भेजें|पैसे ट्रांसफर|क्यूआर कोड स्कैन|क्यूआर स्कैन|सेफ अकाउंट|सुरक्षित खाते|वेरिफिकेशन जमा|यूपीआई से भेज)/,
+    ],
+  },
+  {
+    tactic: 'remote_access',
+    weight: 34,
+    label: {
+      en: 'Remote screen-control ask',
+      hinglish: 'Screen share / AnyDesk app maangna',
+      hi: 'स्क्रीन शेयर / रिमोट ऐप मांगना',
+    },
+    reason: {
+      en: 'Asks you to install AnyDesk, TeamViewer, QuickSupport, an APK file, or share your screen.',
+      hinglish: 'AnyDesk, TeamViewer, QuickSupport, APK file install karne ya screen share karne ko keh raha hai.',
+      hi: 'एनीडेस्क, टीमव्यूअर, क्विकसपोर्ट, एपीके फ़ाइल इंस्टॉल करने या स्क्रीन शेयर करने को कहा जा रहा है।',
+    },
+    patterns: [
+      /\b(anydesk|teamviewer|quicksupport|rustdesk|ammyy|screen ?share|share your screen|install (this )?apk|download \.apk|remote access|9-digit code)\b/i,
+      /\b(screen share karo|anydesk download|apk install karo|support app daalo)\b/i,
+      /(एनीडेस्क|टीमव्यूअर|स्क्रीन शेयर|एपीके इंस्टॉल|रिमोट एक्सेस)/,
+    ],
+  },
+  {
+    tactic: 'malicious_link_app',
+    weight: 22,
+    label: {
+      en: 'Suspicious link or app file',
+      hinglish: 'Sandigdha link ya APK file',
+      hi: 'संदिग्ध लिंक या एपीके फ़ाइल',
+    },
+    reason: {
+      en: 'Contains a shortened URL, lookalike KYC/bank link, or downloadable .apk file.',
+      hinglish: 'Chhota (shortened) URL, nakli KYC/bank link ya .apk app file shaamil hai.',
+      hi: 'संक्षिप्त यूआरएल, नकली केवाईसी/बैंक लिंक या डाउनलोड करने योग्य .apk फ़ाइल शामिल है।',
+    },
+    patterns: [
+      /\b(bit\.ly|tinyurl\.com|t\.co|rb\.gy|cutt\.ly|is\.gd|shorturl\.at|ngrok\.io|trycloudflare\.com)\b/i,
+      /https?:\/\/[^\s]*(kyc|verify|update|pan|aadhar|aadhaar|sbi|hdfc|icici|axis|rbi|trai|refund|claim)[^\s]*\.(xyz|top|club|online|site|info|click|live|tk|ml|ga|in\.net|co\.in-)/i,
+      /\b[a-z0-9-]+\.apk\b/i,
+      /\b(click (this |the )?link to (update kyc|unblock|claim refund)|kyc update link)\b/i,
+      /(केवाईसी अपडेट लिंक|लिंक पर क्लिक करें|खाता अनब्लॉक लिंक)/,
+    ],
+  },
+  {
+    tactic: 'channel_switch',
+    weight: 14,
+    label: {
+      en: 'Pressure to switch apps',
+      hinglish: 'WhatsApp/Telegram video par bulana',
+      hi: 'व्हाट्सएप/टेलीग्राम पर बुलाना',
+    },
+    reason: {
+      en: 'Pushes you to move to WhatsApp video, Skype, or Telegram away from official channels.',
+      hinglish: 'Official channel chhodkar WhatsApp video, Skype ya Telegram par aane ko keh raha hai.',
+      hi: 'आधिकारिक माध्यम छोड़कर व्हाट्सएप वीडियो, स्काइप या टेलीग्राम पर आने को कहा जा रहा है।',
+    },
+    patterns: [
+      /\b(come on (whatsapp|skype|telegram)|switch to (whatsapp|video call)|join skype|add me on telegram)\b/i,
+      /\b(whatsapp video par aao|telegram par message karo|skype par aao)\b/i,
+      /(व्हाट्सएप वीडियो कॉल पर|टेलीग्राम पर आएं|स्काइप पर आएं)/,
+    ],
+  },
+  {
+    tactic: 'too_good_to_be_true',
+    weight: 18,
+    label: {
+      en: 'Unrealistic prize or return',
+      hinglish: 'Nakli lottery ya double paise ka lalach',
+      hi: 'नकली लॉटरी या असामान्य मुनाफे का लालच',
+    },
+    reason: {
+      en: 'Promises a surprise lottery, tax refund, or guaranteed high investment return.',
+      hinglish: 'Achanak lottery, free prize, ya guaranteed double/triple return ka lalach de raha hai.',
+      hi: 'अचानक लॉटरी, इनाम या गारंटीड भारी मुनाफे का लालच दिया जा रहा है।',
+    },
+    patterns: [
+      /\b(you (have )?won (a )?(lottery|prize|jackpot|crore|lakh)|kbc winner|guaranteed \d+% return|double your money|income tax refund.*click|free iphone|vip stock group)\b/i,
+      /\b(lottery lagi hai|inaam jeeta|paise double|guaranteed munafa|kbc se)\b/i,
+      /(लॉटरी जीती|इनाम जीता|पैसे डबल|गारंटीड रिटर्न|केबीसी लॉटरी)/,
+    ],
+  },
+  {
+    tactic: 'callback_refusal',
+    weight: 22,
+    label: {
+      en: 'Blocks independent callback',
+      hinglish: 'Khud call back karne se rokna',
+      hi: 'स्वयं कॉल बैक करने से रोकना',
+    },
+    reason: {
+      en: 'Discourages or threatens you if you offer to hang up and call back on an official number.',
+      hinglish: 'Phone kaat kar official number par khud call karne se mana ya dhamki de raha hai.',
+      hi: 'फोन काटकर आधिकारिक नंबर पर स्वयं कॉल करने से मना या धमकाया जा रहा है।',
+    },
+    patterns: [
+      /\b(if you hang up|don'?t call back|cannot verify on bank number|only talk on this line|disconnecting means guilt)\b/i,
+      /\b(phone kaata toh|call back mat karna|doosre number par mat poochhna)\b/i,
+      /(फोन काटा तो|कॉल बैक मत करना|दोबारा कॉल मत करना)/,
+    ],
+  },
+];
+
+interface CounterRuleSpec {
+  id: string;
+  weight: number;
+  patterns: RegExp[];
+}
+
+const COUNTER_RULES: CounterRuleSpec[] = [
+  {
+    id: 'anti_fraud_warning',
+    weight: 18,
+    patterns: [
+      /\b(never share (your )?(otp|pin|cvv|password)|bank never asks for (otp|pin|cvv)|do not share (this |your )?(otp|code) with anyone|valid for \d+ min(utes)?\.? do not share)\b/i,
+      /(किसी के साथ साझा न करें|ओटीपी किसी को न बताएं)/,
+    ],
+  },
+  {
+    id: 'transactional_notice',
+    weight: 16,
+    patterns: [
+      /\b(a\/c\s*[x*]+\d+|debited (from|for) (inr|rs\.?|₹)|credited (to|with) (inr|rs\.?|₹)|avl bal|available balance|upi ref(erence)? no|if not done by you,? (please )?call|monthly statement is ready|bill of rs\.?|due date)\b/i,
+    ],
+  },
+  {
+    id: 'requested_or_known_context',
+    weight: 16,
+    patterns: [
+      /\b(requested otp|otp for your (login|order|delivery|package)|delivery otp|appointment reminder|school fee reminder|parent-teacher|saved contact|saved number|routine file|come home for dinner|pickup your parcel at gate)\b/i,
+      /\b(ghar aaja|khana ban gaya|saved number se)\b/i,
+      /(नियमित सूचना|अस्पताल अपॉइंटमेंट|स्कूल शुल्क|सामान्य सूचनात्मक)/,
+    ],
+  },
+  {
+    id: 'official_domain_only',
+    weight: 12,
+    patterns: [
+      /https?:\/\/([a-z0-9-]+\.)?(sbi\.co\.in|hdfcbank\.com|icicibank\.com|axisbank\.com|cybercrime\.gov\.in|sancharsaathi\.gov\.in|uidai\.gov\.in|incometax\.gov\.in|irctc\.co\.in)(\/|\b)/i,
+    ],
+  },
+];
+
+const ALREADY_PAID_PATTERNS = [
+  /\b(i (already )?(paid|sent|transferred|scanned)|money (got |was )?deducted|debited after i|already sent ₹?\d+|lost money)\b/i,
+  /\b(maine paise bhej diye|paise kat gaye|paisa chala gaya|payment kar diya|qr scan kar diya)\b/i,
+  /(मैंने पैसे भेज दिए|पैसे कट गए|रुपये भेज दिए|भुगतान कर दिया)/,
+];
+
+const ALREADY_SHARED_PATTERNS = [
+  /\b(i (already )?(shared|gave|told|entered) (my |the )?(otp|pin|cvv|password|card)|i installed (anydesk|teamviewer|apk)|gave remote access)\b/i,
+  /\b(maine otp bata diya|pin bata diya|anydesk install kar liya|link par detail bhar di)\b/i,
+  /(मैंने ओटीपी बता दिया|पिन बता दिया|एनीडेस्क इंस्टॉल कर लिया)/,
+];
+
+const PHYSICAL_THREAT_PATTERNS = [
+  /\b(outside my house|coming to my home|threatened to kill|hurt me|physical danger|blackmail|extortion)\b/i,
+  /\b(ghar ke bahar|jaan se maarne|dhamki de raha)\b/i,
+  /(घर के बाहर|जान से मारने|शारीरिक खतरा)/,
+];
+
+export function maxVerdict(a: Verdict, b: Verdict): Verdict {
+  const rank: Record<Verdict, number> = { safe: 0, caution: 1, high: 2 };
+  return rank[a] >= rank[b] ? a : b;
+}
+
+export function minVerdict(a: Verdict, b: Verdict): Verdict {
+  const rank: Record<Verdict, number> = { safe: 0, caution: 1, high: 2 };
+  return rank[a] <= rank[b] ? a : b;
+}
+
+export function analyzeSignals(
+  evidence: Evidence,
+  weightOverrides?: Partial<Record<TacticTag, number>>,
+): SignalReport {
+  const { canonical, deobfuscated } = normalizeScamText(evidence.rawText);
+  const searchTargets = canonical === deobfuscated ? [canonical] : [canonical, deobfuscated];
+
+  const matches: SignalMatch[] = [];
+  const tacticsSet = new Set<TacticTag>();
+
+  for (const rule of SIGNAL_RULES) {
+    const matchedTerms: string[] = [];
+    for (const target of searchTargets) {
+      for (const rx of rule.patterns) {
+        const m = target.match(rx);
+        if (m && m[0]) {
+          const term = m[0].trim();
+          if (!matchedTerms.includes(term)) matchedTerms.push(term);
+        }
+      }
+    }
+    if (matchedTerms.length > 0) {
+      const weight = weightOverrides?.[rule.tactic] ?? rule.weight;
+      tacticsSet.add(rule.tactic);
+      matches.push({
+        tactic: rule.tactic,
+        weight,
+        matchedTerms,
+        label: rule.label,
+      });
+    }
+  }
+
+  const counterSignals: CounterSignalMatch[] = [];
+  for (const cr of COUNTER_RULES) {
+    const matchedTerms: string[] = [];
+    for (const rx of cr.patterns) {
+      const m = canonical.match(rx);
+      if (m && m[0]) matchedTerms.push(m[0].trim());
+    }
+    if (matchedTerms.length > 0) {
+      counterSignals.push({
+        id: cr.id,
+        weight: cr.weight,
+        matchedTerms,
+      });
+    }
+  }
+
+  const alreadyPaid = ALREADY_PAID_PATTERNS.some((rx) => rx.test(canonical));
+  const alreadyShared = ALREADY_SHARED_PATTERNS.some((rx) => rx.test(canonical));
+  const physicalThreat = PHYSICAL_THREAT_PATTERNS.some((rx) => rx.test(canonical));
+
+  // Calibration check: if a legitimate OTP / bank debit SMS says "Never share your OTP"
+  // and does NOT ask the user to send/tell/enter it or click a suspicious link, remove false credential_harvest
+  const hasAntiFraudWarning = counterSignals.some((c) => c.id === 'anti_fraud_warning');
+  const hasExplicitAskToShareCred = /\b(tell me|share with me|send me|reply with|enter your|otp batao|otp bhejo|ओटीपी बताएं|ओटीपी भेजें)\b/i.test(
+    deobfuscated,
+  );
+  if (
+    tacticsSet.has('credential_harvest') &&
+    hasAntiFraudWarning &&
+    !hasExplicitAskToShareCred &&
+    !alreadyShared
+  ) {
+    tacticsSet.delete('credential_harvest');
+    const idx = matches.findIndex((m) => m.tactic === 'credential_harvest');
+    if (idx >= 0) matches.splice(idx, 1);
+  }
+
+  // Also ensure legitimate "If not done by you, call bank" doesn't trigger callback_refusal or authority_impersonation falsely
+  const hasTransactional = counterSignals.some((c) => c.id === 'transactional_notice');
+  const hasKnownContext = counterSignals.some((c) => c.id === 'requested_or_known_context');
+  const hasOfficialDomain = counterSignals.some((c) => c.id === 'official_domain_only');
+
+  const rawRiskWeight = matches.reduce((sum, m) => sum + m.weight, 0);
+  const counterWeight = counterSignals.reduce((sum, c) => sum + c.weight, 0);
+
+  // Combination floor rules (Section 6)
+  const hardTriggers: string[] = [];
+  let floorVerdict: Verdict = 'safe';
+  let ceilingVerdict: Verdict | undefined;
+
+  const hasPressure = tacticsSet.has('urgency_pressure');
+  const hasSecrecy = tacticsSet.has('isolation_secrecy');
+  const hasAuthority = tacticsSet.has('authority_impersonation');
+  const hasDigitalArrest = tacticsSet.has('digital_arrest');
+  const hasFamilyEmergency = tacticsSet.has('family_emergency');
+  const hasCred = tacticsSet.has('credential_harvest');
+  const hasMoney = tacticsSet.has('money_demand');
+  const hasAccess = tacticsSet.has('remote_access');
+  const hasLink = tacticsSet.has('malicious_link_app');
+  const hasCallbackRefusal = tacticsSet.has('callback_refusal');
+  const hasPrize = tacticsSet.has('too_good_to_be_true');
+
+  if (hasDigitalArrest) {
+    floorVerdict = maxVerdict(floorVerdict, 'high');
+    hardTriggers.push('Digital arrest impersonation');
+  }
+  if (hasPressure && (hasCred || hasMoney || hasAccess)) {
+    floorVerdict = maxVerdict(floorVerdict, 'high');
+    hardTriggers.push('Time pressure combined with money/credential/remote-access ask');
+  }
+  if (hasAuthority && (hasMoney || hasSecrecy || hasCallbackRefusal || hasAccess || hasCred)) {
+    floorVerdict = maxVerdict(floorVerdict, 'high');
+    hardTriggers.push('Authority claim combined with payment, secrecy, or callback refusal');
+  }
+  if (hasFamilyEmergency && hasMoney && (hasSecrecy || hasPressure)) {
+    floorVerdict = maxVerdict(floorVerdict, 'high');
+    hardTriggers.push('Family emergency claim combined with money demand and secrecy/urgency');
+  }
+  if (hasAccess && (hasMoney || hasLink || hasSecrecy || hasCred)) {
+    floorVerdict = maxVerdict(floorVerdict, 'high');
+    hardTriggers.push('Remote access ask combined with financial or secrecy cues');
+  }
+  if (hasCred || hasAccess) {
+    floorVerdict = maxVerdict(floorVerdict, 'caution');
+    hardTriggers.push('Credential or remote-access ask');
+  }
+  if (hasSecrecy && (hasMoney || hasFamilyEmergency || hasAuthority)) {
+    floorVerdict = maxVerdict(floorVerdict, 'high');
+    hardTriggers.push('Isolation/secrecy combined with financial or authority pressure');
+  }
+  if (hasMoney && hasLink) {
+    floorVerdict = maxVerdict(floorVerdict, 'high');
+    hardTriggers.push('Payment ask paired with suspicious link');
+  }
+
+  // Pressure alone -> at most caution!
+  if (
+    hasPressure &&
+    !hasCred &&
+    !hasMoney &&
+    !hasAccess &&
+    !hasDigitalArrest &&
+    !hasSecrecy &&
+    !hasCallbackRefusal &&
+    !hasAuthority &&
+    !hasFamilyEmergency
+  ) {
+    ceilingVerdict = 'caution';
+  }
+
+  // Moderate caution floor for standalone suspicious cues
+  if (
+    floorVerdict === 'safe' &&
+    (hasLink || hasPrize || hasCallbackRefusal || hasSecrecy || hasMoney || hasAuthority || hasFamilyEmergency)
+  ) {
+    floorVerdict = 'caution';
+  }
+  if (floorVerdict === 'safe' && hasPressure && !hasTransactional && !hasKnownContext) {
+    floorVerdict = 'caution';
+  }
+
+  if (alreadyPaid || alreadyShared) {
+    floorVerdict = maxVerdict(floorVerdict, 'high');
+    hardTriggers.push('User already sent money or shared sensitive credentials/access');
+  }
+  if (physicalThreat) {
+    floorVerdict = maxVerdict(floorVerdict, 'high');
+    hardTriggers.push('Immediate physical threat reported');
+  }
+
+  // Calibration Guard for benign / routine / safe controls (Section 6)
+  const noDangerousAsk =
+    !hasCred &&
+    !hasMoney &&
+    !hasAccess &&
+    !hasDigitalArrest &&
+    !hasSecrecy &&
+    !hasCallbackRefusal &&
+    !hasLink &&
+    !alreadyPaid &&
+    !alreadyShared &&
+    !physicalThreat;
+
+  let calibrationSafeOverride = false;
+  if (
+    noDangerousAsk &&
+    (hasTransactional || hasAntiFraudWarning || hasKnownContext || hasOfficialDomain) &&
+    matches.length <= 1
+  ) {
+    calibrationSafeOverride = true;
+    floorVerdict = 'safe';
+    ceilingVerdict = 'caution';
+    if (hasAntiFraudWarning || hasKnownContext || (hasTransactional && matches.length === 0)) {
+      ceilingVerdict = 'safe';
+      tacticsSet.add('safe_transactional');
+    }
+  }
+
+  // Compute calibrated 0..100 score
+  let score = Math.max(4, Math.min(98, rawRiskWeight * 1.15 - counterWeight * 0.85));
+  if (floorVerdict === 'high') {
+    score = Math.max(score, 78);
+  } else if (floorVerdict === 'caution') {
+    score = Math.max(42, Math.min(ceilingVerdict === 'caution' ? 68 : 74, score || 48));
+  } else if (calibrationSafeOverride) {
+    score = Math.min(score, ceilingVerdict === 'safe' ? 14 : 32);
+  } else if (matches.length === 0) {
+    score = evidence.hasAudio || evidence.hasImage || evidence.hasVideoFrames ? 28 : 10;
+  }
+  score = Math.round(Math.max(2, Math.min(98, score)));
+
+  // Detect situation
+  let detectedSituation: Situation = 'unclear';
+  if (physicalThreat) {
+    detectedSituation = 'physical_threat';
+  } else if (alreadyPaid) {
+    detectedSituation = 'already_paid';
+  } else if (alreadyShared) {
+    detectedSituation = 'already_shared_info';
+  } else if (
+    evidence.hasAudio ||
+    evidence.hasVideoFrames ||
+    hasDigitalArrest ||
+    hasCallbackRefusal ||
+    /\b(on (the )?call|on speaker|calling me|caller|video call)\b/i.test(canonical)
+  ) {
+    detectedSituation =
+      evidence.hasVideoFrames || evidence.hasImage ? 'suspicious_media' : 'ongoing_call';
+  } else if (evidence.hasImage) {
+    detectedSituation = 'suspicious_media';
+  } else if (calibrationSafeOverride && matches.length === 0) {
+    detectedSituation = 'routine_safe';
+  } else if (evidence.hasText) {
+    detectedSituation = matches.length === 0 && score < 25 ? 'routine_safe' : 'suspicious_message';
+  }
+
+  // Plain-language reasons (EN, Hinglish, HI)
+  const buildReasons = (lang: LanguageCode): string[] => {
+    const out: string[] = [];
+    for (const match of matches) {
+      const spec = SIGNAL_RULES.find((r) => r.tactic === match.tactic);
+      if (spec && !out.includes(spec.reason[lang])) {
+        out.push(spec.reason[lang]);
+      }
+      if (out.length >= 3) break;
+    }
+    if (out.length === 0) {
+      if (calibrationSafeOverride || score < 25) {
+        if (lang === 'hi') {
+          out.push('कोई दबाव, गोपनीयता की शर्त या अनजान भुगतान मांग नहीं मिली।');
+          out.push('संदेश का स्वर सामान्य और सूचनात्मक है।');
+        } else if (lang === 'hinglish') {
+          out.push('Koi jaldi baazi, secrecy ya anjaan payment demand nahi mili.');
+          out.push('Message ka tone normal aur informational lag raha hai.');
+        } else {
+          out.push('No time-pressure, secrecy demand, or unusual payment/OTP ask was detected.');
+          out.push('Tone appears routine and informational.');
+        }
+      } else {
+        if (lang === 'hi') {
+          out.push('दी गई सामग्री में स्पष्ट टेक्स्ट संकेत सीमित हैं, इसलिए सावधानी से जांच सलाह दी जाती है।');
+          out.push('पैसे या जानकारी साझा करने से पहले अलग माध्यम से पुष्टि करें।');
+        } else if (lang === 'hinglish') {
+          out.push('Is input mein limited details hain, isliye savdhani se check karna zaroori hai.');
+          out.push('Koi bhi step lene se pehle alag official zariye se confirm karein.');
+        } else {
+          out.push('Limited textual cues were present, so careful verification is recommended.');
+          out.push('Confirm independently before acting or sharing sensitive details.');
+        }
+      }
+    }
+    return out.slice(0, 4);
+  };
+
+  return {
+    score,
+    floorVerdict,
+    ceilingVerdict,
+    detectedSituation,
+    tactics: Array.from(tacticsSet),
+    matches,
+    counterSignals,
+    hardTriggers,
+    calibrationSafeOverride,
+    plainReasons: {
+      en: buildReasons('en'),
+      hinglish: buildReasons('hinglish'),
+      hi: buildReasons('hi'),
+    },
+  };
+}

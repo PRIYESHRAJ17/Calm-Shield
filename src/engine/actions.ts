@@ -1,0 +1,540 @@
+import type {
+  ActionPlan,
+  ContactId,
+  LanguageCode,
+  OfficialContact,
+  Pack,
+  Situation,
+  Verdict,
+} from './types.ts';
+
+export const WHITELISTED_PHONES = new Set(['1930', '112']);
+
+export const WHITELISTED_DOMAINS = new Set([
+  'cybercrime.gov.in',
+  'sancharsaathi.gov.in',
+  'rbi.org.in',
+]);
+
+export const OFFICIAL_CONTACTS: Record<ContactId, OfficialContact> = {
+  helpline_1930: {
+    id: 'helpline_1930',
+    name: {
+      en: 'National Cyber Crime Helpline (1930)',
+      hinglish: 'National Cyber Crime Helpline (1930)',
+      hi: 'राष्ट्रीय साइबर अपराध हेल्पलाइन (1930)',
+    },
+    channel: '1930',
+    whenToUse: {
+      en: 'If money was already sent or deducted—call immediately; early reporting helps banks freeze funds.',
+      hinglish: 'Agar paise kat chuke hain ya bhej diye hain—turant call karein; jaldi batane se bank paise rok sakta hai.',
+      hi: 'यदि पैसे कट चुके हैं या भेजे जा चुके हैं—तुरंत कॉल करें; जल्दी सूचना देने से बैंक रकम रोक सकता है।',
+    },
+    href: 'tel:1930',
+  },
+  cybercrime_portal: {
+    id: 'cybercrime_portal',
+    name: {
+      en: 'National Cyber Crime Portal',
+      hinglish: 'National Cyber Crime Portal',
+      hi: 'राष्ट्रीय साइबर अपराध पोर्टल',
+    },
+    channel: 'https://cybercrime.gov.in',
+    whenToUse: {
+      en: 'File a written online cyber fraud complaint and save your acknowledgement number.',
+      hinglish: 'Online cyber fraud complaint darj karein aur acknowledgement number save rakhein.',
+      hi: 'ऑनलाइन साइबर धोखाधड़ी की शिकायत दर्ज करें और पावती संख्या सुरक्षित रखें।',
+    },
+    href: 'https://cybercrime.gov.in',
+  },
+  chakshu_sanchar: {
+    id: 'chakshu_sanchar',
+    name: {
+      en: 'Sanchar Saathi / Chakshu Portal',
+      hinglish: 'Sanchar Saathi / Chakshu Portal',
+      hi: 'संचार साथी / चक्षु पोर्टल',
+    },
+    channel: 'https://sancharsaathi.gov.in/sfc/',
+    whenToUse: {
+      en: 'Report suspected scam calls, SMS, or WhatsApp messages when money was NOT lost yet.',
+      hinglish: 'Jab paise nahi gaye hon tab sandigdha scam call, SMS ya WhatsApp yahan report karein.',
+      hi: 'जब पैसे न गए हों तब संदिग्ध धोखाधड़ी कॉल, एसएमएस या व्हाट्सएप की रिपोर्ट यहाँ करें।',
+    },
+    href: 'https://sancharsaathi.gov.in/sfc/',
+  },
+  official_bank: {
+    id: 'official_bank',
+    name: {
+      en: 'Your Bank (Card-Back / Official App Only)',
+      hinglish: 'Apna Bank (Card Ke Peeche Ya Official App)',
+      hi: 'आपका बैंक (कार्ड के पीछे या आधिकारिक ऐप)',
+    },
+    channel: 'Number printed on your debit/credit card or inside your official bank app',
+    whenToUse: {
+      en: 'Freeze your card/UPI/account immediately. Never call a number given by the caller. Reporting within 3 working days limits liability for unauthorized third-party frauds.',
+      hinglish: 'Card/UPI/account block karwane ke liye. Caller ke diye number par kabhi call na karein. 3 working days mein report karne par RBI niyam se nuksan seemit rehta hai.',
+      hi: 'कार्ड/यूपीआई/खाता तुरंत ब्लॉक करने के लिए। कॉलर के दिए नंबर पर कभी कॉल न करें। 3 कार्य दिवसों के भीतर रिपोर्ट करने पर आरबीआई नियम से देनदारी सीमित रहती है।',
+    },
+  },
+  emergency_112: {
+    id: 'emergency_112',
+    name: {
+      en: 'Emergency Police / Physical Danger (112)',
+      hinglish: 'Emergency Police Help (112)',
+      hi: 'आपातकालीन पुलिस सहायता (112)',
+    },
+    channel: '112',
+    whenToUse: {
+      en: 'Call 112 right away if anyone threatens your physical safety or is near your home.',
+      hinglish: 'Agar koi aapke ghar ke paas hone ya sharirik nuksan ki dhamki de toh turant 112 par call karein.',
+      hi: 'यदि कोई आपके घर के पास होने या शारीरिक नुकसान की धमकी दे तो तुरंत 112 पर कॉल करें।',
+    },
+    href: 'tel:112',
+  },
+  trusted_family: {
+    id: 'trusted_family',
+    name: {
+      en: 'Trusted Family Member',
+      hinglish: 'Ghar Ka Bharosemand Member',
+      hi: 'विश्वसनीय परिवार सदस्य',
+    },
+    channel: 'Call on your saved phone contact',
+    whenToUse: {
+      en: 'Speak to a family member before sending any money, OTP, or staying isolated on a call.',
+      hinglish: 'Koi bhi paisa ya OTP dene se pehle apne saved family contact se baat karein.',
+      hi: 'कोई भी पैसा या ओटीपी देने से पहले अपने सेव किए गए पारिवारिक संपर्क से बात करें।',
+    },
+  },
+};
+
+export function selectContactIds(situation: Situation, verdict: Verdict): ContactId[] {
+  if (situation === 'physical_threat') {
+    return ['emergency_112', 'trusted_family', 'cybercrime_portal'];
+  }
+  if (situation === 'already_paid') {
+    return ['helpline_1930', 'official_bank', 'cybercrime_portal', 'trusted_family'];
+  }
+  if (situation === 'already_shared_info') {
+    return ['official_bank', 'helpline_1930', 'cybercrime_portal', 'trusted_family'];
+  }
+  if (verdict === 'high' || verdict === 'caution') {
+    return ['trusted_family', 'chakshu_sanchar', 'official_bank'];
+  }
+  return ['trusted_family', 'official_bank'];
+}
+
+export function buildFamilyShareText(opts: {
+  language: LanguageCode;
+  verdict: Verdict;
+  situation: Situation;
+  headline: string;
+}): string {
+  const { language, verdict, situation, headline } = opts;
+  if (situation === 'already_paid' || situation === 'already_shared_info') {
+    if (language === 'hi') {
+      return `ज़रूरी मदद चाहिए: अभी एक संदिग्ध कॉल/लिंक के कारण संभवतः पैसे या ओटीपी साझा हो गए हैं (${headline})। कृपया तुरंत मेरे पास आएं या बात करें—हमें अभी बैंक और 1930 पर रिपोर्ट करना है।`;
+    }
+    if (language === 'hinglish') {
+      return `Urgent madad chahiye: abhi ek sandigdha call/link mein shayad paise ya OTP share ho gaya hai (${headline}). Please turant mujhe call karo—humein abhi bank aur 1930 par report karna hai.`;
+    }
+    return `Urgent help needed: I may have just fallen for a scam call/message (${headline}). Please call me right now so we can freeze my bank/UPI and report on 1930 immediately.`;
+  }
+  if (verdict === 'safe') {
+    if (language === 'hi') {
+      return `जानकारी साझा कर रहा हूँ: मैंने एक संदेश की जांच की है (${headline}) और यह सामान्य दिखता है। फिर भी जरूरत पड़ने पर आप जांच सकते हैं।`;
+    }
+    if (language === 'hinglish') {
+      return `Update share kar raha hoon: maine ek message check kiya (${headline}) aur abhi yeh safe lag raha hai.`;
+    }
+    return `Quick update: I checked a message with Calm Shield (${headline}) and no urgent scam signs appeared.`;
+  }
+  if (language === 'hi') {
+    return `कृपया अभी मुझसे बात करें: मुझे एक संदिग्ध कॉल/संदेश मिला है (${headline}) जिसमें जल्दबाज़ी या पैसे/ओटीपी का दबाव है। मैंने अभी कदम रोक दिया है और पहले आपसे पुष्टि करना चाहता हूँ।`;
+  }
+  if (language === 'hinglish') {
+    return `Please abhi mujhe call karo: mujhe ek sandigdha call/message aaya hai (${headline}) jisme jaldi baazi ya paise/OTP ka pressure hai. Maine abhi sab rok diya hai aur pehle aapse verify karna chahta hoon.`;
+  }
+  return `Please call me right now: I received a suspicious call/message (${headline}) asking for urgency, secrecy, or money/OTP. I have paused and want to verify with you before doing anything.`;
+}
+
+export function buildActionPlan(opts: {
+  situation: Situation;
+  verdict: Verdict;
+  language: LanguageCode;
+  pack: Pack;
+  headline: string;
+  hasVideo?: boolean;
+}): ActionPlan {
+  const { situation, verdict, language, pack, headline, hasVideo } = opts;
+  const contactIds = selectContactIds(situation, verdict);
+  const contacts = contactIds.map((id) => OFFICIAL_CONTACTS[id]);
+  const familyShareText = buildFamilyShareText({ language, verdict, situation, headline });
+
+  // Build two verification questions (Q1 private knowledge, Q2 out-of-band check)
+  let testQuestions: [string, string] = [...pack.questionStrategy[language]] as [string, string];
+  if (hasVideo && pack.id !== 'videoImpersonation') {
+    if (language === 'hi') {
+      testQuestions = [
+        'यदि वीडियो कॉल लाइव है, तो उनसे चेहरा बगल में घुमाने और चेहरे के सामने हाथ ले जाने को कहें (यह केवल हल्का संकेत है, पक्का सबूत नहीं)।',
+        pack.questionStrategy.hi[1],
+      ];
+    } else if (language === 'hinglish') {
+      testQuestions = [
+        'Agar live video call hai toh unse chehra side ghumane aur haath chehre ke saamne lane ko bolein (yeh sirf weak sanket hai, saboot nahi).',
+        pack.questionStrategy.hinglish[1],
+      ];
+    } else {
+      testQuestions = [
+        'If on a live video call, ask them to turn sideways and pass a hand across their face (weak signal only, not proof).',
+        pack.questionStrategy.en[1],
+      ];
+    }
+  }
+
+  // Time-ordered post-scam containment checklist for already_paid / already_shared_info
+  if (situation === 'already_paid' || situation === 'already_shared_info') {
+    if (language === 'hi') {
+      return {
+        doNow: [
+          {
+            title: '1. तुरंत कॉल काटें और बैंक/यूपीआई फ्रीज़ करें',
+            detail:
+              'कॉलर से बात बंद करें। कोई और "रिफंड फीस" या ओटीपी न दें। अपने डेबिट कार्ड के पीछे या आधिकारिक बैंक ऐप के नंबर पर तुरंत कॉल करके खाता/यूपीआई/कार्ड ब्लॉक कराएं।',
+            contactId: 'official_bank',
+          },
+          {
+            title: '2. तुरंत 1930 और cybercrime.gov.in पर रिपोर्ट करें',
+            detail:
+              'राष्ट्रीय हेल्पलाइन 1930 पर अभी कॉल करें—जल्दी रिपोर्ट करने से बैंक रकम फ्रीज़ कर सकते हैं। फिर cybercrime.gov.in पर शिकायत दर्ज करें। आरबीआई नियम के अनुसार अनधिकृत धोखाधड़ी की सूचना 3 कार्य दिवसों में बैंक को दें।',
+            contactId: 'helpline_1930',
+          },
+          {
+            title: '3. रिमोट ऐप हटाएं, पिन बदलें और प्रमाण सहेजें',
+            detail:
+              'यदि AnyDesk/TeamViewer या कोई APK इंस्टॉल किया है तो तुरंत मोबाइल डेटा/वाई-फाई बंद करके उसे हटाएं। नेटबैंकिंग व यूपीआई पिन बदलें और ट्रांज़ैक्शन UTR व स्क्रीनशॉट संभालकर रखें।',
+            contactId: 'trusted_family',
+          },
+        ],
+        dont: [
+          'पैसे वापस दिलाने के नाम पर कोई "रिकवरी फीस" या नया ओटीपी न दें।',
+          'चैट, कॉल लॉग या ट्रांज़ैक्शन स्क्रीनशॉट डिलीट न करें।',
+        ],
+        contacts,
+        testQuestions,
+        familyShareText,
+        cooldownSeconds: 90,
+      };
+    }
+
+    if (language === 'hinglish') {
+      return {
+        doNow: [
+          {
+            title: '1. Turant baat rokein aur Bank/UPI freeze karwayein',
+            detail:
+              'Caller se baat band karein aur koi naya OTP ya "refund fee" na dein. Apne debit card ke peeche ya official bank app ke number par turant call karke card/UPI block karwayein.',
+            contactId: 'official_bank',
+          },
+          {
+            title: '2. Turant 1930 par call aur cybercrime.gov.in par report karein',
+            detail:
+              '1930 par abhi call karein—jaldi batane se banks paise freeze karne ki koshish kar paate hain. Phir cybercrime.gov.in par complaint file karein aur 3 working days ke andar bank ko likhit suchna dein (RBI liability rule).',
+            contactId: 'helpline_1930',
+          },
+          {
+            title: '3. Remote app hatayein, PIN badlein aur saboot save karein',
+            detail:
+              'Agar AnyDesk/TeamViewer ya APK install hua hai toh internet off karke turant uninstall karein. UPI/banking PIN badlein aur UTR number/screenshots bacha kar rakhein.',
+            contactId: 'trusted_family',
+          },
+        ],
+        dont: [
+          'Paise wapas milne ke naam par koi extra fee ya naya OTP bilkul na dein.',
+          'Call logs, WhatsApp chat ya bank SMS delete na karein.',
+        ],
+        contacts,
+        testQuestions,
+        familyShareText,
+        cooldownSeconds: 90,
+      };
+    }
+
+    return {
+      doNow: [
+        {
+          title: '1. Stop contact & freeze your bank/UPI right now',
+          detail:
+            'Hang up immediately and do not pay any "refund" or "unlock" fee. Call the official number on the back of your bank card or inside your bank app to block your card, UPI, or account.',
+          contactId: 'official_bank',
+        },
+        {
+          title: '2. Report on 1930 & cybercrime.gov.in as soon as possible',
+          detail:
+            'Call 1930 immediately (early reporting helps banks try to freeze funds) and file a complaint at cybercrime.gov.in. Notify your bank formally within 3 working days under RBI unauthorized-fraud liability rules.',
+          contactId: 'helpline_1930',
+        },
+        {
+          title: '3. Remove remote apps, change PINs & keep proof',
+          detail:
+            'If you installed AnyDesk, TeamViewer, or an APK, turn off mobile data/Wi-Fi and uninstall it. Change banking/UPI PINs from a clean device and save transaction UTR numbers and screenshots.',
+          contactId: 'trusted_family',
+        },
+      ],
+      dont: [
+        'Do not pay any extra fee or share a second OTP to "reverse" a payment.',
+        'Do not delete call history, messages, or transaction SMS receipts.',
+      ],
+      contacts,
+      testQuestions,
+      familyShareText,
+      cooldownSeconds: 90,
+    };
+  }
+
+  if (situation === 'physical_threat') {
+    if (language === 'hi') {
+      return {
+        doNow: [
+          {
+            title: '1. सुरक्षित स्थान पर रहें और तुरंत 112 पर कॉल करें',
+            detail: 'कॉलर को पैसे न भेजें। यदि शारीरिक खतरा लग रहा है तो तुरंत 112 पर पुलिस सहायता को कॉल करें।',
+            contactId: 'emergency_112',
+          },
+          {
+            title: '2. परिवार या पड़ोसी को तुरंत बताएं',
+            detail: 'अकेले न रहें—अपने विश्वसनीय परिजन को सेव नंबर पर कॉल करके पास बुलाएं।',
+            contactId: 'trusted_family',
+          },
+          {
+            title: '3. कॉल या संदेश के प्रमाण सुरक्षित रखें',
+            detail: 'स्क्रीनशॉट और कॉलर नंबर सेव रखें और बाद में cybercrime.gov.in पर रिपोर्ट करें।',
+            contactId: 'cybercrime_portal',
+          },
+        ],
+        dont: ['धमकी में आकर कोई पैसा या निजी फ़ोटो न भेजें।'],
+        contacts,
+        testQuestions,
+        familyShareText,
+        cooldownSeconds: 90,
+      };
+    }
+    if (language === 'hinglish') {
+      return {
+        doNow: [
+          {
+            title: '1. Safe jagah rahein aur turant 112 par call karein',
+            detail: 'Dhamki mein aakar paise na bhejein. Sharirik khatre par turant 112 dial karein.',
+            contactId: 'emergency_112',
+          },
+          {
+            title: '2. Ghar ke member ya padosi ko paas bulayein',
+            detail: 'Akele na rahein—apne saved family contact ko turant call karein.',
+            contactId: 'trusted_family',
+          },
+          {
+            title: '3. Saboot bacha kar cybercrime.gov.in par report karein',
+            detail: 'Screenshots aur call details save rakhein.',
+            contactId: 'cybercrime_portal',
+          },
+        ],
+        dont: ['Kisi bhi dhamki ke pressure mein paise ya personal photos na bhejein.'],
+        contacts,
+        testQuestions,
+        familyShareText,
+        cooldownSeconds: 90,
+      };
+    }
+    return {
+      doNow: [
+        {
+          title: '1. Move to safety & call 112 immediately',
+          detail: 'Do not send money to threats. If you feel in physical danger, call 112 right now.',
+          contactId: 'emergency_112',
+        },
+        {
+          title: '2. Alert a family member or neighbor',
+          detail: 'Do not stay isolated—call a trusted contact on their saved number.',
+          contactId: 'trusted_family',
+        },
+        {
+          title: '3. Keep screenshots & report on cybercrime.gov.in',
+          detail: 'Save messages and call logs as evidence for police/cybercrime reporting.',
+          contactId: 'cybercrime_portal',
+        },
+      ],
+      dont: ['Never pay extortion demands or obey isolation orders.'],
+      contacts,
+      testQuestions,
+      familyShareText,
+      cooldownSeconds: 90,
+    };
+  }
+
+  if (verdict === 'high' || verdict === 'caution') {
+    const cooldown = verdict === 'high' ? 90 : 60;
+    if (language === 'hi') {
+      return {
+        doNow: [
+          {
+            title: '1. रुकें, कॉल काटें और कोई पैसा या ओटीपी न दें',
+            detail:
+              'कोई भी असली पुलिस, सीबीआई, आरबीआई या बैंक वीडियो कॉल पर गिरफ्तारी नहीं करता और न ही "सुरक्षित खाते" में पैसे मंगाता है। अभी कुछ भी न भेजें।',
+            contactId: 'trusted_family',
+          },
+          {
+            title: '2. दो जांच प्रश्न पूछें और अलग नंबर से पुष्टि करें',
+            detail: `${testQuestions[0]} फिर फोन काटकर बैंक कार्ड के पीछे वाले नंबर या परिजन के सेव नंबर पर स्वयं कॉल करें।`,
+            contactId: 'official_bank',
+          },
+          {
+            title: '3. परिवार को बताएं और संदिग्ध नंबर चक्षु (Chakshu) पर रिपोर्ट करें',
+            detail:
+              'यदि पैसे नहीं गए हैं तो sancharsaathi.gov.in/sfc/ (चक्षु) पर रिपोर्ट करें। यदि पैसे कट गए हों तो तुरंत 1930 पर कॉल करें।',
+            contactId: 'chakshu_sanchar',
+          },
+        ],
+        dont: [
+          'स्क्रीन शेयर ऐप (AnyDesk/TeamViewer) या अनजान .apk फ़ाइल इंस्टॉल न करें।',
+          'ओटीपी, पिन, सीवीवी या क्यूआर कोड स्कैन साझा न करें।',
+        ],
+        contacts,
+        testQuestions,
+        familyShareText,
+        cooldownSeconds: cooldown,
+      };
+    }
+
+    if (language === 'hinglish') {
+      return {
+        doNow: [
+          {
+            title: '1. Abhi rukein, call kaatein — paise ya OTP mat dein',
+            detail:
+              'Police, CBI, RBI ya court kabhi video call par "digital arrest" nahi karte aur na verification deposit maangte hain. Koi payment na karein.',
+            contactId: 'trusted_family',
+          },
+          {
+            title: '2. Yeh 2 test sawaal poochein aur alag number par call karein',
+            detail: `${testQuestions[0]} Phir call kaat kar bank card ke peeche wale number ya relative ke saved number par khud confirm karein.`,
+            contactId: 'official_bank',
+          },
+          {
+            title: '3. Family ko batayein aur Chakshu par report karein',
+            detail:
+              'Paise nahi gaye hain toh sancharsaathi.gov.in/sfc/ (Chakshu) par report karein. Agar paise kat gaye hon toh turant 1930 par call karein.',
+            contactId: 'chakshu_sanchar',
+          },
+        ],
+        dont: [
+          'AnyDesk, TeamViewer ya koi anjaan .apk app install na karein.',
+          'Paise paane ke liye kabhi QR scan ya UPI PIN enter na karein.',
+        ],
+        contacts,
+        testQuestions,
+        familyShareText,
+        cooldownSeconds: cooldown,
+      };
+    }
+
+    return {
+      doNow: [
+        {
+          title: '1. Stop, hang up, and do NOT pay or share OTP/PIN',
+          detail:
+            'Police, CBI, RBI, and courts never arrest or investigate over video calls or ask for "safe account" verification transfers. Do not send anything.',
+          contactId: 'trusted_family',
+        },
+        {
+          title: '2. Verify out-of-band on a saved or card-back number',
+          detail: `${testQuestions[0]} Then hang up and call your family member on their saved number or your bank using the number printed on your card.`,
+          contactId: 'official_bank',
+        },
+        {
+          title: '3. Alert family & report the attempt on Chakshu',
+          detail:
+            'If no money was lost, report the call/SMS at Sanchar Saathi Chakshu (sancharsaathi.gov.in/sfc/). If money was lost, call 1930 immediately.',
+          contactId: 'chakshu_sanchar',
+        },
+      ],
+      dont: [
+        'Never install AnyDesk, TeamViewer, QuickSupport, or any .apk file on a caller\'s instruction.',
+        'Never scan a QR code or enter your UPI PIN to "receive" money.',
+      ],
+      contacts,
+      testQuestions,
+      familyShareText,
+      cooldownSeconds: cooldown,
+    };
+  }
+
+  // SAFE branch
+  if (language === 'hi') {
+    return {
+      doNow: [
+        {
+          title: '1. सामान्य रूप से आगे बढ़ें',
+          detail: 'अभी कोई आपात कदम ज़रूरी नहीं है। कोई अनजान भुगतान या दबाव नहीं मिला।',
+        },
+        {
+          title: '2. सामान्य सावधानी बनाए रखें',
+          detail: 'ओटीपी, पिन या सीवीवी कभी किसी के साथ साझा न करें—भले ही संदेश सामान्य लगे।',
+        },
+        {
+          title: '3. कुछ बदलने पर दोबारा जांचें',
+          detail: 'यदि बाद में कोई अचानक पैसे, लिंक या गोपनीयता की मांग करे तो फिर से जांच करें।',
+        },
+      ],
+      dont: ['कभी किसी के साथ ओटीपी या पिन साझा न करें।'],
+      contacts,
+      testQuestions,
+      familyShareText,
+      cooldownSeconds: 0,
+    };
+  }
+
+  if (language === 'hinglish') {
+    return {
+      doNow: [
+        {
+          title: '1. Aaram se aage badhein',
+          detail: 'Abhi koi khatre ka sanket nahi mila. Koi emergency action zaroori nahi hai.',
+        },
+        {
+          title: '2. Apna OTP aur PIN hamesha private rakhein',
+          detail: 'Normal bank alerts ya reminders mein bhi kabhi OTP/PIN kisi ko na batayein.',
+        },
+        {
+          title: '3. Baad mein doubt ho toh phir check karein',
+          detail: 'Agar aage koi achanak paise ya link maange toh dobara yahan check karein.',
+        },
+      ],
+      dont: ['Kabhi bhi OTP, PIN ya CVV kisi ko share na karein.'],
+      contacts,
+      testQuestions,
+      familyShareText,
+      cooldownSeconds: 0,
+    };
+  }
+
+  return {
+    doNow: [
+      {
+        title: '1. Proceed calmly as normal',
+        detail: 'No pressure, secrecy, or suspicious payment ask appeared in what you shared.',
+      },
+      {
+        title: '2. Keep standard safety habits',
+        detail: 'Never share OTP, PIN, or CVV with anyone, even for routine notifications.',
+      },
+      {
+        title: '3. Re-check if anything changes',
+        detail: 'If the sender suddenly adds urgency, asks for money, or sends an unfamiliar link, check again.',
+      },
+    ],
+    dont: ['Never share your OTP, PIN, or CVV with anyone.'],
+    contacts,
+    testQuestions,
+    familyShareText,
+    cooldownSeconds: 0,
+  };
+}

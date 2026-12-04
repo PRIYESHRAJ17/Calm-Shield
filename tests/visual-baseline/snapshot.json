@@ -1,0 +1,290 @@
+{
+  "mode": "baseline",
+  "viewports": {
+    "1280x800": {
+      "dom": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280,
+        "overflowPx": 0,
+        "headerRect": {
+          "x": 304,
+          "y": 16,
+          "width": 672,
+          "height": 60,
+          "top": 16,
+          "right": 976,
+          "bottom": 76,
+          "left": 304
+        },
+        "mainRect": {
+          "x": 0,
+          "y": 60,
+          "width": 1280,
+          "height": 8623.28125,
+          "top": 60,
+          "right": 1280,
+          "bottom": 8683.28125,
+          "left": 0
+        },
+        "podRect": {
+          "x": 123.18400573730469,
+          "y": 1384.782958984375,
+          "width": 596.7391357421875,
+          "height": 366.4271240234375,
+          "top": 1384.782958984375,
+          "right": 719.9231414794922,
+          "bottom": 1751.2100830078125,
+          "left": 123.18400573730469
+        },
+        "footerRect": {
+          "x": 0,
+          "y": 8683.28125,
+          "width": 1280,
+          "height": 330,
+          "top": 8683.28125,
+          "right": 1280,
+          "bottom": 9013.28125,
+          "left": 0
+        },
+        "sectionCount": 9,
+        "sectionTops": [
+          60,
+          936,
+          2171,
+          3088,
+          4062,
+          4842,
+          5679,
+          7599,
+          8202
+        ],
+        "h1Text": "Pause and check\nbefore you act.",
+        "bodyClass": ""
+      },
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequests": 0
+    },
+    "1720x1080": {
+      "dom": {
+        "innerWidth": 1720,
+        "scrollWidth": 1720,
+        "overflowPx": 0,
+        "headerRect": {
+          "x": 524,
+          "y": 16,
+          "width": 672,
+          "height": 60,
+          "top": 16,
+          "right": 1196,
+          "bottom": 76,
+          "left": 524
+        },
+        "mainRect": {
+          "x": 0,
+          "y": 60,
+          "width": 1720,
+          "height": 9295.28125,
+          "top": 60,
+          "right": 1720,
+          "bottom": 9355.28125,
+          "left": 0
+        },
+        "podRect": {
+          "x": 339.3556823730469,
+          "y": 1388.1083984375,
+          "width": 601.159423828125,
+          "height": 369.1414794921875,
+          "top": 1388.1083984375,
+          "right": 940.5151062011719,
+          "bottom": 1757.2498779296875,
+          "left": 339.3556823730469
+        },
+        "footerRect": {
+          "x": 0,
+          "y": 9355.28125,
+          "width": 1720,
+          "height": 330,
+          "top": 9355.28125,
+          "right": 1720,
+          "bottom": 9685.28125,
+          "left": 0
+        },
+        "sectionCount": 9,
+        "sectionTops": [
+          60,
+          936,
+          2171,
+          3088,
+          4062,
+          4842,
+          5679,
+          8271,
+          8874
+        ],
+        "h1Text": "Pause and check\nbefore you act.",
+        "bodyClass": ""
+      },
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequests": 0
+    },
+    "390x844": {
+      "dom": {
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "overflowPx": 0,
+        "headerRect": {
+          "x": 0,
+          "y": 16,
+          "width": 390,
+          "height": 54,
+          "top": 16,
+          "right": 390,
+          "bottom": 70,
+          "left": 0
+        },
+        "mainRect": {
+          "x": 0,
+          "y": 54,
+          "width": 390,
+          "height": 9678.015625,
+          "top": 54,
+          "right": 390,
+          "bottom": 9732.015625,
+          "left": 0
+        },
+        "podRect": {
+          "x": 40.085025787353516,
+          "y": 1161.788330078125,
+          "width": 309.8299865722656,
+          "height": 463.8116455078125,
+          "top": 1161.788330078125,
+          "right": 349.91501235961914,
+          "bottom": 1625.5999755859375,
+          "left": 40.085025787353516
+        },
+        "footerRect": {
+          "x": 0,
+          "y": 9732.015625,
+          "width": 390,
+          "height": 404,
+          "top": 9732.015625,
+          "right": 390,
+          "bottom": 10136.015625,
+          "left": 0
+        },
+        "sectionCount": 9,
+        "sectionTops": [
+          54,
+          811,
+          2807,
+          4236,
+          5253,
+          6357,
+          8011,
+          8551,
+          9418
+        ],
+        "h1Text": "Pause and check\nbefore you act.",
+        "bodyClass": ""
+      },
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequests": 0
+    }
+  },
+  "verdicts": {
+    "en_high": {
+      "found": true,
+      "width": 453,
+      "height": 935,
+      "headingTag": "H3",
+      "tileCount": 3,
+      "reasonCount": 3,
+      "hasRing": true,
+      "overflowPx": 0
+    },
+    "en_caution": {
+      "found": true,
+      "width": 453,
+      "height": 912,
+      "headingTag": "H3",
+      "tileCount": 3,
+      "reasonCount": 3,
+      "hasRing": true,
+      "overflowPx": 0
+    },
+    "en_safe": {
+      "found": true,
+      "width": 453,
+      "height": 819,
+      "headingTag": "H3",
+      "tileCount": 3,
+      "reasonCount": 3,
+      "hasRing": true,
+      "overflowPx": 0
+    },
+    "hinglish_high": {
+      "found": true,
+      "width": 453,
+      "height": 970,
+      "headingTag": "H3",
+      "tileCount": 3,
+      "reasonCount": 3,
+      "hasRing": true,
+      "overflowPx": 0
+    },
+    "hinglish_caution": {
+      "found": true,
+      "width": 453,
+      "height": 970,
+      "headingTag": "H3",
+      "tileCount": 3,
+      "reasonCount": 3,
+      "hasRing": true,
+      "overflowPx": 0
+    },
+    "hinglish_safe": {
+      "found": true,
+      "width": 453,
+      "height": 801,
+      "headingTag": "H3",
+      "tileCount": 3,
+      "reasonCount": 3,
+      "hasRing": true,
+      "overflowPx": 0
+    },
+    "hi_high": {
+      "found": true,
+      "width": 453,
+      "height": 873,
+      "headingTag": "H3",
+      "tileCount": 3,
+      "reasonCount": 3,
+      "hasRing": true,
+      "overflowPx": 0
+    },
+    "hi_caution": {
+      "found": true,
+      "width": 453,
+      "height": 850,
+      "headingTag": "H3",
+      "tileCount": 3,
+      "reasonCount": 3,
+      "hasRing": true,
+      "overflowPx": 0
+    },
+    "hi_safe": {
+      "found": true,
+      "width": 453,
+      "height": 819,
+      "headingTag": "H3",
+      "tileCount": 3,
+      "reasonCount": 3,
+      "hasRing": true,
+      "overflowPx": 0
+    }
+  },
+  "errors": []
+}

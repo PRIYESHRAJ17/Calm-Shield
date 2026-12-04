@@ -18,6 +18,8 @@ import {
 import { TEMPLATE_PRESETS } from '../config/domain';
 import { COPY } from '../config/i18n';
 import {
+  CLIENT_MAX_RAW_VIDEO_INLINE_BYTES,
+  extractAudioFromVideo,
   extractVideoFrames,
   fileToBase64,
   formatBytes,
@@ -67,7 +69,7 @@ export function MultimodalComposer({
   const recorder = useVoiceRecorder((att) => {
     onAddAttachment(att);
     onRecordingStateChange(false, 0);
-  });
+  }, language);
 
   const activeRecordingSec = recorder.elapsedSec;
   if (recorder.isRecording) {
@@ -89,14 +91,26 @@ export function MultimodalComposer({
     if (kind === 'video') {
       setIsExtractingVideo(true);
       try {
-        const { frames, durationSec, posterUrl } = await extractVideoFrames(file, 4);
+        const [{ frames, durationSec, posterUrl }, inlineBase64, extractedAudio] =
+          await Promise.all([
+            extractVideoFrames(file, 4),
+            file.size <= CLIENT_MAX_RAW_VIDEO_INLINE_BYTES
+              ? fileToBase64(file).catch(() => undefined)
+              : Promise.resolve(undefined),
+            file.size > CLIENT_MAX_RAW_VIDEO_INLINE_BYTES
+              ? extractAudioFromVideo(file).catch(() => null)
+              : Promise.resolve(null),
+          ]);
         onAddAttachment({
           id: `vid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           kind: 'video',
           name: file.name,
           mimeType: file.type || 'video/mp4',
           sizeBytes: file.size,
+          base64Data: inlineBase64,
           videoFrames: frames,
+          audioBase64: extractedAudio?.base64Data,
+          audioMimeType: extractedAudio?.mimeType,
           durationSec,
           previewUrl: posterUrl,
         });

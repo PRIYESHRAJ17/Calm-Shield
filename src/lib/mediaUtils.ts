@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LanguageCode, MediaAttachment } from '../types/analysis';
 
+export const CLIENT_MAX_INLINE_BYTES = 12 * 1024 * 1024;
+export const CLIENT_MAX_RAW_VIDEO_INLINE_BYTES = Math.floor(8.5 * 1024 * 1024);
+
 export async function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -12,6 +15,111 @@ export async function fileToBase64(file: File): Promise<string> {
     reader.onerror = () => reject(new Error('Failed to read file'));
     reader.readAsDataURL(file);
   });
+}
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+export function encodePcm16MonoWavBytes(samples: Float32Array, sampleRate = 16000): Uint8Array {
+  const dataBytes = samples.length * 2;
+  const buffer = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buffer);
+
+  const writeAscii = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+
+  writeAscii(0, 'RIFF');
+  view.setUint32(4, 36 + dataBytes, true);
+  writeAscii(8, 'WAVE');
+  writeAscii(12, 'fmt ');
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true); // PCM format
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); // byte rate
+  view.setUint16(32, 2, true); // block align
+  view.setUint16(34, 16, true); // bits per sample
+  writeAscii(36, 'data');
+  view.setUint32(40, dataBytes, true);
+
+  let offset = 44;
+  for (let i = 0; i < samples.length; i++) {
+    const clamped = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+    offset += 2;
+  }
+
+  return new Uint8Array(buffer);
+}
+
+export async function extractAudioFromVideo(
+  file: File,
+  maxDurationSec = 90,
+): Promise<{ base64Data: string; mimeType: string; durationSec: number } | null> {
+  if (typeof window === 'undefined') return null;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return null;
+
+  let ctx: AudioContext | null = null;
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    ctx = new AudioCtx();
+    const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+    const durationSec = Math.min(decoded.duration, maxDurationSec);
+    if (!Number.isFinite(durationSec) || durationSec <= 0.05) return null;
+
+    const targetRate = 16000;
+    const frameCount = Math.max(1, Math.floor(durationSec * targetRate));
+    const offline = new OfflineAudioContext(1, frameCount, targetRate);
+
+    // Downmix to mono inside offline context
+    const monoBuffer = offline.createBuffer(
+      1,
+      Math.min(decoded.length, Math.floor(durationSec * decoded.sampleRate)),
+      decoded.sampleRate,
+    );
+    const monoData = monoBuffer.getChannelData(0);
+    const chCount = decoded.numberOfChannels;
+    for (let ch = 0; ch < chCount; ch++) {
+      const chData = decoded.getChannelData(ch);
+      for (let i = 0; i < monoData.length; i++) {
+        monoData[i] += chData[i] / chCount;
+      }
+    }
+
+    const src = offline.createBufferSource();
+    src.buffer = monoBuffer;
+    src.connect(offline.destination);
+    src.start(0);
+
+    const rendered = await offline.startRendering();
+    const wavBytes = encodePcm16MonoWavBytes(rendered.getChannelData(0), targetRate);
+    // Keep extracted audio safely under inline cap
+    if (wavBytes.byteLength > 9 * 1024 * 1024) return null;
+
+    return {
+      base64Data: uint8ToBase64(wavBytes),
+      mimeType: 'audio/wav',
+      durationSec: Math.round(decoded.duration),
+    };
+  } catch {
+    return null;
+  } finally {
+    if (ctx) {
+      ctx.close().catch(() => undefined);
+    }
+  }
 }
 
 export async function extractVideoFrames(
@@ -93,7 +201,6 @@ export async function sha256Payload(rawInput: string): Promise<string> {
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
   }
-  // Fallback FNV/deterministic hex when subtle is unavailable
   let h1 = 0x811c9dc5;
   let h2 = 0x9e3779b9;
   for (let i = 0; i < source.length; i++) {
@@ -117,12 +224,113 @@ export function formatTimer(totalSeconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export function useVoiceRecorder(onRecorded: (attachment: MediaAttachment) => void) {
+interface SpeechRecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((ev: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+export function useSpeechTranscript(language: LanguageCode) {
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const activeRef = useRef(false);
+  const finalTextRef = useRef('');
+  const latestTextRef = useRef('');
+  const [transcript, setTranscript] = useState('');
+
+  const stop = useCallback((): string => {
+    activeRef.current = false;
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // ignore if already stopped
+    }
+    recognitionRef.current = null;
+    return latestTextRef.current.trim();
+  }, []);
+
+  const start = useCallback(() => {
+    finalTextRef.current = '';
+    latestTextRef.current = '';
+    setTranscript('');
+    if (typeof window === 'undefined') return false;
+
+    const win = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    };
+    const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!Ctor) return false;
+
+    try {
+      const rec = new Ctor();
+      rec.lang = language === 'hi' ? 'hi-IN' : 'en-IN';
+      rec.continuous = true;
+      rec.interimResults = true;
+      activeRef.current = true;
+
+      rec.onresult = (ev) => {
+        let finals = '';
+        let interims = '';
+        for (let i = 0; i < ev.results.length; i++) {
+          const item = ev.results[i];
+          const text = item[0]?.transcript || '';
+          if (item.isFinal) {
+            finals += `${text} `;
+          } else {
+            interims += `${text} `;
+          }
+        }
+        finalTextRef.current = finals.trim();
+        const combined = `${finalTextRef.current} ${interims}`.trim();
+        latestTextRef.current = combined;
+        setTranscript(combined);
+      };
+
+      rec.onerror = () => {
+        // Silent degradation if SpeechRecognition fails
+      };
+
+      rec.onend = () => {
+        if (activeRef.current) {
+          try {
+            rec.start();
+          } catch {
+            activeRef.current = false;
+          }
+        }
+      };
+
+      recognitionRef.current = rec;
+      rec.start();
+      return true;
+    } catch {
+      activeRef.current = false;
+      return false;
+    }
+  }, [language]);
+
+  useEffect(() => () => {
+    stop();
+  }, [stop]);
+
+  return { transcript, start, stop, getLatest: () => latestTextRef.current.trim() };
+}
+
+export function useVoiceRecorder(
+  onRecorded: (attachment: MediaAttachment) => void,
+  language: LanguageCode = 'en',
+) {
   const [isRecording, setIsRecording] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [bars, setBars] = useState<number[]>(() => Array(16).fill(18));
   const [micError, setMicError] = useState<string | null>(null);
 
+  const speech = useSpeechTranscript(language);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -177,9 +385,13 @@ export function useVoiceRecorder(onRecorded: (attachment: MediaAttachment) => vo
         startTimeRef.current = Date.now();
         setElapsedSec(0);
 
-        // Live audio waveform bars via Web Audio API
+        // Optional live browser SpeechRecognition transcript (degrades silently if unsupported)
+        speech.start();
+
         try {
-          const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+          const AudioCtx =
+            window.AudioContext ||
+            (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
           const ctx = new AudioCtx();
           audioCtxRef.current = ctx;
           const source = ctx.createMediaStreamSource(stream);
@@ -200,7 +412,7 @@ export function useVoiceRecorder(onRecorded: (attachment: MediaAttachment) => vo
           };
           tick();
         } catch {
-          // Graceful fallback animated pulse if AudioContext blocked
+          // Graceful fallback if AudioContext blocked
         }
 
         recorder.ondataavailable = (ev) => {
@@ -208,6 +420,7 @@ export function useVoiceRecorder(onRecorded: (attachment: MediaAttachment) => vo
         };
 
         recorder.onstop = async () => {
+          const capturedTranscript = speech.stop();
           const durationSec = Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000));
           const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
           const previewUrl = URL.createObjectURL(blob);
@@ -224,6 +437,7 @@ export function useVoiceRecorder(onRecorded: (attachment: MediaAttachment) => vo
             base64Data,
             previewUrl,
             durationSec,
+            transcript: capturedTranscript || undefined,
           });
           cleanup();
           setIsRecording(false);
@@ -235,22 +449,24 @@ export function useVoiceRecorder(onRecorded: (attachment: MediaAttachment) => vo
           setElapsedSec(Math.round((Date.now() - startTimeRef.current) / 1000));
         }, 500);
       } catch {
+        speech.stop();
         cleanup();
         setIsRecording(false);
         setMicError(deniedMessage);
       }
     },
-    [cleanup, onRecorded],
+    [cleanup, onRecorded, speech],
   );
 
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
     } else {
+      speech.stop();
       cleanup();
       setIsRecording(false);
     }
-  }, [cleanup]);
+  }, [cleanup, speech]);
 
   return {
     isRecording,
@@ -260,6 +476,7 @@ export function useVoiceRecorder(onRecorded: (attachment: MediaAttachment) => vo
     setMicError,
     startRecording,
     stopRecording,
+    liveTranscript: speech.transcript,
   };
 }
 

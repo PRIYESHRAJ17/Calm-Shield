@@ -13,8 +13,11 @@ export interface MediaAttachment {
   base64Data?: string;
   previewUrl?: string;
   videoFrames?: string[];
+  audioBase64?: string;
+  audioMimeType?: string;
   durationSec?: number;
   textSnippet?: string;
+  transcript?: string;
 }
 
 export interface SignalTile {
@@ -51,6 +54,7 @@ export interface AnalysisResult {
   cooldownSeconds: number;
   technicalDetails: TechnicalDetails;
   isPreviewMode: boolean;
+  engineMeta?: object;
 }
 
 export interface PresetSample {
