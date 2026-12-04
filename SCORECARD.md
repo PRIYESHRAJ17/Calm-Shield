@@ -114,3 +114,22 @@ Phase 1 Cycle 4 scored **97–98** using **mock-only** model calls on 77 self-wr
 | 11. Live Remote Vercel Deploy | UNVERIFIED | Skipped strictly per user local-only rule. |
 
 **Phase 2 Cycle 2 Verdict:** PROCEED TO CYCLE 3 (Regional scripts + mixed-script obfuscation red-team wave next).
+
+---
+
+## Phase 2 Cycle 3 Scores
+| Category | Score | Honest Evidence & Remaining Weaknesses |
+|---|---:|---|
+| 1. Live Reliability & Circuit Breaker | 95 | **`100%` `ModelServed` (`12/12`)** paced on `gemini-3.5-flash-lite` (`p95 = 7,825 ms`), circuit breaker cleanly skips exhausted `3.1` with zero errors. |
+| 2. Calibration (Tuning + Sealed Holdout) | 95 | Caught & fixed Tamil/Telugu/Kannada/Bengali/Marathi & dotted-obfuscation gaps; `178/178` offline + `12/12` live (`0%` SH/SC/SM). Convergence Cycles 4 & 5 still needed for 3-run tuning + holdout signoff. |
+| 3. Scared Non-Technical Helpfulness | 95 | Regional scams + calm EN/Hinglish/Hindi outputs verified live across 5 Indian scripts. |
+| 4. Deepfake Honesty | 96 | Enforced across all 178 tuning + 30 holdout cases; adding explicit `%` bait + OCR/transcript injection wave in Cycle 4. |
+| 5. Multimodal Fidelity & Vercel Parity | 95 | 4 MB `413`, 2.8 MB inline, 2.5 MB video, 5/5 audio MIMEs, and `bad_input` text fallback intact. |
+| 6. Swappability & Retarget Speed | 96 | 6/6 retarget drills (`100%`, 4–28 ms) implemented; timed rerun pending Cycle 5 finalization. |
+| 7. Security & Guardrails | 96 | Whitelist `100%`, zero secrets, 2-step homoglyph/ZWSP/dot normalization verified (`28/28` unit tests); Cycle 4 adds adversarial OCR/role-play injections. |
+| 8. Test, Eval & Live-Check Coverage | 95 | `28/28` unit tests, `178/178` offline, `12/12` (`100%` `ModelServed`) Cycle 3 live, `verify:ui` green; Cycle 4–5 3-run convergence & `live-check` pending. |
+| 9. UI-Freeze Integrity | 98 | `verify:ui` PASS (`0px` overflow at 3 viewports, 9 verdict states; 0 UI visual diffs). |
+| 10. Documentation & Pitch Truth | 94 | `REDTEAM_LOG.md`, `CYCLES.md`, `WORKLOG.md`, `SCORECARD.md` synchronized; `LIVE_CHECKLIST.md` + `FINAL_REPORT.md` due after Cycle 5. |
+| 11. Live Remote Vercel Deploy | UNVERIFIED | Skipped strictly per user local-only rule. |
+
+**Phase 2 Cycle 3 Verdict:** PROCEED TO CYCLE 4 (First >=95 Cycle requires full 3-run live convergence verification across Cycles 4 & 5!).

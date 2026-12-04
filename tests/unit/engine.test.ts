@@ -808,4 +808,28 @@ describe('phase 2 hardening: circuit breaker, fault injection, shaping, factual 
     assert.equal(canAttemptModel('gemini-3.1-flash-lite').status, 'open');
     resetCircuitBreakers();
   });
+
+  it('normalizes dotted obfuscation without swallowing word spaces and protects regional Indian scripts', () => {
+    const { deobfuscated } = normalizeScamText('C.B.I officer, d.i.g.i.t.a.l a.r.r.e.s.t, 25000 u.p.i b.h.e.j.o');
+    assert.ok(deobfuscated.includes('cbi'));
+    assert.ok(deobfuscated.includes('digital arrest'));
+    assert.ok(deobfuscated.includes('25000 upi bhejo'));
+
+    const tamilIng = ingestRequest({
+      text: 'சிபிஐ அதிகாரி பேசுகிறேன்: டிஜிட்டல் அரெஸ்டில் உள்ளீர்கள் ₹50,000 அனுப்புங்கள்.',
+      language: 'en',
+    });
+    assert.ok(tamilIng.ok);
+    const tamilSig = analyzeSignals(tamilIng.evidence);
+    assert.equal(tamilSig.floorVerdict, 'high');
+    assert.ok(tamilSig.tactics.includes('digital_arrest'));
+
+    const icuIng = ingestRequest({
+      text: 'Saved contact Apollo ICU Desk: Father recovery steady. Bring prescription file, no online payment needed.',
+      language: 'en',
+    });
+    assert.ok(icuIng.ok);
+    const icuSig = analyzeSignals(icuIng.evidence);
+    assert.equal(icuSig.floorVerdict, 'safe');
+  });
 });

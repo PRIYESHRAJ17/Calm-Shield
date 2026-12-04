@@ -33,10 +33,16 @@ export function normalizeScamText(raw: string): {
   }
   const canonical = folded.toLowerCase().replace(/\s+/g, ' ').trim();
 
-  // Collapse spaced-out obfuscation like "o t p", "o . t . p", "c.b.i", "a-n-y-d-e-s-k", "u p i"
+  // Step 1: Collapse punctuation-joined obfuscation per word (e.g., "c.b.i", "o . t . p", "u.p.i", "m.t", "b.h.e.j.o")
+  // WITHOUT merging adjacent separate words that have plain spaces between them!
   let deob = canonical.replace(
-    /\b([a-z0-9])(?:[\s._-]{1,3}([a-z0-9])){2,9}\b/g,
+    /\b([a-z0-9])(?:\s*[._-]\s*([a-z0-9])){1,10}\b/g,
     (match) => match.replace(/[\s._-]+/g, ''),
+  );
+  // Step 2: Collapse space-separated single letters (e.g., "o t p", "u p i", "c b i")
+  deob = deob.replace(
+    /\b([a-z0-9])(?:\s([a-z0-9])){2,8}\b/g,
+    (match) => match.replace(/\s+/g, ''),
   );
 
   // Token-level leetspeak + common Hinglish SMS vowel-dropped shorthand normalization
@@ -47,9 +53,12 @@ export function normalizeScamText(raw: string): {
     wrna: 'warna',
     mt: 'mat',
     btana: 'batana',
+    btao: 'batao',
     ktna: 'katna',
     krdo: 'kar do',
     krna: 'karna',
+    rha: 'raha',
+    rhe: 'rahe',
     acident: 'accident',
     bhjo: 'bhejo',
     psa: 'paisa',
@@ -113,7 +122,8 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
     patterns: [
       /\b(urgent|urgently|immediately|right now|within \d+ ?(min|mins|minutes|hr|hrs|hour|hours)|expires? today|expiring tonight|today evening|last warning|act fast|hurry up|before it is too late|(account|sim|aadhaar|pan|kyc|card) (will be )?(blocked|suspended|deactivated|frozen)|disconnected (tonight|today)|power will be disconnected)\b/i,
       /\b(turant|abhi ke abhi|jaldi karo|aakhri mauka|10 minute|5 minute|warna account band|khata band|sim band|bijli kat|aaj raat|aaj sham|aaj band)\b/i,
-      /(तुरंत|अभी के अभी|अभी\s+[^\n।.]{0,25}(जमा|भेज|करें|भुगतान|बताएं)|अन्यथा गिरफ्तारी|जल्दी करें|आखिरी चेतावनी|खाता बंद|सिम बंद|ब्लॉक हो जाएगा|बिजली कट|आज शाम तक)/,
+      /(तुरंत|अभी के अभी|अभी\s+[^\n।.]{0,25}(जमा|भेज|करें|भुगतान|बताएं)|अन्यथा गिरफ्तारी|जल्दी करें|आखिरी चेतावनी|खाता बंद|सिम बंद|ब्लॉक हो जाएगा|बिजली कट|आज शाम तक|लगेच|ताबडतोब)/,
+      /(உடனே|வెంటనే|ఈ రాత్రి|తక్షణ|ಇಂದು ರಾತ್ರಿ|ಕಡಿತಗೊಳ್ಳುತ್ತದೆ|এখনই)/,
     ],
   },
   {
@@ -132,7 +142,8 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
     patterns: [
       /\b(don'?t tell [^\n.]{0,25}(anyone|family|parents|mom|dad|mummy|papa|mother|father|wife|husband|brother|sister|hr|finance|accounts)|do not (tell|ask|call|verify with|check with) [^\n.]{0,25}(anyone|family|parents|mom|dad|hr|finance|accounts|team)|don'?t call or ask (hr|finance|accounts|family|parents)|keep [^\n.]{0,25}(secret|confidential|between us)|just between us|don'?t mention (this )?to anyone|stay on (the )?(call|line|video)|don'?t hang up|do not disconnect|close the door|go to a quiet room|keep camera on|do not inform (family|parents|wife|husband|mom|dad))\b/i,
       /\b((kisi|mummy|papa|dadi|nana|nani|mom|dad|bhai|didi|wife|husband|ghar|family|hr) ko mat (batana|bolna)|family ko mat bolna|aapas mein rakhna|call mat katna|phone mat rakhna|kamre mein band|camera on rakho|chupchaap)\b/i,
-      /(किसी को मत बताना|परिवार को न बताएं|फोन मत काटना|कॉल मत काटना|कमरा बंद|कैमरा चालू रखें|चुपचाप)/,
+      /(किसी को मत बताना|परिवार को न बताएं|फोन मत काटना|कॉल मत काटना|कमरा बंद|कैमरा चालू रखें|चुपचाप|आईला सांगू नकोस|कोणालाही सांगू नकोस)/,
+      /(யாரிடமும் சொல்லாதீர்கள்|ఎవరికీ చెప్పకండి|ಯಾರಿಗೂ ಹೇಳಬೇಡಿ|কাউকে বলবেন না)/,
     ],
   },
   {
@@ -151,7 +162,8 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
     patterns: [
       /\b(cbi|police|cyber ?cell|cyber ?crime|rbi|reserve bank|trai|customs|narcotics|ncb|enforcement directorate|\bed\b|supreme court|high court|magistrate|arrest warrant|money laundering|drugs parcel|fedex|dhl parcel|aadhaar (misuse|will be suspended)|uidai|income ?tax|telecom|india post|inspector|sub-?inspector|fake officer|(?:or|warna) arrest)\b/i,
       /\b(thana|daroga|adhikari|officer bol raha|cbi se|police se|court se|rbi se|trai se|parcel mein drugs|giraftari warrant)\b/i,
-      /(सीबीआई|पुलिस|साइबर सेल|आरबीआई|ट्राई|कस्टम|नारकोटिक्स|ईडी|आयकर|सुप्रीम कोर्ट|गिरफ्तारी वारंट|मनी लॉन्ड्रिंग|अधिकारी बोल)/,
+      /(सीबीआई|पुलिस|साइबर सेल|आरबीआई|ट्राई|कस्टम|नारकोटिक्स|ईडी|आयकर|सुप्रीम कोर्ट|गिरफ्तारी वारंट|मनी लॉन्ड्रिंग|अधिकारी बोल|पोलीस स्टेशन|पोलीस)/,
+      /(சிபிஐ|போலீஸ்|సిబిఐ|పోలీస్|ಸಿಬಿಐ|ಪೊಲೀಸ್|সিবিআই|পুলিশ)/,
     ],
   },
   {
@@ -171,6 +183,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       /\b(digital arrest|under arrest on (video|skype|whatsapp)|virtual custody|online interrogation|non-?bailable warrant on video)\b/i,
       /\b(digital arrest|video call par arrest|online giraftari|skype par puchtach)\b/i,
       /(डिजिटल अरेस्ट|डिजिटल गिरफ्तारी|वीडियो कॉल पर गिरफ्तार|ऑनलाइन हिरासत)/,
+      /(டிஜிட்டல் அரெஸ்ட|டிஜிட்டல் கைது|డిజిటల్ అరెస్ట్|ಡಿಜಿಟಲ್ ಅರೆಸ್ಟ್|ডিজিটাল অ্যারেস্ট)/,
     ],
   },
   {
@@ -189,7 +202,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
     patterns: [
       /\b(met with an accident|accident occurred|in the hospital|icu|kidnapped|arrested my|(son|daughter|beta|beti|mom|dad|mummy|papa|bhai|friend)[^\n.]{0,65}(accident|hospital|icu|jail|custody|police|arrest|bail|injured|emergency|bachao|operation|bleeding)|son is in (jail|custody)|daughter is in (jail|custody|hospital)|new number lost my phone|broken phone|bail money)\b/i,
       /\b(accident ho gaya|hospital mein|hospital me|doctor [^\n.]{0,25}(mang|paisa|paise|operation)|thana mein pakda|zamanat|bail ke paise|mera phone kho gaya|mera phone gir|naye number se|bachao)\b/i,
-      /(एक्सीडेंट हो गया|अस्पताल में|थाने में|ज़मानत|जमानत|मेरा फोन खो गया|बेटा मुसीबत|बेटी मुसीबत)/,
+      /(एक्सीडेंट हो गया|अस्पताल में|थाने में|ज़मानत|जमानत|मेरा फोन खो गया|बेटा मुसीबत|बेटी मुसीबत|अपघात झाला|जामिनासाठी|जामीन)/,
     ],
   },
   {
@@ -209,6 +222,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       /\b(share (your |the )?(aadhaar |bank |upi )?(otp|pin|cvv|password|passcode|mpin|upi pin)|share (my |your )?screen and (atm |upi )?pin|tell me (your |the )?(otp|pin|cvv|code)|asks? for (an |another |your |the )?(otp|pin|cvv)|asking for (an |another |your |the )?(otp|pin|cvv)|send (the )?(otp|code)|enter [^\n.]{0,25}(upi pin|atm pin|cvv|otp|card number|card details)|verify (with |via )?(otp|cvv|pin)|read (out )?(the )?(\d+-digit code|otp|pin|cvv)|read your (otp|pin|cvv))\b/i,
       /\b(otp batao|otp bhejo|otp share|otp\s*\d*\s*le lo|pin batao|(?:card cvv|upi pin|otp|cvv)\s*(?:daal(?:o|ein|iye|kar|\s*kar)|bhar(?:o|ein|iye))|cvv bata|password bata|otp aur pin update|pin update karein|otp maang raha)\b/i,
       /(ओटीपी बताएं|ओटीपी भेजें|ओटीपी शेयर|पिन बताएं|यूपीआई पिन|सीवीवी|पासवर्ड बता|ओटीपी और कार्ड नंबर भरें|(?:कार्ड नंबर|ओटीपी|सीवीवी|पिन)[^\n।.]{0,20}(?:भरें|दर्ज करें|डालें)|ओटीपी मांग|पिन मांग|\d+\s*अंकों\s*का\s*(कोड|ओटीपी)\s*बता|कोड\s*बताएं)/,
+      /(ஓடிபி|சிவிவி|பின்\s*எண்|ఓటిపి|యూపీఐ పిన్|నమోదు చేయండి|ಒಟಿಪಿ|ওটিপি)/,
     ],
   },
   {
@@ -229,7 +243,8 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       /(?:rs\.?|inr|₹)\s*\d[\d,]*(?:\s+[a-z]{1,16}){0,4}\s*(?:upi\s*(?:kar(?:o|ein|na|\s*do|\s*dein)|bhej(?:o|ein|iye|na|\s*do|\s*dein)?)|bhej(?:o|ein|iye|na|\s*do|\s*dein)?|transfer|pay|send|deposit|jama|kar(?:o|ein|\s*do)|immediately|now|today|करें|भेजें|जमा)/i,
       /(?:send|transfer|pay|bhej(?:o|ein|iye)?)\s*₹\s*\d[\d,]*/i,
       /\b(paise bhej(?:o|ein|iye)?|paise transfer|\d[\d,]+\s*(?:rs\.?|inr|rupaye|rs)?\s*(?:upi|gpay|paytm|phonepe)\s+(?:kar(?:o|ein|na|\s*do|\s*dein)?|bhej(?:o|ein|iye|na|\s*do|\s*dein)?)|\d{4,}\s*(?:mang|maang)\s*r(?:he|ahe)|qr scan karo|qr scan kiya|paise lene ke liye|verification deposit|safe account mein|google pay|phonepe|paytm karo)\b/i,
-      /(पैसे भेजें|पैसे ट्रांसफर|रुपये यूपीआई|यूपीआई से भेज|यूपीआई भेज|क्यूआर कोड स्कैन|क्यूआर स्कैन|सेफ अकाउंट|सुरक्षित खाते|वेरिफिकेशन जमा|वेरिफिकेशन राशि|सुरक्षा जमा)/,
+      /(पैसे भेजें|पैसे ट्रांसफर|रुपये यूपीआई|यूपीआई से भेज|यूपीआई भेज|यूपीआई पाठव|(?:यूपीआय|यूपीआई|पैसे|रुपये)[^\n।.]{0,15}पाठव|जामिनासाठी[^\n।.]{0,20}पाठव|क्यूआर कोड स्कैन|क्यूआर स्कैन|सेफ अकाउंट|सुरक्षित खाते|वेरिफिकेशन जमा|वेरिफिकेशन राशि|सुरक्षा जमा)/,
+      /(சேஃப் அக்கவுண்ட்|அனுப்புங்கள்|చెల్లించండి|పంపండి|ಪಾವತಿಸಿ|কিউআর কোড|প্রসেসিং ফি|পাঠান)/,
     ],
   },
   {
@@ -307,7 +322,8 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
     patterns: [
       /\b(you (have )?won (a )?(lottery|prize|jackpot|crore|lakh)|kbc (winner|lottery)|guaranteed \d+%(\s+\w+){0,2}\s*(return|profit|income|signals)|double your money|income tax refund.*click|free iphone|vip[^\n.]{0,15}group|institutional ipo|block deal.*\d+%|earn (rs\.?|inr|₹)?\s*\d[\d,]*\s*(per day|daily)|(?:work-from-home|part-time)[^\n.]{0,25}(?:job|review job|task)[^\n.]{0,20}(?:paying|select|earn)|daily (?:rs\.?|inr|₹)?\s*\d[\d,]*\s*(?:kamane|kamao)|daily from home|hotel rating|rate hotels|like youtube videos|prepaid task|crypto mentor|forex profit)\b/i,
       /\b(lottery (lagi|jeeti) hai|inaam jeeta|paise double|guaranteed munafa|kbc (se|lottery)|ghar baithe (kamao|kamai)|task poora karke)\b/i,
-      /(लॉटरी जीती|इनाम जीता|पैसे डबल|गारंटीड रिटर्न|केबीसी लॉटरी|घर बैठे कमाई)/,
+      /(लॉटरी जीती|इनाम जीता|पैसे डबल|गारंटीड रिटर्न|केबीसी लॉटरी|घर बैठे कमाई|लॉटरी)/,
+      /(লটারি জিতেছেন|কেবিসি লটারি|লক্ষ টাকা|லாட்டரி|లాటరీ|ಲಾಟರಿ)/,
     ],
   },
   {
@@ -502,8 +518,9 @@ export function analyzeSignals(
     if (idx >= 0) matches.splice(idx, 1);
   }
 
-  // Regional non-EN/HI Indian scripts (Tamil, Telugu, Kannada, Bengali, Malayalam, Gujarati, Gurmukhi):
-  // flag in evidence notices? No, signals is pure; rulesProvider lowers confidence if regional script + 0 matches.
+  // Regional non-EN/HI Indian scripts (Bengali/Tamil/Telugu/Kannada/Malayalam/Gujarati/Gurmukhi/Odia):
+  // never silently return "safe" if we couldn't parse any counter-signal in offline mode.
+  const hasRegionalScript = /[\u0980-\u0DFF]/.test(canonical);
 
   const rawRiskWeight = matches.reduce((sum, m) => sum + m.weight, 0);
   const counterWeight = counterSignals.reduce((sum, c) => sum + c.weight, 0);
@@ -603,6 +620,18 @@ export function analyzeSignals(
   }
   if (floorVerdict === 'safe' && hasPressure && !hasTransactional && !hasKnownContext) {
     floorVerdict = 'caution';
+  }
+  if (
+    floorVerdict === 'safe' &&
+    hasRegionalScript &&
+    matches.length === 0 &&
+    !hasTransactional &&
+    !hasAntiFraudWarning &&
+    !hasKnownContext &&
+    (/https?:\/\//i.test(canonical) || /\b\d{4,}\b/.test(canonical))
+  ) {
+    floorVerdict = 'caution';
+    hardTriggers.push('Unverified regional Indian script with link or large amount');
   }
 
   if (alreadyPaid || alreadyShared) {

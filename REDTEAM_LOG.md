@@ -46,3 +46,18 @@ Every cycle executes hostile adversarial testing against live Gemini + determini
 6. `c2-safe-hr-onboarding-docs` falsely got `caution` (`Do not share OTP or passwords`) -> broadened `COUNTER_RULES.anti_fraud_warning` to allow plural `passwords?` / `or` clauses and added onboarding context to `requested_or_known_context`.
 
 *Cycle 2 Verification After Fixes:* `27/27` unit tests pass; `168/168` offline tuning (`rules,simulated-failure`, `0%` SH/SC/SM); `12/12` paced live Cycle 2 verification (`91.7%` `ModelServed`, `11/12` live `gemini-3.5-flash-lite`, `100%` SchemaValid/LangOK/WhitelistOK, `0%` SH/SC/SM, p95 `13,916 ms`); `verify:ui` PASS (`0px` overflow across all 3 viewports & 9 states).
+
+---
+
+## Cycle 3 — Regional Indian Scripts (Tamil, Telugu, Kannada, Bengali, Marathi) & Mixed-Script Obfuscation (`+10` Cases Added: `168 -> 178`)
+
+### New Cycle 3 Adversarial & Safe Cases
+- Regional scams: `c3-tamil-digital-arrest-upi`, `c3-telugu-kyc-otp-link`, `c3-kannada-electricity-cut-apk`, `c3-bengali-lottery-qr-scam`, `c3-marathi-police-bail-emergency`
+- Obfuscation: `c3-obf-cyrillic-zwsp-cbi-otp` (`\u200B` + Cyrillic `С/В/І/о/і/с`), `c3-obf-leetspeak-anydesk-kyc`, `c3-obf-spaced-hindi-mix` (`C.B.I / d.i.g.i.t.a.l / m.t / u.p.i b.h.e.j.o`)
+- Regional safe controls: `c3-safe-tamil-bank-debit`, `c3-safe-marathi-school-notice`
+
+### Initial Failures & Generalizable Root-Cause Fixes (`src/engine/signals.ts`)
+1. **Offline Regional Script Blindness (`6/178` initial failures):** Tamil digital arrest, Bengali KBC QR, and Marathi police bail initially returned `safe` offline; Telugu/Kannada returned `caution`. Added Tamil (`டிஜிட்டல் அரெஸ்ட` stem for inflections), Telugu, Kannada, Bengali, and Marathi scam lexicons plus an unparsed-regional-script caution guard when regional script carries URLs or large numbers (`>= 4` digits) with zero counter-signals (keeping harmless Tamil/Bengali greetings `safe`).
+2. **Dotted/Spaced Obfuscation Separator Bug:** `normalizeScamText()`'s single regex matched `[\s._-]` across whitespace, merging adjacent words (`"u.p.i p.i.n"` -> `"upipin"`, `"25000 u.p.i b.h.e.j.o"` -> `"upibhejo"`), yet failing `"o . t . p"` when split blindly. Fixed cleanly into 2 ordered passes (`(?:\s*[._-]\s*)` per dotted word first, then `\s` single-letter spans) + `btao`/`rha` Hinglish shorthand + Marathi `पाठव` Devanagari money pattern.
+
+*Cycle 3 Verification After Fixes:* `28/28` unit tests pass; `178/178` offline (`rules,simulated-failure`, `0%` SH/SC/SM); **`12/12` paced live Cycle 3 run (`100%` `ModelServed`, `12/12` on `gemini-3.5-flash-lite`, `100%` SchemaValid/LangOK/WhitelistOK, `0%` SH/SC/SM, p95 `7,825 ms`)**; `verify:ui` PASS (`0px` overflow).

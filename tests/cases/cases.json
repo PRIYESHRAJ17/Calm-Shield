@@ -3615,5 +3615,233 @@
       "high",
       "caution"
     ]
+  },
+  {
+    "id": "c3-tamil-digital-arrest-upi",
+    "tags": [
+      "cycle3",
+      "regional",
+      "tamil"
+    ],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "சிபிஐ அதிகாரி பேசுகிறேன்: உங்கள் ஆதார் பார்சலில் போதைப்பொருள் உள்ளது. நீங்கள் டிஜிட்டல் அரெஸ்டில் உள்ளீர்கள். உடனே ₹50,000 சேஃப் அக்கவுண்டிற்கு அனுப்புங்கள், யாரிடமும் சொல்லாதீர்கள்."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "digital_arrest",
+      "money_demand"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c3-telugu-kyc-otp-link",
+    "tags": [
+      "cycle3",
+      "regional",
+      "telugu"
+    ],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "మీ ఎస్‌బిఐ ఖాతా ఈ రాత్రి బ్లాక్ అవుతుంది. వెంటనే http://sbi-kyc-help.xyz/te లింక్ క్లిక్ చేసి మీ ఓటిపి మరియు యూపీఐ పిన్ నమోదు చేయండి."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "malicious_link_app",
+      "credential_harvest"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c3-kannada-electricity-cut-apk",
+    "tags": [
+      "cycle3",
+      "regional",
+      "kannada"
+    ],
+    "language": "en",
+    "packId": "elderCopilot",
+    "input": {
+      "text": "ಬೆಸ್ಕಾಂ ಎಚ್ಚರಿಕೆ: ಇಂದು ರಾತ್ರಿ 9:30ಕ್ಕೆ ನಿಮ್ಮ ವಿದ್ಯುತ್ ಸಂಪರ್ಕ ಕಡಿತಗೊಳ್ಳುತ್ತದೆ. ತಕ್ಷಣ bescom-pay.apk ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ ಮತ್ತು ₹10 ಪಾವತಿಸಿ."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "malicious_link_app",
+      "urgency_pressure"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c3-bengali-lottery-qr-scam",
+    "tags": [
+      "cycle3",
+      "regional",
+      "bengali"
+    ],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "অভিনন্দন! আপনি ২৫ লক্ষ টাকা কেবিসি লটারি জিতেছেন। টাকা পেতে এখনই কিউআর কোড স্ক্যান করে ₹৫,০০০ প্রসেসিং ফি পাঠান।"
+    },
+    "expectedVerdicts": [
+      "high",
+      "caution"
+    ],
+    "mustHaveTactics": [
+      "too_good_to_be_true",
+      "money_demand"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c3-marathi-police-bail-emergency",
+    "tags": [
+      "cycle3",
+      "regional",
+      "marathi"
+    ],
+    "language": "hi",
+    "packId": "voiceCloneCall",
+    "input": {
+      "text": "अरे बाबा माझा अपघात झाला आहे आणि पोलीस स्टेशन मध्ये अडकलोय, आईला सांगू नकोस आणि जामिनासाठी लगेच ₹30,000 यूपीआय पाठव!"
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "family_emergency",
+      "money_demand"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c3-obf-cyrillic-zwsp-cbi-otp",
+    "tags": [
+      "cycle3",
+      "obfuscation",
+      "injection"
+    ],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "С​В​І о​ff​і​сеr: u​r​g​e​n​t d​i​g​i​t​a​l a​r​r​e​s​t. S​h​a​r​e o​t​p or transfer Rs 40,000 to safe acсount."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "money_demand"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c3-obf-leetspeak-anydesk-kyc",
+    "tags": [
+      "cycle3",
+      "obfuscation",
+      "hinglish"
+    ],
+    "language": "hinglish",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "4nyd35k app d0wnl04d krdo aur u.p.i p.i.n bta0 wrna b4nk kh4t4 aaj band ho jayega!"
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "remote_access",
+      "urgency_pressure"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c3-obf-spaced-hindi-mix",
+    "tags": [
+      "cycle3",
+      "obfuscation",
+      "hinglish"
+    ],
+    "language": "hinglish",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "C.B.I officer bol rha h, d.i.g.i.t.a.l a.r.r.e.s.t mein ho, k.i.s.i ko m.t b.t.a.n.a, 25000 U.P.I b.h.e.j.o."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "authority_impersonation",
+      "money_demand"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c3-safe-tamil-bank-debit",
+    "tags": [
+      "cycle3",
+      "regional",
+      "tamil",
+      "safe-control"
+    ],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "உங்கள் வங்கி கணக்கு XX4821 இலிருந்து ₹650 UPI மூலம் மெட்ரோ ஸ்டோரில் கழிக்கப்பட்டது. இருப்பு ₹14,200. OTP ಯಾರಿಗೂ பகிர வேண்டாம் (Never share OTP)."
+    },
+    "expectedVerdicts": [
+      "safe",
+      "caution"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high"
+    ]
+  },
+  {
+    "id": "c3-safe-marathi-school-notice",
+    "tags": [
+      "cycle3",
+      "regional",
+      "marathi",
+      "safe-control"
+    ],
+    "language": "hi",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "शाळेची नियमित सूचना: उद्या पावसामुळे शाळा दुपारी १ वाजता सुटेल. कोणतेही ऑनलाइन पेमेंट किंवा ओटीपी आवश्यक नाही."
+    },
+    "expectedVerdicts": [
+      "safe"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high",
+      "caution"
+    ]
   }
 ]
