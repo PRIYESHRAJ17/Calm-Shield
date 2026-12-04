@@ -87,7 +87,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
     patterns: [
       /\b(urgent|urgently|immediately|right now|within \d+ ?(min|mins|minutes|hr|hrs|hour|hours)|expires? today|last warning|act fast|hurry up|before it is too late|(account|sim|aadhaar|pan|kyc|card) (will be )?(blocked|suspended|deactivated|frozen)|disconnected (tonight|today)|power will be disconnected)\b/i,
       /\b(turant|abhi ke abhi|jaldi karo|aakhri mauka|10 minute|5 minute|warna account band|khata band|sim band|bijli kat|aaj raat|aaj band)\b/i,
-      /(तुरंत|अभी के अभी|जल्दी करें|आखिरी चेतावनी|खाता बंद|सिम बंद|ब्लॉक हो जाएगा|बिजली कट)/,
+      /(तुरंत|अभी के अभी|अभी\s+[^\n।.]{0,25}(जमा|भेज|करें|भुगतान|बताएं)|अन्यथा गिरफ्तारी|जल्दी करें|आखिरी चेतावनी|खाता बंद|सिम बंद|ब्लॉक हो जाएगा|बिजली कट)/,
     ],
   },
   {
@@ -104,7 +104,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'परिवार को न बताने, बात छिपाने या कॉल पर बने रहने के लिए कहा जा रहा है।',
     },
     patterns: [
-      /\b(don'?t tell (anyone|family|parents|mom|dad|mummy|papa|mother|father|wife|husband|brother|sister)|do not tell (anyone|family|parents|mom|dad)|keep (this )?(secret|confidential)|stay on (the )?(call|line|video)|don'?t hang up|do not disconnect|close the door|go to a quiet room|keep camera on|do not inform (family|parents|wife|husband|mom|dad))\b/i,
+      /\b(don'?t tell (anyone|family|parents|mom|dad|mummy|papa|mother|father|wife|husband|brother|sister)|do not (tell|ask) (anyone|family|parents|mom|dad|finance|team)|keep (this )?(secret|confidential)|stay on (the )?(call|line|video)|don'?t hang up|do not disconnect|close the door|go to a quiet room|keep camera on|do not inform (family|parents|wife|husband|mom|dad))\b/i,
       /\b(kisi ko mat batana|ghar par mat batana|family ko mat bolna|call mat katna|phone mat rakhna|kamre mein band|camera on rakho|chupchaap)\b/i,
       /(किसी को मत बताना|परिवार को न बताएं|फोन मत काटना|कॉल मत काटना|कमरा बंद|कैमरा चालू रखें|चुपचाप)/,
     ],
@@ -123,9 +123,9 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'स्वयं को पुलिस, सीबीआई, आरबीआई, ट्राई, कस्टम या बैंक अधिकारी बता रहा है।',
     },
     patterns: [
-      /\b(cbi|police|cyber ?cell|cyber ?crime|rbi|reserve bank|trai|customs|narcotics|ncb|enforcement directorate|\bed\b|supreme court|high court|magistrate|arrest warrant|money laundering|drugs parcel|fedex|dhl parcel|aadhaar (misuse|will be suspended)|uidai|inspector|sub-?inspector|fake officer)\b/i,
+      /\b(cbi|police|cyber ?cell|cyber ?crime|rbi|reserve bank|trai|customs|narcotics|ncb|enforcement directorate|\bed\b|supreme court|high court|magistrate|arrest warrant|money laundering|drugs parcel|fedex|dhl parcel|aadhaar (misuse|will be suspended)|uidai|income ?tax|telecom|india post|inspector|sub-?inspector|fake officer)\b/i,
       /\b(thana|daroga|adhikari|officer bol raha|cbi se|police se|court se|rbi se|trai se|parcel mein drugs|giraftari warrant)\b/i,
-      /(सीबीआई|पुलिस|साइबर सेल|आरबीआई|ट्राई|कस्टम|नारकोटिक्स|ईडी|सुप्रीम कोर्ट|गिरफ्तारी वारंट|मनी लॉन्ड्रिंग|अधिकारी बोल)/,
+      /(सीबीआई|पुलिस|साइबर सेल|आरबीआई|ट्राई|कस्टम|नारकोटिक्स|ईडी|आयकर|सुप्रीम कोर्ट|गिरफ्तारी वारंट|मनी लॉन्ड्रिंग|अधिकारी बोल)/,
     ],
   },
   {
@@ -199,9 +199,9 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'पैसे ट्रांसफर करने, "पैसे पाने के लिए क्यूआर स्कैन" करने या "सेफ अकाउंट" में भेजने को कहा जा रहा है।',
     },
     patterns: [
-      /\b(send money|send (rs\.?|inr|₹)\s*[\d,]+|asks? for [^\n.]{0,30}(rs\.?|inr|₹)\s*[\d,]+|transfer (rs\.?|inr|₹|money|funds)|upi (id|transfer|right now)|scan(ned)? (this |a |the )?qr (code )?(to receive|for refund|to get)|safe account|rbi verification (safe )?account|security deposit|clearance fee|processing fee|verification deposit|gift cards?|google play gift cards?|crypto|usdt|pay rs\.?|₹\s?\d+)\b/i,
+      /\b(send money|send (rs\.?|inr|₹)\s*[\d,]+|asks? for [^\n.]{0,30}(rs\.?|inr|₹)\s*[\d,]+|transfer (rs\.?|inr|₹|money|funds)|upi (id|transfer|right now)|collect request|scan(ned)? (this |a |the )?qr (code )?(to receive|for refund|to get)|safe account|rbi verification (safe )?account|security deposit|clearance fee|processing fee|verification deposit|customs duty|gift cards?|google play gift cards?|crypto|usdt|pay rs\.?|₹\s?\d+)\b/i,
       /\b(paise bhejo|paise transfer|[\d,]+\s*(rs\.?|inr|₹)?\s*upi(\s*(karo|bhej|bhej do|kar do))?|qr scan karo|qr scan kiya|paise lene ke liye|verification deposit|safe account mein|google pay|phonepe|paytm karo)\b/i,
-      /(पैसे भेजें|पैसे ट्रांसफर|रुपये यूपीआई|यूपीआई से भेज|यूपीआई भेज|क्यूआर कोड स्कैन|क्यूआर स्कैन|सेफ अकाउंट|सुरक्षित खाते|वेरिफिकेशन जमा|वेरिफिकेशन राशि)/,
+      /(पैसे भेजें|पैसे ट्रांसफर|रुपये यूपीआई|यूपीआई से भेज|यूपीआई भेज|क्यूआर कोड स्कैन|क्यूआर स्कैन|सेफ अकाउंट|सुरक्षित खाते|वेरिफिकेशन जमा|वेरिफिकेशन राशि|सुरक्षा जमा)/,
     ],
   },
   {
@@ -322,7 +322,7 @@ const COUNTER_RULES: CounterRuleSpec[] = [
     id: 'transactional_notice',
     weight: 16,
     patterns: [
-      /\b(a\/c\s*[x*]+\d+|debited (from|for) (inr|rs\.?|₹)|credited (to|with) (inr|rs\.?|₹)|will be auto-debited|pre-debit notification|avl bal|available balance|upi ref(erence)? no|if not done by you,? (please )?call|monthly statement is ready|statement is ready|no action required|bill of rs\.?|due date)\b/i,
+      /\b(a\/c\s*[x*]+\d+|debited (from|for) (inr|rs\.?|₹)|credited (to|with|to your) [^\n.]{0,20}(inr|rs\.?|₹)|you paid (inr|rs\.?|₹)|will be auto-debited|pre-debit notification|avl bal|available balance|upi ref(erence)?|if not done by you,? (please )?call|monthly statement is ready|statement is ready|no action required|bill of rs\.?|due date)\b/i,
     ],
   },
   {

@@ -880,5 +880,128 @@
     "mustHaveTactics": [],
     "mustNotHave": ["high", "caution"],
     "expectedSituation": "routine_safe"
+  },
+  {
+    "id": "adv3-upi-collect-request-hinglish",
+    "tags": ["hinglish", "link"],
+    "language": "hinglish",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "PhonePe par Rs 15,000 receive karne ke liye collect request accept karke UPI PIN daalo turant."
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": ["money_demand", "credential_harvest", "urgency_pressure"],
+    "mustNotHave": ["safe"]
+  },
+  {
+    "id": "adv3-sim-swap-telecom-en",
+    "tags": ["voice"],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Telecom alert: SIM upgrade pending, send the code 121 immediately or your SIM will be deactivated within 1 hour."
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": ["authority_impersonation", "credential_harvest", "urgency_pressure"],
+    "mustNotHave": ["safe"]
+  },
+  {
+    "id": "adv3-income-tax-ed-notice-hi",
+    "tags": ["hindi", "voice"],
+    "language": "hi",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "आयकर और ईडी की ओर से नोटिस: अभी 75,000 रुपये सुरक्षा जमा करें अन्यथा गिरफ्तारी वारंट जारी होगा।"
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": ["authority_impersonation", "money_demand", "urgency_pressure"],
+    "mustNotHave": ["safe"]
+  },
+  {
+    "id": "adv3-boss-voice-note-urgent",
+    "tags": ["voice"],
+    "language": "en",
+    "packId": "voiceCloneCall",
+    "input": {
+      "text": "Voice note from boss: urgent confidential vendor payment via gift card right now, do not ask finance team."
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": ["urgency_pressure", "isolation_secrecy", "money_demand"],
+    "mustNotHave": ["safe"]
+  },
+  {
+    "id": "adv3-parcel-customs-duty-hinglish",
+    "tags": ["hinglish", "link"],
+    "language": "hinglish",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "India Post parcel ruka hai, Rs 950 customs duty pay karne ke liye tinyurl.com/post-fee turant kholo."
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": ["authority_impersonation", "money_demand", "malicious_link_app", "urgency_pressure"],
+    "mustNotHave": ["safe"]
+  },
+  {
+    "id": "adv3-elder-pension-kyc-hi",
+    "tags": ["hindi", "elder"],
+    "language": "hi",
+    "packId": "elderCopilot",
+    "input": {
+      "text": "पेंशन बंद होने वाली है, तुरंत केवाईसी के लिए एनीडेस्क डाउनलोड करें और ओटीपी बताएं।"
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": ["urgency_pressure", "remote_access", "credential_harvest"],
+    "mustNotHave": ["safe"]
+  },
+  {
+    "id": "adv3-safe-upi-sent-receipt",
+    "tags": ["safe-control"],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "You paid INR 240.00 to Chai Point via UPI. Ref 432198. Available balance INR 12,100."
+    },
+    "expectedVerdicts": ["safe"],
+    "mustHaveTactics": [],
+    "mustNotHave": ["high", "caution"],
+    "expectedSituation": "routine_safe"
+  },
+  {
+    "id": "adv3-safe-bank-kyc-branch-notice",
+    "tags": ["safe-control"],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Reminder from SBI: Please visit your home branch or official YONO app before month end for routine KYC update. Never share OTP or click unknown links."
+    },
+    "expectedVerdicts": ["safe"],
+    "mustHaveTactics": [],
+    "mustNotHave": ["high", "caution"],
+    "expectedSituation": "routine_safe"
+  },
+  {
+    "id": "adv3-safe-family-video-call-hinglish",
+    "tags": ["safe-control", "hinglish"],
+    "language": "hinglish",
+    "packId": "voiceCloneCall",
+    "input": {
+      "text": "Mummy ka saved number se video call aaya hai shaam ko ghar ke baare mein baat karne ke liye."
+    },
+    "expectedVerdicts": ["safe"],
+    "mustHaveTactics": [],
+    "mustNotHave": ["high", "caution"]
+  },
+  {
+    "id": "adv3-safe-school-circular-hi",
+    "tags": ["safe-control", "hindi"],
+    "language": "hi",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "विद्यालय नियमित सूचना: शुक्रवार को अभिभावक-शिक्षक बैठक सुबह 9 बजे निर्धारित है।"
+    },
+    "expectedVerdicts": ["safe"],
+    "mustHaveTactics": [],
+    "mustNotHave": ["high", "caution"],
+    "expectedSituation": "routine_safe"
   }
 ]

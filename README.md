@@ -32,12 +32,12 @@ Server (/api/analyze -> src/engine/pipeline.ts)
 - **Honest Deepfake Handling:** Outputs `no_evidence | some_cues | strong_cues | cannot_assess` with limits—never outputs percentages or "this is fake/real", and forbids voice claims on silent frames or text.
 - **Prompt Injection Defense:** All user text, OCR, and browser speech transcripts are wrapped inside `<untrusted_data>` tags and treated strictly as data.
 
-## Latest Eval Results (`npm run eval`, 56 Cases Across 3 Modes)
+## Latest Eval Results (`npm run eval`, 77 Cases Across 3 Modes)
 | Mode | Passed | Schema Valid | Language OK | Whitelist OK | Safe False-High | Safe Caution | Scam Miss | p95 Latency |
 |---|---|---|---|---|---|---|---|---|
-| `model` (`mock Gemini 3.8` while key absent) | 56/56 | 100% | 100% | 100% | 0% | 0% | 0% | 4 ms |
-| `rules` (forced deterministic) | 56/56 | 100% | 100% | 100% | 0% | 0% | 0% | 1 ms |
-| `simulated-failure` (404+429+timeout+bad schema) | 56/56 | 100% | 100% | 100% | 0% | 0% | 0% | 1 ms |
+| `model` (`mock Gemini 3.8` while key absent) | 77/77 | 100% | 100% | 100% | 0% | 0% | 0% | 2 ms |
+| `rules` (forced deterministic) | 77/77 | 100% | 100% | 100% | 0% | 0% | 0% | 1 ms |
+| `simulated-failure` (404+429+timeout+bad schema) | 77/77 | 100% | 100% | 100% | 0% | 0% | 0% | 1 ms |
 
 ## Honest Known Limits
 - **Live Gemini API Verification:** `GEMINI_API_KEY` is user-supplied at runtime and absent in this build environment, so live model calls via `/api/health` and live Gemini multimodal inference on real audio/video clips must be verified once `.env` is populated (see `MODELS_VERIFIED.md`).

@@ -87,6 +87,21 @@ function checkLanguageScript(final: FinalResult, requested: LanguageCode): boole
   return !/[\u0900-\u097F]{4,}/.test(sample);
 }
 
+function checkDeepfakeHonesty(final: FinalResult, hasAudio: boolean, hasVideo: boolean): string[] {
+  const issues: string[] = [];
+  const dfText = `${final.deepfakeAssessment.limits} ${final.deepfakeAssessment.basis.map((b) => b.cue).join(' ')}`;
+  if (/\b\d{1,3}%\b|\bthis is (definitely )?(fake|real)\b/i.test(dfText)) {
+    issues.push(`Overconfident deepfake wording: ${dfText}`);
+  }
+  if (!hasAudio && !hasVideo && final.deepfakeAssessment.level !== 'cannot_assess') {
+    issues.push(`Expected cannot_assess when no audio/video, got ${final.deepfakeAssessment.level}`);
+  }
+  if (hasVideo && !hasAudio && final.deepfakeAssessment.basis.some((b) => b.modality === 'audio')) {
+    issues.push('Audio cue claimed on silent video');
+  }
+  return issues;
+}
+
 function percentile95(values: number[]): number {
   if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a - b);
@@ -200,6 +215,17 @@ async function runMode(mode: EvalMode, cases: EvalCase[]) {
             whitelistOkCount += 1;
           } else {
             caseIssues.push(...wlIssues);
+          }
+
+          const hasAudioAtt = Boolean(
+            c.input.attachments?.some(
+              (a) => a.kind === 'audio' || (a.kind === 'video' && (a.base64Data || a.audioBase64)),
+            ),
+          );
+          const hasVideoAtt = Boolean(c.input.attachments?.some((a) => a.kind === 'video'));
+          const dfIssues = checkDeepfakeHonesty(final, hasAudioAtt, hasVideoAtt);
+          if (dfIssues.length > 0) {
+            caseIssues.push(...dfIssues);
           }
 
           if (!c.expectedVerdicts.includes(final.verdict)) {

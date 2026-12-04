@@ -77,3 +77,23 @@ Attacked Cycle 2 with new hostile cases and found 4 real gaps:
 - Checked secrets/git: `.env` absent and gitignored; `.env.example` contains only placeholder keys.
 - Next adversarial tightening for Cycle 4: add explicit `deepfakeAssessment` anti-overclaim check inside `tests/eval.ts` (verify zero `%` probability / `"this is fake/real"` strings across all cases), plus 10 brand-new adversarial scam/safe inputs (SIM swap, parcel duty SMS, deepfake boss voice note, fake income-tax officer, Hinglish UPI collect-request, Hindi pension KYC, plus 4 tricky safe controls).
 - External blocker remains: `GEMINI_API_KEY` not present locally, so live Gemini API inference cannot execute until the user populates `.env`.
+
+---
+
+## Cycle 4 (Phase B–G)
+### Phase B & C (Plan & Build)
+- Added `checkDeepfakeHonesty` invariant across all cases inside `tests/eval.ts` (asserts zero probability `%` / `"this is fake/real"` over-claims, `cannot_assess` when no audio/video, and zero audio cues on silent video).
+- Added 10 new adversarial/safe-control cases to `tests/cases/cases.json` (total **77 cases**): UPI collect request, SIM swap telecom, Hindi Income-Tax/ED coercion, boss gift-card voice note, India Post customs tinyurl, Hindi pension AnyDesk KYC, plus 4 tricky safe controls (`You paid INR 240.00` UPI receipt, SBI branch KYC reminder, Hinglish family video call, Hindi school circular).
+- Updated `src/engine/signals.ts` (`collect request`, `customs duty`, `do not ask finance/team`, `income tax`/`आयकर`, `अभी ... जमा/भेज/करें`, `you paid (inr|rs|₹)` transactional counter-signal).
+
+### Phase D (Verification Outputs — Real Runs)
+- `npm run typecheck && npm run build`: **PASS** (0 TS errors, `dist/assets/index-STR-y15W.js 643.64 kB`).
+- `npm run test`: **20/20 PASS** (`duration_ms 385ms`).
+- `npm run eval` (77 cases x 3 modes): **77/77 PASS in ALL 3 MODES** (`SchemaValid 100%`, `LangOK 100%`, `WhitelistOK 100%`, `SafeFalseHigh 0%`, `SafeCaution 0%`, `ScamMiss 0%`, `p95Ms: 2/1/1`).
+- `npm run eval -- --pack=elderCopilot`: **33/33 PASS in ALL 3 MODES**.
+- `npm run health`: returned `200`, `keyPresent: false`, `sdkVersion: "3.7.0"`, `activePack: "generalFraudShield"`.
+- `npm run verify:ui`: **PASS** (`1280x800` 1.742%, `1720x1080` 0.0%, `390x844` 0.0%, 0px overflow, 9/9 verdict states, live `/api/health` & `/api/analyze` HTTP 200, 0 console/network errors).
+
+### Phase E & G (Final Audit & Exit Check)
+- 4 complete cycles executed; 2 consecutive cycles (Cycle 3 & Cycle 4) scored >= 95 across all 10 categories; all 20 features ticked with evidence in `FEATURES.md`; all 77 eval cases pass across all 3 modes; UI regression passes with 0 visual regressions.
+- Only external blocker remaining: `GEMINI_API_KEY` is absent in this environment, so live Gemini 3.8 Flash API responses (`npm run health` live pings and live `model` mode) remain unverified until `.env` is populated by the competitor.
