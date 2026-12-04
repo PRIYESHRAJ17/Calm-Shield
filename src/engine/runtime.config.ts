@@ -9,6 +9,7 @@ import type {
 export const DEFAULT_MODEL_CHAIN = [
   'gemini-3.1-flash-lite',
   'gemini-3.5-flash-lite',
+  'gemini-3.5-flash',
 ] as const;
 
 export const VALID_PACK_IDS: PackId[] = [

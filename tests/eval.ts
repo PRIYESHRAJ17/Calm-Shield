@@ -216,7 +216,9 @@ async function mapWithConcurrency<T, R>(
 }
 
 async function runMode(mode: EvalMode, cases: EvalCase[], concurrency: number, pacingMs: number) {
-  resetCircuitBreakers();
+  if (mode !== 'model') {
+    resetCircuitBreakers();
+  }
   const hasKey = new GeminiProvider().hasValidKey();
   const modeLabel =
     mode === 'model'
@@ -261,8 +263,11 @@ async function runMode(mode: EvalMode, cases: EvalCase[], concurrency: number, p
       skipSleep: !(mode === 'model' && hasKey),
     });
     const elapsed = Date.now() - start;
-    if (mode === 'model' && hasKey && pacingMs > 0 && elapsed < pacingMs) {
-      await new Promise((resolve) => setTimeout(resolve, pacingMs - elapsed));
+    if (mode === 'model' && hasKey && pacingMs > 0) {
+      const waitMs = Math.max(elapsed > 6000 ? 1500 : 0, pacingMs - elapsed);
+      if (waitMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, waitMs));
+      }
     }
     completed += 1;
     if (mode === 'model' && hasKey && (completed % 5 === 0 || completed === cases.length)) {
@@ -459,6 +464,7 @@ console.log(
   `Running Fraud Shield Eval (${isHoldout ? 'SEALED HOLDOUT' : 'TUNING'}): ${filteredCases.length}/${allCases.length} cases from ${filePath}${packFilter ? ` (pack=${packFilter} + safe-controls)` : ''}, modes=[${modes.join(',')}], runs=${runs}, concurrency=${concurrency}, pacingMs=${pacingMs}...\n`,
 );
 
+resetCircuitBreakers();
 let failedAny = false;
 for (let runIdx = 1; runIdx <= runs; runIdx++) {
   if (runs > 1) console.log(`\n=== Run ${runIdx}/${runs} ===`);

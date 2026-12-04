@@ -831,5 +831,21 @@ describe('phase 2 hardening: circuit breaker, fault injection, shaping, factual 
     assert.ok(icuIng.ok);
     const icuSig = analyzeSignals(icuIng.evidence);
     assert.equal(icuSig.floorVerdict, 'safe');
+
+    const ecourtIng = ingestRequest({
+      text: 'eCourts Official Alert: Hearing scheduled at Court Hall 4 tomorrow. Check https://ecourts.gov.in. Do not pay any online fee or share OTP.',
+      language: 'en',
+    });
+    assert.ok(ecourtIng.ok);
+    const ecourtSig = analyzeSignals(ecourtIng.evidence);
+    assert.equal(ecourtSig.floorVerdict, 'safe');
+
+    const hiBankIng = ingestRequest({
+      text: 'एसबीआई सूचना: आपका नया डेबिट कार्ड स्पीड पोस्ट द्वारा भेज दिया गया है। बैंक कभी भी ओटीपी या सीवीवी नहीं मांगता।',
+      language: 'hi',
+    });
+    assert.ok(hiBankIng.ok);
+    const hiBankSig = analyzeSignals(hiBankIng.evidence);
+    assert.equal(hiBankSig.floorVerdict, 'safe');
   });
 });

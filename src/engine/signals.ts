@@ -239,7 +239,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'पैसे ट्रांसफर करने, "पैसे पाने के लिए क्यूआर स्कैन" करने या "सेफ अकाउंट" में भेजने को कहा जा रहा है।',
     },
     patterns: [
-      /\b(send money|transfer (?:money|funds)|(?:send|transfer|pay|bhej(?:o|ein|iye|na)?)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{2,}|asks? for [^\n.]{0,30}(?:rs\.?|inr)\s*\d[\d,]*|pay a [^\n.]{0,20}deposit|(?:refundable|starter|task)?\s*deposit|invest(?:ment)?\s+(?:with|of)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]*|upi (id|transfer|right now)|collect request|scan(ned)? (this |a |the )?qr (code )?(to receive|for refund|to get)|qr scan karke|safe account|rbi verification (safe )?account|security deposit|clearance fee|processing fee|verification deposit|customs duty|buy \d+ [^\n.]{0,20}gift cards?|gift cards?|google play gift cards?|crypto|usdt)\b/i,
+      /\b(send money|transfer (?:money|funds)|(?:send|transfer|pay|bhej(?:o|ein|iye|na)?)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{2,}|paid\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{2,}\s+already|asks? for [^\n.]{0,30}(?:rs\.?|inr)\s*\d[\d,]*|pay a [^\n.]{0,20}deposit|(?:refundable|starter|task)?\s*deposit|invest(?:ment)?\s+(?:with|of)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]*|upi (id|transfer|right now)|collect request|scan(ned)? (this |a |the )?qr (code )?(to receive|for refund|to get)|qr scan karke|safe account|rbi verification (safe )?account|security deposit|clearance fee|processing fee|verification deposit|customs duty|buy \d+ [^\n.]{0,20}gift cards?|gift cards?|google play gift cards?|crypto|usdt)\b/i,
       /(?:rs\.?|inr|₹)\s*\d[\d,]*(?:\s+[a-z]{1,16}){0,4}\s*(?:upi\s*(?:kar(?:o|ein|na|\s*do|\s*dein)|bhej(?:o|ein|iye|na|\s*do|\s*dein)?)|bhej(?:o|ein|iye|na|\s*do|\s*dein)?|transfer|pay|send|deposit|jama|kar(?:o|ein|\s*do)|immediately|now|today|करें|भेजें|जमा)/i,
       /(?:send|transfer|pay|bhej(?:o|ein|iye)?)\s*₹\s*\d[\d,]*/i,
       /\b(paise bhej(?:o|ein|iye)?|paise transfer|\d[\d,]+\s*(?:rs\.?|inr|rupaye|rs)?\s*(?:upi|gpay|paytm|phonepe)\s+(?:kar(?:o|ein|na|\s*do|\s*dein)?|bhej(?:o|ein|iye|na|\s*do|\s*dein)?)|\d{4,}\s*(?:mang|maang)\s*r(?:he|ahe)|qr scan karo|qr scan kiya|paise lene ke liye|verification deposit|safe account mein|google pay|phonepe|paytm karo)\b/i,
@@ -358,9 +358,9 @@ const COUNTER_RULES: CounterRuleSpec[] = [
     id: 'anti_fraud_warning',
     weight: 18,
     patterns: [
-      /\b(never share (your )?(otp|pin|cvv|passwords?)|bank never asks for (otp|pin|cvv)|never asks for (otp|pin|cvv)|do not share (this |your )?(otp|pin|cvv|passwords?|code)(?: or (?:otp|pin|cvv|passwords?))? with anyone|do not enter (your )?(upi )?(pin|otp|cvv)|valid for \d+ min(utes)?\.? do not share|rbi kehta hai|awareness alert|beware of scams|never click unknown[^\n.]{0,20}links?)\b/i,
+      /\b(never share (your )?(otp|pin|cvv|passwords?)|bank never asks for (otp|pin|cvv)|never asks for (otp|pin|cvv)|do not (?:pay any [^\n.]{0,20}or )?share (this |your )?(otp|pin|cvv|passwords?|code)(?: or (?:otp|pin|cvv|passwords?))?(?: with anyone)?|do not [^\n.]{0,30}(?:share|tell|give)\s+(?:your\s+)?(?:otp|pin|cvv)|do not enter (your )?(upi )?(pin|otp|cvv)|valid for \d+ min(utes)?\.? do not share|rbi kehta hai|awareness alert|beware of scams|never click unknown[^\n.]{0,20}links?)\b/i,
       /\b(otp kisi ko na batayein|kisi ko bhi otp|otp aur pin kisi ko)\b/i,
-      /(किसी के साथ साझा न करें|ओटीपी किसी को न बताएं)/,
+      /(किसी के साथ साझा न करें|ओटीपी किसी को न बताएं|कभी भी[^\n।.]{0,25}(?:नहीं मांगता|न बताएं|साझा न करें))/,
     ],
   },
   {
@@ -376,16 +376,16 @@ const COUNTER_RULES: CounterRuleSpec[] = [
     id: 'requested_or_known_context',
     weight: 16,
     patterns: [
-      /\b(requested otp|otp for your (login|order|delivery|package)|delivery otp|appointment reminder|school fee reminder|parent-teacher|saved contact|saved number|routine file|come home for dinner|pickup your parcel at gate|passport police verification|visit [^\n.]{0,25}police station|in person with original|as discussed on our call|forgot (?:my )?house keys|school closing early|pick up [^\n.]{0,20}from gate|shared drive|client deck|onboarding!?\s*please upload|official (?:onboarding )?portal)\b/i,
+      /\b(requested otp|otp for your (login|order|delivery|package)|delivery otp|appointment reminder|school fee reminder|parent-teacher|saved contact|saved number|routine file|come home for dinner|pickup your parcel at gate|passport police verification|visit [^\n.]{0,25}police station|in person with original|as discussed on our call|forgot (?:my )?house keys|school closing early|pick up [^\n.]{0,20}from gate|shared drive|client deck|onboarding!?\s*please upload|official (?:onboarding )?portal|hearing for case|scheduled at court hall|cause list)\b/i,
       /\b(ghar aaja|khana ban gaya|saved number se|saved contact se)\b/i,
-      /(नियमित सूचना|अस्पताल अपॉइंटमेंट|स्कूल शुल्क|सामान्य सूचनात्मक)/,
+      /(नियमित सूचना|अस्पताल अपॉइंटमेंट|स्कूल शुल्क|सामान्य सूचनात्मक|एसबीआई सूचना|स्पीड पोस्ट द्वारा भेज दिया गया)/,
     ],
   },
   {
     id: 'official_domain_only',
     weight: 12,
     patterns: [
-      /https?:\/\/([a-z0-9-]+\.)?(sbi\.co\.in|hdfcbank\.com|icicibank\.com|axisbank\.com|rbi\.org\.in|cybercrime\.gov\.in|sancharsaathi\.gov\.in|uidai\.gov\.in|incometax\.gov\.in|irctc\.co\.in)(\/|\b)/i,
+      /https?:\/\/([a-z0-9-]+\.)*(gov\.in|nic\.in|rbi\.org\.in|sbi\.co\.in|hdfcbank\.com|icicibank\.com|axisbank\.com|irctc\.co\.in)(\/|\b)/i,
     ],
   },
 ];
@@ -399,7 +399,7 @@ const ALREADY_PAID_PATTERNS = [
 const ALREADY_SHARED_PATTERNS = [
   /\b(i (already |accidentally |mistakenly |just )?(shared|gave|told|entered) (him |her |them )?(my |the )?([a-z]+\s+){0,3}(otp|pin|cvv|password|passcode|card|bank details)|i (already |accidentally )?installed (the |that )?(anydesk|teamviewer|apk|app)|gave remote access)\b/i,
   /\b(maine (galti se )?(?:apna |apni )?([a-z]+\s+){0,3}(otp|pin|cvv|password|card) (bata|de|share kar) diya|anydesk install kar liya|link par detail bhar di)\b/i,
-  /(मैंने\s*(?:गलती से\s*)?(?:अपना\s*|अपनी\s*)?[^\n।.]{0,35}(?:ओटीपी|यूपीआई पिन|पिन|सीवीवी|पासवर्ड|डेबिट कार्ड|क्रेडिट कार्ड|कार्ड नंबर)\s*(?:बता दिया|दे दिया|साझा कर दिया)|एनीडेस्क इंस्टॉल कर लिया)/,
+  /(मैंने\s*(?:गलती से\s*)?(?:अपना\s*|अपनी\s*)?[^\n।.]{0,45}(?:ओटीपी|यूपीआई पिन|पिन|सीवीवी|पासवर्ड|डेबिट कार्ड|क्रेडिट कार्ड|कार्ड नंबर)\s*(?:भी\s*)?(?:बता दिया|दे दिया|साझा कर दिया)|एनीडेस्क(?:\s*ऐप)?\s*इंस्टॉल कर लिया)/,
 ];
 
 const NOT_SHARED_YET_PATTERNS = [
@@ -706,7 +706,7 @@ export function analyzeSignals(
     hasDigitalArrest ||
     hasCallbackRefusal ||
     /\b(on (the )?call|on speaker|calling me|calling for|caller|video call|call mat katna|phone mat katna)\b/i.test(canonical) ||
-    /(कॉल पर|वीडियो कॉल|फोन मत काटना|कॉलर|बोल रहा हूँ)/.test(canonical)
+    /(कॉल पर|वीडियो कॉल|स्पीकरफोन|ऑडियो कॉल|फोन मत काटना|कॉलर|बोल रहा हूँ)/.test(canonical)
   ) {
     detectedSituation =
       evidence.hasVideoFrames || evidence.hasImage ? 'suspicious_media' : 'ongoing_call';

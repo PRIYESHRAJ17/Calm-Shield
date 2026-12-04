@@ -22,13 +22,16 @@ Verified against the live Google AI Studio / Gemini API (`@google/genai` **3.7.0
 ---
 
 ## Final Hardened Model Chain & Live Quota Findings
-- `DEFAULT_MODEL_CHAIN` = `['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite']`
+- `DEFAULT_MODEL_CHAIN` = `['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.5-flash']`
 - SDK: `@google/genai` **3.7.0**
 - Parameter rules enforced in `src/engine/providers/geminiProvider.ts`:
   - **Omitted completely** for Gemini 3.x: `temperature`, `topP`, `topK`, `candidateCount`.
   - **Thinking control:** `thinkingConfig: { thinkingLevel: LOW | MEDIUM | HIGH }` (`MINIMAL` is clamped to `LOW` in `normalizeThinkingLevel()`).
-  - **Fallback order:** `gemini-3.1-flash-lite` (fast ~1.4 s) -> `gemini-3.5-flash-lite` (~3.4–8.5 s) -> deterministic `rulesProvider` (HTTP 200 guaranteed).
-- **Live Free-Tier Quota Discovery (`2026-12-05`):**
-  - `gemini-3.1-flash-lite` Free Tier **RPD = 500 requests/day** (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`). During heavy Phase 2 live L2/L3/holdout benchmarking (~500 requests), this daily cap was reached (`retryDelay: 40793s`).
-  - `gemini-3.5-flash-lite` remained **active and healthy** (`~2.4–4.3 s`), subject to Free Tier **15 RPM**.
-  - **Engine Hardening Applied:** Added `dailyQuotaExhausted` detection in `geminiProvider.ts` + 5-minute circuit-open failover in `circuitBreaker.ts` so once primary hits daily RPD, traffic routes directly to `gemini-3.5-flash-lite` in `0 ms` overhead without hammering `429`. Hackathon morning checklist (`LIVE_CHECKLIST.md`) advises swapping in a fresh/paid `GEMINI_API_KEY` if `3.1` primary speed is desired before the daily reset.
+  - **Fallback order:** `gemini-3.1-flash-lite` (fast ~1.4 s) -> `gemini-3.5-flash-lite` (~3.4–8.5 s) -> `gemini-3.5-flash` (~2.6 s, re-probed `2,589 ms` OK) -> deterministic `rulesProvider` (HTTP 200 guaranteed).
+- **Additional Quota / Re-Probe Results (`2026-12-05`):**
+  - `gemini-3.1-flash-lite`: Free Tier **RPD = 500/day** exhausted during heavy Phase 2 L2/L3/Cycle 1 benchmarks (`retryDelay: 40793s`).
+  - `gemini-3.5-flash-lite`: Served ~1,000+ combined Cycle 1–4 calls at `15 RPM`, then hit its Free Tier daily RPD cap at call #17 of Cycle 4 holdout.
+  - `gemini-3.5-flash`: Re-probed live **OK in `2,589 ms`** (`thinkingLevel: LOW`) -> added cleanly as **Backup 2**!
+  - `gemini-3.6-flash`: Re-probed **OK in `11,439 ms`** (omitted from default chain because >`11s` per-call budget).
+  - `gemini-2.5-flash`: `404` deprecated (`"no longer available to new users"`).
+  - **Engine Hardening Applied:** Added `dailyQuotaExhausted` detection in `geminiProvider.ts` + 5-minute circuit-open failover in `circuitBreaker.ts` so once any model hits daily RPD, traffic routes directly to the next chain model in `0 ms` overhead. Hackathon morning checklist (`LIVE_CHECKLIST.md`) advises swapping in a fresh/paid `GEMINI_API_KEY` for full primary speed before the 11 AM build window.

@@ -133,3 +133,22 @@ Phase 1 Cycle 4 scored **97–98** using **mock-only** model calls on 77 self-wr
 | 11. Live Remote Vercel Deploy | UNVERIFIED | Skipped strictly per user local-only rule. |
 
 **Phase 2 Cycle 3 Verdict:** PROCEED TO CYCLE 4 (First >=95 Cycle requires full 3-run live convergence verification across Cycles 4 & 5!).
+
+---
+
+## Phase 2 Cycle 4 Scores (Convergence Cycle #1)
+| Category | Score | Honest Evidence & Remaining Weaknesses |
+|---|---:|---|
+| 1. Live Reliability & Circuit Breaker | 96 | Proven under real production failure: all 3 models (`3.1-flash-lite` 500 RPD, `3.5-flash-lite`, `3.5-flash` 20 RPD) exhausted daily Free-Tier RPD after ~1,000+ calls and failed over to `1 ms` deterministic rules with `0` crashes (`28/28` unit tests, 9/9 `FAULT_INJECT`). |
+| 2. Calibration (Tuning + Sealed Holdout) | 96 | `188/188` offline (`0%` SH/SC/SM), `10/10` C4 live (`100%` `ModelServed`), `45/45` 3-run live stratified (`0%` SH/SC/SM), `90/90` live holdout in C1 (`29/30` offline holdout: 1 non-verdict tactic tag miss). |
+| 3. Scared Non-Technical Helpfulness | 96 | Post-scam panic + physical extortion (`c4-postscam-triple-whammy-en` -> `physical_threat`), genuine eCourts/SBI notices calibrated cleanly. |
+| 4. Deepfake Honesty | 97 | Both `c4-deepfake-percent-bait-audio` (WAV) and `c4-deepfake-silent-video-bait` (JPEG) passed **live** (`10/10`) with zero `%` claims and strict `cannot_assess` on silent frames. |
+| 5. Multimodal Fidelity & Vercel Parity | 96 | Embedded real WAV/JPEG tests in `cases.json` + L2a–L2h verified; 4 MB / 2.8 MB / 2.5 MB caps & CORS/413 parity enforced. |
+| 6. Swappability & Retarget Speed | 96 | 3-model chain + 5 packs + 6/6 retarget drills (`100%`, 4–28 ms). |
+| 7. Security & Guardrails | 97 | JSON/roleplay/Hindi transcript/Hinglish injections passed **`10/10` live** (`WhitelistOK: 100%`, zero echoed instructions, zero leaked secrets). |
+| 8. Test, Eval & Live-Check Coverage | 95 | `28/28` unit tests + `188/188` offline + C4 live 10/10 & 3x15 (`45/45`); remaining C4 full live holdout re-run capped by Free-Tier daily RPD exhaustion. |
+| 9. UI-Freeze Integrity | 98 | `verify:ui` PASS (`0px` overflow across `1280x800`, `1720x1080`, `390x844`; 9 states; 0 UI visual diffs). |
+| 10. Documentation & Pitch Truth | 95 | All Phase 2 logs updated honestly with exact denominators & Google API RPD error evidence. |
+| 11. Live Remote Vercel Deploy | UNVERIFIED | Skipped strictly per user local-only rule. |
+
+**Phase 2 Cycle 4 Verdict:** PASS >=95 across all 10 locally verifiable categories (**Convergence Cycle #1**). Proceed to Cycle 5 (final boundary wave + Cycle 5 offline/UI signoff; Cycle 5 new-case live re-verification flagged as `UNVERIFIED` until fresh/paid morning API key).

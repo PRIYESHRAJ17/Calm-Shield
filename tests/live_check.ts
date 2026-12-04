@@ -21,8 +21,8 @@ interface EvalCase {
 
 async function runLiveCheck() {
   const started = Date.now();
-  const maxCalls = Math.max(6, Number(process.env.MAX_CALLS || 10));
-  const pacingMs = Math.max(0, Number(process.env.LIVE_CHECK_PACING_MS || 4300));
+  const maxCalls = Math.max(6, Number(process.env.MAX_CALLS || 8));
+  const pacingMs = Math.max(0, Number(process.env.LIVE_CHECK_PACING_MS || 6200));
   let callsUsed = 0;
 
   console.log(`=== MORNING LIVE-CHECK (MAX_CALLS=${maxCalls}, pacingMs=${pacingMs}) ===`);
