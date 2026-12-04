@@ -123,6 +123,41 @@ export async function runAnalysis(payload: AnalyzePayload): Promise<AnalysisResu
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 25000);
 
+  // Enforce conservative 12 MB inline cap client-side so browser never sends >20 MB to Gemini/Vercel
+  let runningB64Chars = payload.text.length;
+  const MAX_INLINE_B64_CHARS = 15 * 1024 * 1024; // ~11.25 MB raw decoded
+  const safeAttachments = payload.attachments.map((a) => {
+    const b64Len = a.base64Data?.length || 0;
+    if (b64Len > 0 && runningB64Chars + b64Len > MAX_INLINE_B64_CHARS) {
+      return {
+        kind: a.kind,
+        name: a.name,
+        mimeType: a.mimeType,
+        sizeBytes: a.sizeBytes,
+        videoFrames: a.videoFrames,
+        audioBase64: a.audioBase64,
+        audioMimeType: a.audioMimeType,
+        textSnippet: a.textSnippet,
+        durationSec: a.durationSec,
+        transcript: a.transcript,
+      };
+    }
+    runningB64Chars += b64Len;
+    return {
+      kind: a.kind,
+      name: a.name,
+      mimeType: a.mimeType,
+      sizeBytes: a.sizeBytes,
+      base64Data: a.base64Data,
+      videoFrames: a.videoFrames,
+      audioBase64: a.audioBase64,
+      audioMimeType: a.audioMimeType,
+      textSnippet: a.textSnippet,
+      durationSec: a.durationSec,
+      transcript: a.transcript,
+    };
+  });
+
   try {
     const resp = await fetch('/api/analyze', {
       method: 'POST',
@@ -135,19 +170,7 @@ export async function runAnalysis(payload: AnalyzePayload): Promise<AnalysisResu
         psContext: PS_CONTEXT_SLOT || undefined,
         constraints: RUNTIME_CONSTRAINTS,
         transcript: payload.attachments.find((a) => a.transcript)?.transcript,
-        attachments: payload.attachments.map((a) => ({
-          kind: a.kind,
-          name: a.name,
-          mimeType: a.mimeType,
-          sizeBytes: a.sizeBytes,
-          base64Data: a.base64Data,
-          videoFrames: a.videoFrames,
-          audioBase64: a.audioBase64,
-          audioMimeType: a.audioMimeType,
-          textSnippet: a.textSnippet,
-          durationSec: a.durationSec,
-          transcript: a.transcript,
-        })),
+        attachments: safeAttachments,
       }),
     });
 

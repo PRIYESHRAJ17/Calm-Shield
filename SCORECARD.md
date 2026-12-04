@@ -17,3 +17,19 @@ Exit requires **>= 95 in every category for TWO consecutive full cycles**, all 2
 | Documentation & pitch readiness | 35 | `UI_CONTRACT.md`, `DECISIONS.md`, `MODELS_VERIFIED.md` created, but `README.md`, `RETARGET.md`, `PITCH_NOTES.md`, `FEATURES.md`, and `FINAL_REPORT.md` are missing. |
 
 **Cycle 1 Decision:** FAIL (multiple categories < 95, `eval` failed 17/45). Proceed to Cycle 2.
+
+## Cycle 2 Scores
+| Category | Score | Justification & Specific Failing Evidence |
+|---|---|---|
+| Reliability (never-fail) | 93 | 19/19 unit tests + 10-way concurrency + 56/56 eval pass, but `apiClient.ts` `rules-local` browser fallback on HTTP 500/network abort and live HTTP Vite middleware endpoints lack explicit automated tests. |
+| Calibration (false positives & misses) | 91 | 56/56 eval passed (`0%` false-high, `0%` caution, `0%` scam miss), but Cycle 2 brutal audit uncovered false `credential_harvest` risk on `"Do not enter UPI PIN when receiving money"` and missed Hindi/Hinglish adverb phrasings in `already_paid`/`already_shared_info`. |
+| Helpfulness to a scared non-technical user | 93 | Trilingual plain copy, 2 test questions, 1930/Chakshu actions, family share, and time-ordered containment verified; fixing Hindi/Hinglish `already_paid`/`already_shared_info` phrasing needed. |
+| Honesty of deepfake handling | 95 | Enum + limits + silent-video refusal + over-claim sanitization all unit-tested and passing. |
+| Multimodal completeness | 94 | Inline video (<8.5 MB), mono 16kHz WAV encoder, SpeechRecognition, and client 12 MB pre-guard verified; need end-to-end eval coverage of audio/video cases. |
+| Swappability & retarget speed | 96 | 5 packs + `PS_CONTEXT` + `ConstraintFlags` + `RETARGET.md` runbook complete; pack-filter CLI `--pack=<id>` needs direct verification run. |
+| Security & guardrails | 94 | URL/phone whitelist scrubber + `<untrusted_data>` wrapping + floor merge verified; need adversarial eval cases verifying scam phone numbers (`1800-...`, `+91 ...`) in input are never echoed in output. |
+| Test & eval coverage | 92 | 19 unit tests + 56-case 3-mode eval pass, but `apiClient` fallback test, `--pack` CLI test, and 11 new Cycle 3 adversarial cases are missing. |
+| UI-freeze integrity | 98 | `verify:ui` passed all 3 viewports & 9 verdict states with 0px overflow and 0 visual regressions. |
+| Documentation & pitch readiness | 96 | `README.md`, `RETARGET.md`, `PITCH_NOTES.md`, `FEATURES.md`, `UI_CONTRACT.md`, `DECISIONS.md`, `MODELS_VERIFIED.md` complete (`FINAL_REPORT.md` pending exit). |
+
+**Cycle 2 Decision:** FAIL (Calibration 91, Reliability 93, Test coverage 92, Security 94, Multimodal 94, Helpfulness 93 — below 95). Proceed to Cycle 3.

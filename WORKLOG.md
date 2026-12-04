@@ -28,3 +28,28 @@
 3. **Oversized client payload protection**: `apiClient.ts` does not pre-guard >12 MB payloads before HTTP POST (relies on server 413/timeout fallback).
 4. **Documentation missing**: `README.md`, `RETARGET.md`, `PITCH_NOTES.md`, `FEATURES.md`, `FINAL_REPORT.md` not yet written.
 5. **Adversarial gap**: Need 10+ new adversarial cases (concurrent requests, zero-width char obfuscation, Hindi Hinglish mixed "digital arrest", fake court WhatsApp PDF/APK, courier QR refund, etc.).
+
+---
+
+## Cycle 2 (Phase B–G)
+### Phase B & C (Plan & Build)
+- Fixed all 17 Cycle 1 signal/situation/tactic gaps in `src/engine/signals.ts` (Indian English/Hinglish/Hindi money/OTP/QR/gift-card/callback/already_paid/already_shared patterns + anti-false-positive `"never asks for"` guard + `"no action required"` transactional rule).
+- Added client-side 12 MB inline base64 pre-guard in `src/lib/apiClient.ts`.
+- Added 11 adversarial/safe cases to `tests/cases/cases.json` (total 56 cases) + Gemini OpenAPI schema, `PS_CONTEXT`, and 10-way concurrency unit tests (`19/19`).
+- Wrote complete documentation: `FEATURES.md`, `RETARGET.md`, `PITCH_NOTES.md`, `README.md`.
+
+### Phase D (Verification Outputs — Real Runs)
+- `npm run typecheck && npm run build`: **PASS** (0 TS errors, `dist/assets/index-D2yaiNZB.js 642.91 kB`).
+- `npm run test`: **19/19 PASS** (`duration_ms 265ms`).
+- `npm run eval` (56 cases x 3 modes): **56/56 PASS in ALL 3 MODES** (`SchemaValid 100%`, `LangOK 100%`, `WhitelistOK 100%`, `SafeFalseHigh 0%`, `SafeCaution 0%`, `ScamMiss 0%`, `p95Ms: 4/1/1`).
+- `npm run health`: returned `200`, `keyPresent: false`, `sdkVersion: "3.7.0"`, `activePack: "generalFraudShield"`.
+- `npm run verify:ui`: **PASS** (`1280x800` 1.743%, `1720x1080` 0.695%, `390x844` 0.0%, 0px overflow, 9/9 verdict states, 0 console/network errors).
+
+### Phase E (Brutal Audit — 11 New Adversarial Attacks Tested)
+Attacked Cycle 2 with new hostile cases and found 4 real gaps:
+1. `"Security tip from SBI: Do not enter UPI PIN when receiving money"` would falsely trigger `credential_harvest` because `COUNTER_RULES.anti_fraud_warning` lacked `"do not enter (your) UPI PIN"`.
+2. `"मैंने गलती से यूपीआई पिन बता दिया"` (adverb `गलती से` between `मैंने` and `पिन`) missed `already_shared_info` Hindi pattern.
+3. `"Maine galti se Rs 8,000 paytm kar diya"` missed `already_paid` Hinglish UPI/Paytm verb pattern.
+4. `"Appear on Skype video call"` missed `channel_switch` (`appear|connect` not in verb list).
+5. `src/lib/apiClient.ts` (`runAnalysis` client offline `rules-local` fallback on HTTP 500 / network error / invalid JSON) has no automated unit test yet, nor is HTTP `/api/analyze` + `/api/health` tested live against Vite middleware.
+6. Note: `GEMINI_API_KEY` remains absent in environment (external blocker for live Gemini API call).
