@@ -97,3 +97,14 @@ Attacked Cycle 2 with new hostile cases and found 4 real gaps:
 ### Phase E & G (Final Audit & Exit Check)
 - 4 complete cycles executed; 2 consecutive cycles (Cycle 3 & Cycle 4) scored >= 95 across all 10 categories; all 20 features ticked with evidence in `FEATURES.md`; all 77 eval cases pass across all 3 modes; UI regression passes with 0 visual regressions.
 - Only external blocker remaining: `GEMINI_API_KEY` is absent in this environment, so live Gemini 3.8 Flash API responses (`npm run health` live pings and live `model` mode) remain unverified until `.env` is populated by the competitor.
+
+---
+
+## Phase 2 Cycle 1 — Live API Verification, Prompt Lab & Breaker Hardening (`2026-12-05`)
+- Verified `.env` present & ignored, `.env.example` placeholder-only (`AIza` count = 0), and git history (`git log --all -S"AIza"` = 0 commits).
+- Ran L1 model probing (`MODELS_VERIFIED.md`): pruned `gemini-3.8-flash`/`3.7-flash`/`3.6-flash` (`503`/timeout) and `2.5-flash-lite` (`404`); locked `DEFAULT_MODEL_CHAIN = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite']`.
+- Ran L2a–L2h live verification (`tests/live_verify.ts`, `LIVE_VERIFICATION.md`): verified `responseSchema` across all 5 modalities, `LOW` vs `MEDIUM` on 20 live inputs (chose `LOW`: `p95 6,295 ms` vs `12,805 ms`), 5 real 20s audio MIMEs (`webm`, `ogg`, `m4a`, `wav`, `mp3`), `1–8 MB` MP4 videos (`<=2.5 MB` inline, `3 MB` 4-frame+WAV fallback, `6/8 MB` HTTP `413`), Vercel Hobby 4.5 MB / 300s docs check, all 9 `FAULT_INJECT` modes HTTP 200, live abusive extortion test HTTP 200, and 20 parallel live calls (`20/20` HTTP 200).
+- Ran L3 Live Prompt Lab (`tests/prompt-lab/run_prompt_lab.ts`, 144 live calls, `PROMPT_LAB.md`) and rolled `V3+V4` synthesis into `src/engine/packs/generalFraudShield.ts`.
+- Built sealed holdout (`tests/holdout/holdout.json`, 30 cases) and expanded tuning set (`tests/cases/cases.json`: `77 -> 158` cases); added `circuitBreaker.ts`, global deadline, `repairTruncatedJson`, `scrubFactualOverclaims`, `isSafeCallerTestQuestion`, `handleAnalyzeHttp` parity, `reportDraft`, `retarget_drills.ts` (6/6 100%), and `live_check.ts`.
+- Fixed Cycle 1 root causes: `already_paid` Q1 negation guard, `[\d,]+` comma regex bug in `signals.ts`, `family_emergency` over-broad match on standalone `mom`/`dad`, Hinglish SMS shorthand normalization, `400 bad_input` circuit-breaker isolation + 1x text retry, `dailyQuotaExhausted` 5-min failover, `550 ms` 5xx backoff retry (`maxRetriesPerModel: 2`), `merge.ts` active-call routing, and `ModelServed` + `--pacing-ms` + `--sample` tracking in `tests/eval.ts`.
+- Verified Cycle 1 (`27/27` unit tests, `158/158` offline tuning, `29/30` offline holdout with `0%` scam miss / `0%` false-HIGH, `30/30` x 3 = `90/90` live sealed holdout, `18/18` paced live tuning with `94.4%` `ModelServed`, `6/6` retarget drills `100%`, `verify:ui` PASS `0px` overflow).

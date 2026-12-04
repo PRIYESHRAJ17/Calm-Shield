@@ -11,6 +11,7 @@
     "health": "node tests/run_health.ts",
     "test": "node --test tests/unit/*.test.ts",
     "eval": "node tests/eval.ts",
+    "live-check": "node tests/live_check.ts",
     "verify:ui": "python tests/visual_regression.py",
     "verify": "npm run typecheck && npm run build && npm run test && npm run eval && npm run health && npm run verify:ui"
   },

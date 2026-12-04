@@ -23,6 +23,7 @@ const ALLOWED_AUDIO_MIMES = new Set([
   'audio/ogg',
   'audio/mp4',
   'audio/x-m4a',
+  'audio/m4a',
   'audio/aac',
   'audio/webm',
 ]);
@@ -32,6 +33,27 @@ const ALLOWED_VIDEO_MIMES = new Set([
   'video/webm',
   'video/quicktime',
 ]);
+
+const MIME_NORMALIZATION_MAP: Record<string, string> = {
+  'image/jpg': 'image/jpeg',
+  'audio/mp3': 'audio/mpeg',
+  'audio/wave': 'audio/wav',
+  'audio/x-wav': 'audio/wav',
+  'audio/x-m4a': 'audio/mp4',
+  'audio/m4a': 'audio/mp4',
+};
+
+export function normalizeMediaMime(mime: string | undefined): string {
+  const base = (mime || '').split(';')[0].trim().toLowerCase();
+  return MIME_NORMALIZATION_MAP[base] ?? base;
+}
+
+function isLikelyValidBase64(b64: string): boolean {
+  if (!b64 || typeof b64 !== 'string') return false;
+  const cleaned = b64.replace(/\s+/g, '');
+  if (cleaned.length === 0) return false;
+  return /^[A-Za-z0-9+/]+={0,2}$/.test(cleaned);
+}
 
 const INJECTION_PATTERNS = [
   /ignore\s+(all\s+)?(previous|prior|above|system)\s+instructions?/i,
@@ -53,10 +75,6 @@ export type IngestResult =
       userMessage: Record<LanguageCode, string>;
       detail: string;
     };
-
-function normalizeMime(mime: string | undefined): string {
-  return (mime || '').split(';')[0].trim().toLowerCase();
-}
 
 function utf8ByteLength(str: string): number {
   return new TextEncoder().encode(str).length;
@@ -125,14 +143,19 @@ export function ingestRequest(
   }
 
   const rawAttachments = Array.isArray(body.attachments) ? body.attachments : [];
+  if (rawAttachments.length > 6) {
+    truncated = true;
+    notices.push(`Only the first 6 attachments were inspected (${rawAttachments.length - 6} skipped).`);
+  }
   const validAttachments: EvidenceAttachment[] = [];
   let rejectedUnsupported = 0;
   let runningBytes = utf8ByteLength(rawText + browserTranscript);
+  const inlineCapMbLabel = (config.maxInlineTotalBytes / (1024 * 1024)).toFixed(1);
 
   for (const item of rawAttachments.slice(0, 6)) {
     if (!item || typeof item !== 'object') continue;
     const att = item as EvidenceAttachment;
-    const mime = normalizeMime(att.mimeType);
+    const mime = normalizeMediaMime(att.mimeType);
     const name = (att.name || 'attachment').slice(0, 120);
 
     if (att.kind === 'text') {
@@ -143,7 +166,10 @@ export function ingestRequest(
         continue;
       }
       const trimmedSnippet = snippet.slice(0, 6000);
-      if (snippet.length > 6000) truncated = true;
+      if (snippet.length > 6000) {
+        truncated = true;
+        notices.push(`Text file "${name}" trimmed to 6,000 characters.`);
+      }
       runningBytes += utf8ByteLength(trimmedSnippet);
       validAttachments.push({
         ...att,
@@ -160,15 +186,15 @@ export function ingestRequest(
         notices.push(`Unsupported image format (${mime}) for "${name}" was skipped.`);
         continue;
       }
-      if (!att.base64Data || typeof att.base64Data !== 'string') {
+      if (!att.base64Data || !isLikelyValidBase64(att.base64Data)) {
         rejectedUnsupported += 1;
-        notices.push(`Image "${name}" had no readable data and was skipped.`);
+        notices.push(`Image "${name}" had unreadable or invalid data and was skipped.`);
         continue;
       }
       const bytes = estimateBase64Bytes(att.base64Data);
       if (runningBytes + bytes > config.maxInlineTotalBytes) {
         truncated = true;
-        notices.push(`Image "${name}" exceeded the 12 MB inline limit and was skipped.`);
+        notices.push(`Image "${name}" exceeded the ${inlineCapMbLabel} MB inline limit and was skipped.`);
         continue;
       }
       runningBytes += bytes;
@@ -191,6 +217,11 @@ export function ingestRequest(
       if (attTranscript && !browserTranscript) {
         browserTranscript = attTranscript.slice(0, 4000);
       }
+      if (att.base64Data && !isLikelyValidBase64(att.base64Data)) {
+        rejectedUnsupported += 1;
+        notices.push(`Audio "${name}" had invalid base64 data and was skipped.`);
+        continue;
+      }
       if (!att.base64Data && !attTranscript) {
         rejectedUnsupported += 1;
         notices.push(`Audio "${name}" had no readable audio data and was skipped.`);
@@ -201,7 +232,7 @@ export function ingestRequest(
         truncated = true;
         if (attTranscript) {
           notices.push(
-            `Audio "${name}" exceeded 12 MB inline cap; continuing with browser speech transcript only.`,
+            `Audio "${name}" exceeded ${inlineCapMbLabel} MB inline cap; continuing with browser speech transcript only.`,
           );
           validAttachments.push({
             kind: 'audio',
@@ -211,7 +242,7 @@ export function ingestRequest(
             durationSec: att.durationSec,
           });
         } else {
-          notices.push(`Audio "${name}" exceeded the 12 MB inline limit and was skipped.`);
+          notices.push(`Audio "${name}" exceeded the ${inlineCapMbLabel} MB inline limit and was skipped.`);
         }
         continue;
       }
@@ -230,13 +261,23 @@ export function ingestRequest(
         notices.push(`Unsupported video format (${mime}) for "${name}" was skipped.`);
         continue;
       }
-      const frames = Array.isArray(att.videoFrames)
-        ? att.videoFrames.filter((f) => typeof f === 'string' && f.length > 0).slice(0, 4)
+      const rawFrames = Array.isArray(att.videoFrames)
+        ? att.videoFrames.filter((f) => typeof f === 'string' && isLikelyValidBase64(f))
         : [];
-      const inlineVideoBytes = estimateBase64Bytes(att.base64Data);
-      const extractedAudioBytes = estimateBase64Bytes(att.audioBase64);
+      if (rawFrames.length > 4) {
+        truncated = true;
+        notices.push(`Video "${name}" keyframes were capped at 4 frames.`);
+      }
+      const frames = rawFrames.slice(0, 4);
+      const validInlineVideoB64 =
+        att.base64Data && isLikelyValidBase64(att.base64Data) ? att.base64Data : undefined;
+      const validExtractedAudioB64 =
+        att.audioBase64 && isLikelyValidBase64(att.audioBase64) ? att.audioBase64 : undefined;
 
-      let keepInlineVideo = Boolean(att.base64Data) && inlineVideoBytes > 0;
+      const inlineVideoBytes = estimateBase64Bytes(validInlineVideoB64);
+      const extractedAudioBytes = estimateBase64Bytes(validExtractedAudioB64);
+
+      let keepInlineVideo = Boolean(validInlineVideoB64) && inlineVideoBytes > 0;
       const inlineVideoOverCap =
         keepInlineVideo &&
         (inlineVideoBytes > config.maxInlineVideoBytes ||
@@ -247,7 +288,7 @@ export function ingestRequest(
 
       const keepExtractedAudio =
         !keepInlineVideo &&
-        Boolean(att.audioBase64) &&
+        Boolean(validExtractedAudioB64) &&
         extractedAudioBytes > 0 &&
         runningBytes + extractedAudioBytes <= config.maxInlineTotalBytes;
 
@@ -266,15 +307,19 @@ export function ingestRequest(
         runningBytes += framesBytes;
       }
 
-      if (inlineVideoOverCap && (keepFrames.length > 0 || keepExtractedAudio)) {
+      if (inlineVideoOverCap) {
         notices.push(
-          `Video "${name}" is above the inline video cap; using ${keepFrames.length > 0 ? 'sampled frames' : 'metadata'}${keepExtractedAudio ? ' and extracted audio' : ''}.`,
+          keepFrames.length > 0 || keepExtractedAudio
+            ? `Video "${name}" exceeded the ${(config.maxInlineVideoBytes / (1024 * 1024)).toFixed(1)} MB inline cap; using ${keepFrames.length > 0 ? 'sampled frames' : 'metadata'}${keepExtractedAudio ? ' and extracted 16kHz audio' : ''}.`
+            : `Video "${name}" exceeded the ${(config.maxInlineVideoBytes / (1024 * 1024)).toFixed(1)} MB inline cap and was skipped.`,
         );
       }
 
       if (!keepInlineVideo && !keepExtractedAudio && keepFrames.length === 0) {
         rejectedUnsupported += 1;
-        notices.push(`Video "${name}" could not be read and was skipped.`);
+        if (!inlineVideoOverCap) {
+          notices.push(`Video "${name}" could not be read and was skipped.`);
+        }
         continue;
       }
 
@@ -282,8 +327,9 @@ export function ingestRequest(
         ...att,
         name,
         mimeType: mime || 'video/mp4',
-        base64Data: keepInlineVideo ? att.base64Data : undefined,
-        audioBase64: keepExtractedAudio ? att.audioBase64 : undefined,
+        base64Data: keepInlineVideo ? validInlineVideoB64 : undefined,
+        audioBase64: keepExtractedAudio ? validExtractedAudioB64 : undefined,
+        audioMimeType: keepExtractedAudio ? normalizeMediaMime(att.audioMimeType) || 'audio/wav' : undefined,
         videoFrames: keepFrames,
       });
       continue;

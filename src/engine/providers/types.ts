@@ -1,6 +1,7 @@
 import type {
   ConstraintFlags,
   Evidence,
+  GlobalDeadline,
   Pack,
   RawModelResult,
   SignalReport,
@@ -14,6 +15,7 @@ export interface ProviderInvokeContext {
   pack: Pack;
   thinkingLevel: ThinkingDepth;
   timeoutMs: number;
+  deadline?: GlobalDeadline;
   psContext?: string;
   constraints?: ConstraintFlags;
   repairPrompt?: string;
@@ -24,9 +26,12 @@ export interface ProviderResponse {
   raw?: unknown;
   rawText?: string;
   modelUsed: string;
-  errorType?: '429' | '5xx' | '404' | 'timeout' | 'schema' | 'no_key' | 'other';
+  errorType?: '429' | '5xx' | '404' | 'auth' | 'safety' | 'timeout' | 'schema' | 'no_key' | 'bad_input' | 'other';
   errorMessage?: string;
   retryable?: boolean;
+  dailyQuotaExhausted?: boolean;
+  finishReason?: string;
+  totalTokens?: number;
 }
 
 export interface AnalysisProvider {

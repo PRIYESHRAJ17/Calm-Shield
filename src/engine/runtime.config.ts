@@ -1,10 +1,14 @@
-import type { ConstraintFlags, PackId, RuntimeConfig, ThinkingDepth } from './types.ts';
+import type {
+  ConstraintFlags,
+  GlobalDeadline,
+  PackId,
+  RuntimeConfig,
+  ThinkingDepth,
+} from './types.ts';
 
 export const DEFAULT_MODEL_CHAIN = [
-  'gemini-3.8-flash',
-  'gemini-3.6-flash',
+  'gemini-3.1-flash-lite',
   'gemini-3.5-flash-lite',
-  'gemini-2.5-flash-lite',
 ] as const;
 
 export const VALID_PACK_IDS: PackId[] = [
@@ -30,7 +34,7 @@ function readBoolEnv(key: string, fallback: boolean): boolean {
 
 export function normalizeThinkingLevel(raw: string, fallback: ThinkingDepth = 'LOW'): ThinkingDepth {
   const upper = raw.trim().toUpperCase();
-  // gemini-3.8-flash rejects MINIMAL, so clamp MINIMAL -> LOW safely
+  // Never emit MINIMAL for Gemini 3.x compatibility; clamp MINIMAL -> LOW safely
   if (upper === 'LOW' || upper === 'MINIMAL') return 'LOW';
   if (upper === 'MEDIUM') return 'MEDIUM';
   if (upper === 'HIGH') return 'HIGH';
@@ -45,13 +49,52 @@ export function normalizePackId(raw: string | undefined): PackId {
 
 export function parseModelChain(raw: string): string[] {
   if (!raw) return [...DEFAULT_MODEL_CHAIN];
+  const deprecated = new Set(['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro']);
   const items = raw
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
-    // Never default to deprecated gemini-2.5-flash
-    .filter((m) => m !== 'gemini-2.5-flash');
+    .filter((m) => !deprecated.has(m));
   return items.length > 0 ? items : [...DEFAULT_MODEL_CHAIN];
+}
+
+export function createGlobalDeadline(deadlineMs = 22000): GlobalDeadline {
+  const startedAt = Date.now();
+  return {
+    startedAt,
+    deadlineMs,
+    remainingMs: () => Math.max(0, deadlineMs - (Date.now() - startedAt)),
+    isExpired: () => Date.now() - startedAt >= deadlineMs,
+  };
+}
+
+let startupChecked = false;
+
+export function runStartupSelfCheck(): { warnings: string[] } {
+  const warnings: string[] = [];
+  const rawKey = readEnv('GEMINI_API_KEY');
+  if (!rawKey || rawKey === 'your_key_here' || rawKey === 'YOUR_GEMINI_API_KEY') {
+    warnings.push('GEMINI_API_KEY missing or placeholder; server will degrade to rules engine.');
+  }
+  const envPack = readEnv('PACK_ID');
+  if (envPack && !VALID_PACK_IDS.includes(envPack as PackId)) {
+    warnings.push(`Unknown PACK_ID "${envPack}"; defaulting to generalFraudShield.`);
+  }
+  const envThinking = readEnv('THINKING_LEVEL').toUpperCase();
+  if (envThinking === 'MINIMAL') {
+    warnings.push('THINKING_LEVEL=MINIMAL clamped to LOW for Gemini 3.x safety.');
+  }
+  const config = getRuntimeConfig();
+  if (config.maxInlineTotalBytes > config.maxServerBodyBytes) {
+    warnings.push('maxInlineTotalBytes exceeds maxServerBodyBytes.');
+  }
+  if (!startupChecked && warnings.length > 0 && typeof console !== 'undefined') {
+    startupChecked = true;
+    for (const w of warnings) {
+      console.warn(`[CalmShield startup-check] ${w}`);
+    }
+  }
+  return { warnings };
 }
 
 export function getRuntimeConfig(overrides?: {
@@ -76,16 +119,22 @@ export function getRuntimeConfig(overrides?: {
     activePackId: overrides?.packId ? normalizePackId(overrides.packId) : normalizePackId(envPack),
     modelChain: parseModelChain(envChain),
     fastThinkingLevel: normalizeThinkingLevel(envThinking, 'LOW'),
-    deepThinkingLevel: normalizeThinkingLevel(envThinking, 'MEDIUM'),
+    // Empirical L2b benchmark: LOW yields p95=6295ms vs MEDIUM p95=12805ms on 3.1-flash-lite
+    deepThinkingLevel: normalizeThinkingLevel(envThinking, 'LOW'),
     perCallTimeoutMs: 11000,
+    globalDeadlineMs: 22000,
     clientTimeoutMs: 25000,
-    maxInlineTotalBytes: 12 * 1024 * 1024, // conservative 12 MB cap under Gemini's 20 MB inline limit
-    maxInlineVideoBytes: Math.floor(8.5 * 1024 * 1024), // ~11.3 MB base64
+    // Vercel Hobby serverless request body limit is 4.5 MB (verified Dec 2026).
+    // Keep server body <= 4.0 MB and decoded binary <= 2.8 MB (~3.73 MB base64) with safe margin.
+    maxServerBodyBytes: 4 * 1024 * 1024,
+    maxInlineTotalBytes: Math.floor(2.8 * 1024 * 1024),
+    maxInlineVideoBytes: Math.floor(2.5 * 1024 * 1024),
     maxTextChars: 12000,
     liveTranscript: readBoolEnv('FEATURE_LIVE_TRANSCRIPT', true),
     videoAudio: readBoolEnv('FEATURE_VIDEO_AUDIO', true),
     forceRules: overrides?.forceRules ?? readBoolEnv('FORCE_RULES', false),
     strictMode: readBoolEnv('STRICT_MODE', true),
+    disableTelemetryLog: readBoolEnv('DISABLE_TELEMETRY_LOG', false),
     psContext: (overrides?.psContext ?? envPsContext).slice(0, 6000),
     constraints,
   };

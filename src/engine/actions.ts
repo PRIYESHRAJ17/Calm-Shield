@@ -1,12 +1,163 @@
 import type {
   ActionPlan,
   ContactId,
+  Evidence,
   LanguageCode,
   OfficialContact,
   Pack,
+  ReportDraft,
   Situation,
   Verdict,
 } from './types.ts';
+
+export const SITUATION_QUESTION_BANK: Record<Situation, Record<LanguageCode, [string, string]>> = {
+  ongoing_call: {
+    en: [
+      'Ask one private memory question only the real person would know (never a birthday or public social media fact).',
+      'Hang up right now and call them or the official office back on a saved or card-back number.',
+    ],
+    hinglish: [
+      'Ek aisa private sawaal poochein jo sirf asli insaan jaanta ho (janamdin ya social media wali baat nahi).',
+      'Abhi call kaatein aur apne saved number ya bank card ke peeche wale official number par khud call karein.',
+    ],
+    hi: [
+      'कोई एक निजी बात पूछें जो केवल असली व्यक्ति जानता हो (जन्मदिन या सोशल मीडिया की जानकारी नहीं)।',
+      'अभी कॉल काटें और अपने सेव किए गए नंबर या बैंक कार्ड के पीछे लिखे नंबर पर स्वयं कॉल करें।',
+    ],
+  },
+  suspicious_message: {
+    en: [
+      'Did you initiate this request yourself, and does the sender address match the official domain without shortening?',
+      'Verify directly inside your official bank/service app or call the number printed on your card—never use links or numbers inside the message.',
+    ],
+    hinglish: [
+      'Kya aapne khud yeh request shuru ki thi, aur kya sender link bina kisi shortener ke official domain par hai?',
+      'Apne official bank/service app mein jaakar ya card ke peeche wale number par call karke confirm karein—message ke link ya number par nahi.',
+    ],
+    hi: [
+      'क्या आपने स्वयं यह अनुरोध किया था, और क्या लिंक बिना किसी शॉर्टनर के आधिकारिक वेबसाइट का है?',
+      'सीधे अपने आधिकारिक ऐप में जांचें या बैंक कार्ड के पीछे लिखे नंबर पर कॉल करें—संदेश में दिए लिंक या नंबर पर नहीं।',
+    ],
+  },
+  suspicious_media: {
+    en: [
+      'Ask the person on live video to answer a private family memory question while you check from another saved contact.',
+      'End the call or close the clip and verify the claim independently on an official helpline or saved family number.',
+    ],
+    hinglish: [
+      'Live video par unse koi aisi ghar ki purani baat poochein jo online kahin na ho.',
+      'Call ya video band karein aur apne saved family contact ya official helpline par alag se confirm karein.',
+    ],
+    hi: [
+      'लाइव वीडियो पर उनसे परिवार की कोई ऐसी निजी बात पूछें जो ऑनलाइन कहीं उपलब्ध न हो।',
+      'कॉल या वीडियो बंद करें और अपने सेव किए गए संपर्क या आधिकारिक हेल्पलाइन पर अलग से पुष्टि करें।',
+    ],
+  },
+  already_paid: {
+    en: [
+      'Are you still on the call or chatting with them? Hang up right away and never pay any extra fee to "unlock" a refund.',
+      'Call your bank using the card-back number and call 1930 immediately with your transaction reference (UTR).',
+    ],
+    hinglish: [
+      'Kya aap abhi bhi unse call ya chat par hain? Turant baat band karein aur refund ke naam par koi extra fee bilkul na bhejein.',
+      'Bank card ke peeche wale number aur 1930 par turant apna transaction UTR number lekar call karein.',
+    ],
+    hi: [
+      'क्या आप अभी भी उनसे कॉल या चैट पर जुड़े हैं? तुरंत बात बंद करें और रिफंड के नाम पर कोई अतिरिक्त शुल्क न दें।',
+      'कार्ड के पीछे लिखे बैंक नंबर और 1930 पर तुरंत ट्रांज़ैक्शन यूटीआर नंबर के साथ कॉल करें।',
+    ],
+  },
+  already_shared_info: {
+    en: [
+      'Have you disconnected mobile data/Wi-Fi if a screen-share or APK app was installed?',
+      'Call your bank on the card-back number right now to block your card/UPI and report on 1930 or cybercrime.gov.in.',
+    ],
+    hinglish: [
+      'Agar koi screen-share ya APK app install hua hai toh kya aapne internet band karke use uninstall kar diya?',
+      'Abhi card ke peeche wale number par bank ko call karke UPI/card block karwayein aur 1930 par report karein.',
+    ],
+    hi: [
+      'यदि कोई स्क्रीन-शेयर या एपीके ऐप इंस्टॉल हुआ है, तो क्या आपने इंटरनेट बंद करके उसे हटाया?',
+      'अभी कार्ड के पीछे लिखे बैंक नंबर पर कॉल करके कार्ड/यूपीआई ब्लॉक कराएं और 1930 पर रिपोर्ट करें।',
+    ],
+  },
+  physical_threat: {
+    en: [
+      'Are you in a safe place with doors locked or near trusted people right now?',
+      'Call 112 immediately for physical danger and alert a trusted family member on their saved number.',
+    ],
+    hinglish: [
+      'Kya aap abhi surakshit jagah par hain ya kisi bharosemand vyakti ke paas hain?',
+      'Sharirik khatre ke liye turant 112 par call karein aur apne saved family number par khabar karein.',
+    ],
+    hi: [
+      'क्या आप अभी सुरक्षित स्थान पर या किसी भरोसेमंद व्यक्ति के पास हैं?',
+      'शारीरिक खतरे के लिए तुरंत 112 पर कॉल करें और अपने सेव किए गए पारिवारिक नंबर पर सूचित करें।',
+    ],
+  },
+  routine_safe: {
+    en: [
+      'Does this notification match a recent activity you initiated or an official statement?',
+      'If anything ever feels rushed or asks for OTP/PIN, confirm inside your official app or saved contact.',
+    ],
+    hinglish: [
+      'Kya yeh suchna aapke khud ke kiye gaye kaam ya normal alert se milti hai?',
+      'Agar kabhi bhi jaldi baazi lage ya koi OTP/PIN maange, toh apne official app ya saved number par confirm karein.',
+    ],
+    hi: [
+      'क्या यह सूचना आपके द्वारा किए गए किसी काम या सामान्य अलर्ट से मेल खाती है?',
+      'यदि कभी भी जल्दबाज़ी लगे या कोई ओटीपी/पिन मांगे, तो आधिकारिक ऐप या सेव नंबर पर पुष्टि करें।',
+    ],
+  },
+  unclear: {
+    en: [
+      'Can the sender/caller wait while you check with a trusted family member on a saved number?',
+      'Hang up or pause replying and verify directly through your official bank/service app or saved number.',
+    ],
+    hinglish: [
+      'Kya sender/caller aapke ghar walon se verify karne tak ruk sakta hai?',
+      'Abhi reply rok kar apne official app ya saved number se seedha confirm karein.',
+    ],
+    hi: [
+      'क्या भेजने वाला आपके परिवार से पुष्टि करने तक रुकने को तैयार है?',
+      'अभी जवाब रोककर अपने आधिकारिक ऐप या सेव किए गए नंबर से सीधे पुष्टि करें।',
+    ],
+  },
+};
+
+export function buildReportDraft(opts: {
+  evidence: Evidence;
+  situation: Situation;
+  headline: string;
+}): ReportDraft {
+  const text = opts.evidence.rawText || '';
+  const amountMatch = text.match(/(?:₹|rs\.?|inr)\s*[\d,]+(?:\.\d{1,2})?/i);
+  const utrMatch = text.match(/\b(?:utr|ref(?:erence)?|txn)\s*[:#-]?\s*([a-z0-9]{6,22})\b/i);
+  const upiMatch = text.match(/\b[a-z0-9._-]{2,}@[a-z]{2,}\b/i);
+  const phoneMatch = text.match(/(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/);
+
+  const timeHintMatch = text.match(/\b(\d+\s*(?:min|mins|minutes|hr|hrs|hour|hours)\s*ago|today|tonight|\d{1,2}:\d{2}\s*(?:am|pm)?)\b/i);
+
+  const evidenceList = [
+    ...opts.evidence.inputsPresent,
+    ...opts.evidence.attachments.map((a) => `${a.kind}: ${a.name}`),
+  ];
+
+  return {
+    whatHappened: `${opts.situation}: ${opts.headline}`,
+    when: timeHintMatch ? timeHintMatch[0] : 'Just now / Current session (fill exact date & time before submitting)',
+    amountMentioned: amountMatch ? amountMatch[0] : 'None stated in input (add exact INR amount if money left)',
+    upiOrBankRef: utrMatch
+      ? `UTR/Ref ${utrMatch[1]}`
+      : upiMatch
+        ? `UPI ID ${upiMatch[0]}`
+        : 'Add bank transaction ID / UTR from SMS or bank statement',
+    callerDetails: phoneMatch
+      ? `Phone ${phoneMatch[0]} (preserve call log / screenshot)`
+      : 'Preserve caller number, WhatsApp profile, and screenshots',
+    evidenceList: evidenceList.length > 0 ? evidenceList.slice(0, 6) : ['Submitted text message'],
+  };
+}
 
 export const WHITELISTED_PHONES = new Set(['1930', '112']);
 
@@ -170,9 +321,16 @@ export function buildActionPlan(opts: {
   const contacts = contactIds.map((id) => OFFICIAL_CONTACTS[id]);
   const familyShareText = buildFamilyShareText({ language, verdict, situation, headline });
 
-  // Build two verification questions (Q1 private knowledge, Q2 out-of-band check)
-  let testQuestions: [string, string] = [...pack.questionStrategy[language]] as [string, string];
-  if (hasVideo && pack.id !== 'videoImpersonation') {
+  // Build two verification questions (Q1 private knowledge / situation-specific, Q2 out-of-band check)
+  const situationQuestions = SITUATION_QUESTION_BANK[situation]?.[language];
+  let testQuestions: [string, string] =
+    pack.id === 'generalFraudShield' && situationQuestions
+      ? ([...situationQuestions] as [string, string])
+      : ([...pack.questionStrategy[language]] as [string, string]);
+  if (situation === 'already_paid' || situation === 'already_shared_info' || situation === 'physical_threat') {
+    testQuestions = [...SITUATION_QUESTION_BANK[situation][language]] as [string, string];
+  }
+  if (hasVideo && pack.id !== 'videoImpersonation' && situation !== 'already_paid' && situation !== 'already_shared_info') {
     if (language === 'hi') {
       testQuestions = [
         'यदि वीडियो कॉल लाइव है, तो उनसे चेहरा बगल में घुमाने और चेहरे के सामने हाथ ले जाने को कहें (यह केवल हल्का संकेत है, पक्का सबूत नहीं)।',

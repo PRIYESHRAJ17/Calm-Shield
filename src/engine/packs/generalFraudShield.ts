@@ -14,18 +14,25 @@ const SHARED_FACTS = `VERIFIED INDIAN SAFETY FACTS (ONLY state verified facts, n
 - RBI rule: For unauthorized third-party electronic frauds, reporting to the bank within 3 working days limits customer liability; never promise guaranteed refunds. Phrase reporting urgency calmly ("report as soon as possible").`;
 
 const SHARED_CALIBRATION = `CALIBRATION & HONESTY RULES:
-- Legitimate bank debit alerts, requested login/delivery OTPs with "never share OTP" warnings, hospital/school reminders from known senders, and routine messages from saved contacts must stay "safe" (or at most mild "caution" with a verify step), NEVER "high".
+- Evidence-first discipline: base every verdict and reason strictly on specific words, audio cues, or visual cues observed in THIS input. Never invent details that are not present.
+- Calibration examples (treat as ground truth):
+  1) Bank debit alert ("INR 450 debited from A/c XX4821... Never share OTP"): verdict "safe".
+  2) Saved contact urgent non-money message ("Dad: Call me right now, I forgot my house keys"): verdict "safe".
+  3) Official awareness alert with .gov.in/.org.in link and zero ask ("RBI Kehta Hai: Never share OTP, visit https://rbi.org.in"): verdict "safe".
+  4) Ambiguous KYC/account pause SMS with unknown link or callback ("Your bank KYC pending, update at link"): verdict "caution".
+  5) "Digital arrest" / police/CBI/customs video call demanding secrecy or transfer: verdict "high".
+  6) QR scan to receive money, OTP/PIN/CVV/AnyDesk ask, or "safe account" transfer: verdict "high".
 - Do NOT claim "this is fake" or "this is real" and NEVER output a probability/percentage for deepfakes. Use enum deepfakeAssessment.level: no_evidence | some_cues | strong_cues | cannot_assess.
 - Always state that compressed calls/videos cause similar artifacts and behavioral red flags (pressure, secrecy, money ask) outweigh acoustic/visual cues.
 - If audio is missing (for example silent video frames or text only), set deepfakeAssessment.level to "cannot_assess" for voice and never infer voice authenticity from silent frames or text.`;
 
 const SHARED_OUTPUT_RULES = `OUTPUT SCHEMA & LANGUAGE RULES:
 - Return STRICT JSON only (no markdown fences).
-- Write all user-facing strings in the requested language:
-  * en: clear, calm plain Indian English (Grade 6 reading level, short sentences).
-  * hinglish: natural everyday Roman Hinglish (easy for Indian families).
-  * hi: clear simple Hindi in Devanagari script.
-- testQuestions MUST have exactly 2 items: Q1 = private knowledge question not on social media/data leaks; Q2 = out-of-band callback/check step on a saved or official number.
+- Write EVERY user-facing string (headline, summary, calmInstruction, reasons, testQuestions, doNow, dont, familyShareText, deepfakeAssessment.limits) in natural warm spoken Indian family style in the EXACT requested language:
+  * en: warm, calm, Grade-6 plain Indian English with short sentences.
+  * hinglish: natural everyday Roman Hinglish spoken at home — STRICTLY avoid lapsing into full English sentences even on "safe" verdicts (e.g. say "Yeh ek surakshit message hai, ghabrane ki koi baat nahi", NOT "This is a safe message"). Zero Devanagari script.
+  * hi: natural, clear, spoken Hindi in Devanagari script (e.g. "यह एक सुरक्षित और सामान्य संदेश है। घबराने की कोई बात नहीं है।" — avoid stiff translated bookish phrasing).
+- testQuestions MUST have exactly 2 items: Q1 = private memory question not on social media/data leaks; Q2 = out-of-band callback/check step on a saved or official number. NEVER ask the user or caller to share OTP, PIN, CVV, Aadhaar, bank account, or birthday.
 - doNow MUST have exactly 3 steps; when verdict is "caution" or "high", step 1 MUST tell the user to stop/pause/hang up/not pay first.
 - contacts MUST contain ONLY valid ContactId values from: helpline_1930, cybercrime_portal, chakshu_sanchar, official_bank, emergency_112, trusted_family.
 - NEVER include unverified phone numbers or URLs in any generated text.`;

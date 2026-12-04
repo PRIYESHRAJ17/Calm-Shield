@@ -225,11 +225,11 @@ def run_capture(mode: str, url: str) -> int:
                     preset_btns.nth(preset_idx).scroll_into_view_if_needed()
                     preset_btns.nth(preset_idx).click()
 
-                    # Wait for result card to settle (950ms min spinner + API)
+                    # Wait for result card to settle (950ms min spinner + live API / 25s client fallback)
                     page.wait_for_timeout(1100)
                     page.wait_for_selector(
                         'button:has-text("Inspect Technical Details"), button:has-text("Technical Details Dekhein"), button:has-text("तकनीकी विवरण देखें")',
-                        timeout=15000,
+                        timeout=28000,
                     )
                     page.wait_for_timeout(350)
 
@@ -338,7 +338,7 @@ def main() -> int:
     try:
         wait_for_server(args.url, timeout_sec=30.0)
         # Verify real Vite dev middleware endpoints (/api/health + /api/analyze) match handler contracts
-        with urllib.request.urlopen(f"{args.url}/api/health", timeout=5) as h_resp:
+        with urllib.request.urlopen(f"{args.url}/api/health", timeout=12) as h_resp:
             if h_resp.status != 200:
                 print(f"ERROR: /api/health returned HTTP {h_resp.status}", file=sys.stderr)
                 return 1
@@ -352,7 +352,7 @@ def main() -> int:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=10) as a_resp:
+        with urllib.request.urlopen(req, timeout=15) as a_resp:
             if a_resp.status != 200:
                 print(f"ERROR: /api/analyze returned HTTP {a_resp.status}", file=sys.stderr)
                 return 1

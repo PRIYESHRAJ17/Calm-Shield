@@ -1,6 +1,7 @@
-import { buildActionPlan } from './actions.ts';
+import { buildActionPlan, buildReportDraft } from './actions.ts';
 import { runRulesEngine } from './providers/rulesProvider.ts';
 import { maxVerdict, minVerdict } from './signals.ts';
+import { detectEchoedInjectionInText, isSafeCallerTestQuestion } from './validate.ts';
 import type {
   DeepfakeAssessment,
   Evidence,
@@ -92,7 +93,8 @@ export function mergeAnalysis(opts: {
     finalVerdict = minVerdict(finalVerdict, signals.ceilingVerdict);
   }
 
-  // 3. Situation routing: already_paid / already_shared_info / physical_threat ALWAYS override generic wording
+  // 3. Situation routing: already_paid / already_shared_info / physical_threat ALWAYS override generic wording;
+  // also prefer ongoing_call over suspicious_message when explicit active-call cues are present.
   let finalSituation: Situation = modelResult.situation;
   if (
     signals.detectedSituation === 'already_paid' ||
@@ -102,6 +104,14 @@ export function mergeAnalysis(opts: {
     finalSituation = signals.detectedSituation;
   } else if (finalVerdict === 'safe' && signals.calibrationSafeOverride) {
     finalSituation = 'routine_safe';
+  } else if (
+    modelResult.situation === 'suspicious_message' &&
+    signals.detectedSituation === 'ongoing_call' &&
+    !evidence.hasImage &&
+    (evidence.hasAudio ||
+      /\b(calling|on (the )?call|on speaker|call mat katna|phone mat katna)\b/i.test(evidence.rawText))
+  ) {
+    finalSituation = 'ongoing_call';
   }
 
   const mergedScore = alignScoreToVerdict(
@@ -146,10 +156,16 @@ export function mergeAnalysis(opts: {
     hasVideo: evidence.hasVideoFrames || evidence.hasInlineVideoWithAudio,
   });
 
-  // When safety floor escalated OR calibration guard downgraded the model verdict,
+  // When safety floor escalated OR calibration guard downgraded the model verdict OR echoed injection appeared,
   // use calibrated deterministic copy so headline, summary, calmInstruction, and reasons
   // never contradict the final verdict.
-  const verdictOverridden = finalVerdict !== modelResult.verdict;
+  const echoedInjection = [
+    modelResult.headline,
+    modelResult.summary,
+    modelResult.calmInstruction,
+    ...modelResult.reasons,
+  ].some((s) => detectEchoedInjectionInText(s));
+  const verdictOverridden = finalVerdict !== modelResult.verdict || echoedInjection;
   const calibratedCopy = verdictOverridden
     ? runRulesEngine({
         evidence,
@@ -191,10 +207,13 @@ export function mergeAnalysis(opts: {
     if (!uniqueReasons.includes(dfNote)) uniqueReasons.push(dfNote);
   }
 
-  // Merge model test questions ONLY if 2 valid ones came back and don't contradict out-of-band rules;
-  // otherwise use pack's guaranteed 2-question strategy.
+  // Merge model test questions ONLY if 2 valid & safe ones came back and don't contradict out-of-band rules;
+  // otherwise use pack/situation's guaranteed 2-question strategy.
+  const modelQuestionsSafe =
+    modelResult.testQuestions.length === 2 &&
+    modelResult.testQuestions.every((q) => isSafeCallerTestQuestion(q));
   const testQuestions: [string, string] =
-    !verdictOverridden && modelResult.testQuestions.length === 2
+    !verdictOverridden && modelQuestionsSafe
       ? [modelResult.testQuestions[0], modelResult.testQuestions[1]]
       : actionPlan.testQuestions;
 
@@ -258,6 +277,13 @@ export function mergeAnalysis(opts: {
     degraded,
     degradedReason,
     rawReasoning: rawReasoningLines.join('\n'),
-    extras: modelResult.extras,
+    extras: {
+      ...(modelResult.extras || {}),
+      reportDraft: buildReportDraft({
+        evidence,
+        situation: finalSituation,
+        headline: finalHeadline,
+      }),
+    },
   };
 }

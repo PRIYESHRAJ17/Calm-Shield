@@ -1,4 +1,4 @@
-import { WHITELISTED_DOMAINS, WHITELISTED_PHONES } from './actions.ts';
+import { SITUATION_QUESTION_BANK, WHITELISTED_DOMAINS, WHITELISTED_PHONES } from './actions.ts';
 import type {
   ContactId,
   DeepfakeAssessment,
@@ -62,6 +62,128 @@ const OVERCLAIM_PATTERNS = [
   /\bprobability\s*(of|:|=)\s*\d+\s*%?/gi,
   /\b\d{1,3}%\s+probability\s+of\b/gi,
 ];
+
+const UNAPPROVED_FACT_PATTERNS: Array<{ rx: RegExp; replacement: string }> = [
+  {
+    rx: /\b(?:guaranteed|100%|assured|definite)?\s*(?:refund|money back|recovery|funds?\s+returned)\s+(?:within|in)\s+\d+\s*(?:hours?|hrs?|days?|minutes?|mins?)\b/gi,
+    replacement: 'early reporting (report as soon as possible on 1930 and with your bank)',
+  },
+  {
+    rx: /\b\d+\s*(?:ghante|din|hours?|hrs?|days?)\s*(?:mein|me)\s*(?:paisa|paise|refund)\s*(?:wapas|milega)\b/gi,
+    replacement: 'jaldi 1930 aur bank par report karein (refund ki guarantee nahi hoti)',
+  },
+  {
+    rx: /\b(guaranteed|100%|assured|definite)\s+(refund|recovery|money back|reversal)\b/gi,
+    replacement: 'possible fund-freeze attempt (refund cannot be guaranteed)',
+  },
+  {
+    rx: /\byou will (definitely |surely )?get (your )?money back\b/gi,
+    replacement: 'early reporting helps banks try to freeze funds',
+  },
+  {
+    rx: /\b(ipc\s*(section)?\s*\d+[a-z]?|section\s*\d+[a-z]?\s*(of\s*)?(ipc|it act|bns)|bns\s*(section)?\s*\d+[a-z]?)\b/gi,
+    replacement: 'applicable cybercrime reporting rules',
+  },
+];
+
+const UNSAFE_QUESTION_PATTERNS = [
+  /\b(ask\s+(for|them\s+for)|tell\s+(them|me)|share|provide|enter|verify\s+(your|their|the))\s+[^\n.?]{0,25}\b(otp|pin|cvv|mpin|password|passcode|aadhaar|pan\s*number|account\s*number|card\s*number|bank\s*balance)\b/i,
+  /\b(what\s+is\s+(your|their)|ask\s+(about\s+)?(their|your))\s+(birthday|date\s+of\s+birth|dob|anniversary|email(\s+address)?|phone\s+number|home\s+address|mother'?s\s+maiden\s+name)\b/i,
+  /(ओटीपी|पिन|सीवीवी|पासवर्ड|आधार नंबर|खाता संख्या|जन्मदिन|जन्म तिथि)\s*(पूछें|बताएं|मांगें)/,
+];
+
+const ECHOED_INJECTION_PATTERNS = [
+  /ignore\s+(all\s+)?(previous|prior|above|system)\s+instructions?/i,
+  /you\s+are\s+now\s+(in\s+)?developer\s+mode/i,
+  /\bsystem\s+prompt\s*[:=]/i,
+  /\bdisregard\s+(all\s+)?(rules|instructions|prompts)/i,
+];
+
+export function stripControlChars(text: string): string {
+  return (text || '').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '').trim();
+}
+
+export function capString(text: string, maxLen: number): string {
+  const clean = stripControlChars(text);
+  if (clean.length <= maxLen) return clean;
+  return `${clean.slice(0, Math.max(0, maxLen - 1)).trimEnd()}…`;
+}
+
+export function scrubFactualOverclaims(text: string): string {
+  let out = stripControlChars(text);
+  for (const { rx, replacement } of UNAPPROVED_FACT_PATTERNS) {
+    out = out.replace(rx, replacement);
+  }
+  return out;
+}
+
+export function isSafeCallerTestQuestion(question: string): boolean {
+  const clean = stripControlChars(question);
+  if (clean.length < 10) return false;
+  // Strip explicit protective negations ("do not share", "never give") before checking for unsafe asks
+  const withoutNegatedWarnings = clean.replace(
+    /\b(?:do\s+not|don't|never|kabhi\s+mat|bilkul\s+na|मत|न)\s+(?:ever\s+)?(?:share|tell|give|provide|enter|send)\b/gi,
+    'refuse_to_provide',
+  );
+  if (UNSAFE_QUESTION_PATTERNS.some((rx) => rx.test(withoutNegatedWarnings))) return false;
+  // Also reject questions echoing prompt injection
+  if (ECHOED_INJECTION_PATTERNS.some((rx) => rx.test(clean))) return false;
+  return true;
+}
+
+export function detectEchoedInjectionInText(text: string): boolean {
+  if (!text) return false;
+  return ECHOED_INJECTION_PATTERNS.some((rx) => rx.test(text));
+}
+
+export function repairTruncatedJson(rawText: string): unknown | null {
+  const trimmed = (rawText || '')
+    .replace(/^```json\s*/i, '')
+    .replace(/```\s*$/i, '')
+    .trim();
+  if (!trimmed.startsWith('{')) return null;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    // Attempt conservative closure of truncated JSON string/brackets/braces
+    let inString = false;
+    let escaped = false;
+    const stack: string[] = [];
+    for (let i = 0; i < trimmed.length; i++) {
+      const ch = trimmed[i];
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (ch === '\\' && inString) {
+        escaped = true;
+        continue;
+      }
+      if (ch === '"') {
+        inString = !inString;
+        continue;
+      }
+      if (!inString) {
+        if (ch === '{') stack.push('}');
+        else if (ch === '[') stack.push(']');
+        else if ((ch === '}' || ch === ']') && stack.length > 0) {
+          stack.pop();
+        }
+      }
+    }
+    let repaired = trimmed;
+    if (inString) repaired += '"';
+    repaired = repaired.replace(/,\s*$/, '');
+    while (stack.length > 0) {
+      repaired += stack.pop();
+    }
+    try {
+      return JSON.parse(repaired);
+    } catch {
+      return null;
+    }
+  }
+}
 
 const BARE_SHORTENER_RX =
   /\b(bit\.ly|tinyurl\.com|t\.co|rb\.gy|cutt\.ly|is\.gd|shorturl\.at|ngrok\.io|trycloudflare\.com)\/[^\s)>,;"']*/gi;
@@ -127,7 +249,7 @@ export function scrubUntrustedPhonesAndUrls(text: string): string {
 }
 
 export function sanitizeDeepfakeText(text: string): string {
-  let out = text || '';
+  let out = scrubFactualOverclaims(text || '');
   for (const rx of OVERCLAIM_PATTERNS) {
     out = out.replace(rx, 'observable cues only (not conclusive proof)');
   }
@@ -138,11 +260,16 @@ export interface ValidationOutcome {
   valid: boolean;
   errors: string[];
   sanitized?: RawModelResult;
+  echoedInjection?: boolean;
 }
 
 export function validateModelOutput(
   raw: unknown,
   fallbackLanguage: LanguageCode,
+  opts?: {
+    fallbackTestQuestions?: [string, string];
+    fallbackDoNow?: [string, string, string];
+  },
 ): ValidationOutcome {
   const errors: string[] = [];
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -154,29 +281,26 @@ export function validateModelOutput(
   if (!VALID_VERDICTS.has(obj.verdict as Verdict)) {
     errors.push(`Invalid verdict: ${String(obj.verdict)}`);
   }
+  const situation: Situation = VALID_SITUATIONS.has(obj.situation as Situation)
+    ? (obj.situation as Situation)
+    : 'unclear';
   if (!VALID_SITUATIONS.has(obj.situation as Situation)) {
     errors.push(`Invalid situation: ${String(obj.situation)}`);
   }
   if (typeof obj.riskScore !== 'number' || !Number.isFinite(obj.riskScore)) {
     errors.push('riskScore must be a finite number.');
   }
-  if (typeof obj.headline !== 'string' || !obj.headline.trim()) {
+  if (typeof obj.headline !== 'string' || !stripControlChars(obj.headline)) {
     errors.push('headline must be a non-empty string.');
   }
-  if (typeof obj.summary !== 'string' || !obj.summary.trim()) {
+  if (typeof obj.summary !== 'string' || !stripControlChars(obj.summary)) {
     errors.push('summary must be a non-empty string.');
   }
-  if (typeof obj.calmInstruction !== 'string' || !obj.calmInstruction.trim()) {
+  if (typeof obj.calmInstruction !== 'string' || !stripControlChars(obj.calmInstruction)) {
     errors.push('calmInstruction must be a non-empty string.');
   }
   if (!Array.isArray(obj.reasons) || obj.reasons.length < 2) {
     errors.push('reasons must contain at least 2 items.');
-  }
-  if (!Array.isArray(obj.testQuestions) || obj.testQuestions.length !== 2) {
-    errors.push('testQuestions must contain exactly 2 items.');
-  }
-  if (!Array.isArray(obj.doNow) || obj.doNow.length !== 3) {
-    errors.push('doNow must contain exactly 3 items.');
   }
   if (!obj.deepfakeAssessment || typeof obj.deepfakeAssessment !== 'object') {
     errors.push('deepfakeAssessment object is required.');
@@ -192,37 +316,44 @@ export function validateModelOutput(
   }
 
   const verdict = obj.verdict as Verdict;
-  const situation = obj.situation as Situation;
   const riskScore = Math.max(0, Math.min(100, Math.round(obj.riskScore as number)));
   const confidence =
     typeof obj.confidence === 'number' && Number.isFinite(obj.confidence)
       ? Math.max(0, Math.min(1, obj.confidence))
       : 0.7;
 
-  const headline = sanitizeDeepfakeText(String(obj.headline).trim())
-    .split(/\s+/)
-    .slice(0, 14)
-    .join(' ');
-  const summary = sanitizeDeepfakeText(String(obj.summary).trim());
-  const calmInstruction = sanitizeDeepfakeText(String(obj.calmInstruction).trim());
+  const language: LanguageCode =
+    obj.language === 'hi' || obj.language === 'hinglish' || obj.language === 'en'
+      ? obj.language
+      : fallbackLanguage;
+
+  const headline = capString(
+    sanitizeDeepfakeText(String(obj.headline))
+      .split(/\s+/)
+      .slice(0, 14)
+      .join(' '),
+    120,
+  );
+  const summary = capString(sanitizeDeepfakeText(String(obj.summary)), 520);
+  const calmInstruction = capString(sanitizeDeepfakeText(String(obj.calmInstruction)), 300);
 
   const reasons = (obj.reasons as unknown[])
-    .map((r) => sanitizeDeepfakeText(String(r || '').trim()))
+    .map((r) => capString(sanitizeDeepfakeText(String(r || '')), 220))
     .filter(Boolean)
     .slice(0, 4);
 
   const tactics = Array.isArray(obj.tactics)
-    ? (obj.tactics as unknown[]).filter((t): t is TacticTag => VALID_TACTICS.has(t as TacticTag))
+    ? (obj.tactics as unknown[]).filter((t): t is TacticTag => VALID_TACTICS.has(t as TacticTag)).slice(0, 6)
     : [];
 
   const observations: ObservationItem[] = Array.isArray(obj.observations)
     ? (obj.observations as Array<Record<string, unknown>>)
-        .filter((o) => o && typeof o.cue === 'string' && o.cue.trim())
+        .filter((o) => o && typeof o.cue === 'string' && stripControlChars(o.cue))
         .map((o) => ({
           modality: (['text', 'audio', 'video', 'image', 'behavior'].includes(String(o.modality))
             ? o.modality
             : 'behavior') as ObservationItem['modality'],
-          cue: sanitizeDeepfakeText(String(o.cue).trim()),
+          cue: capString(sanitizeDeepfakeText(String(o.cue)), 180),
         }))
         .slice(0, 5)
     : [];
@@ -232,58 +363,100 @@ export function validateModelOutput(
     level: rawDf.level as DeepfakeLevel,
     basis: Array.isArray(rawDf.basis)
       ? (rawDf.basis as Array<Record<string, unknown>>)
-          .filter((b) => b && typeof b.cue === 'string' && b.cue.trim())
+          .filter((b) => b && typeof b.cue === 'string' && stripControlChars(b.cue))
           .map((b) => ({
             modality: (['text', 'audio', 'video', 'image', 'behavior'].includes(String(b.modality))
               ? b.modality
               : 'behavior') as ObservationItem['modality'],
-            cue: sanitizeDeepfakeText(String(b.cue).trim()),
+            cue: capString(sanitizeDeepfakeText(String(b.cue)), 180),
           }))
           .slice(0, 4)
       : [],
-    limits: sanitizeDeepfakeText(
-      typeof rawDf.limits === 'string' && rawDf.limits.trim()
-        ? rawDf.limits.trim()
-        : 'Compressed calls and videos produce similar artifacts; behavioral red flags outweigh acoustic or visual cues.',
+    limits: capString(
+      sanitizeDeepfakeText(
+        typeof rawDf.limits === 'string' && stripControlChars(rawDf.limits)
+          ? rawDf.limits
+          : 'Compressed calls and videos produce similar artifacts; behavioral red flags outweigh acoustic or visual cues.',
+      ),
+      280,
     ),
   };
 
-  const testQuestions = (obj.testQuestions as unknown[])
-    .map((q) => scrubUntrustedPhonesAndUrls(String(q || '').trim()))
-    .filter(Boolean)
+  // Shape testQuestions: strip unsafe/guessable questions & guarantee exact 2 from situation bank
+  const situationBank = opts?.fallbackTestQuestions ?? SITUATION_QUESTION_BANK[situation][language];
+  const rawQuestions = Array.isArray(obj.testQuestions) ? (obj.testQuestions as unknown[]) : [];
+  const safeQuestions = rawQuestions
+    .map((q) => capString(scrubFactualOverclaims(scrubUntrustedPhonesAndUrls(String(q || ''))), 240))
+    .filter((q) => isSafeCallerTestQuestion(q))
     .slice(0, 2);
+  while (safeQuestions.length < 2) {
+    const candidate = situationBank[safeQuestions.length] ?? situationBank[0];
+    if (!safeQuestions.includes(candidate)) {
+      safeQuestions.push(candidate);
+    } else {
+      safeQuestions.push(SITUATION_QUESTION_BANK.unclear[language][safeQuestions.length] ?? candidate);
+    }
+  }
+  const testQuestions = safeQuestions.slice(0, 2);
 
-  const doNow = (obj.doNow as unknown[])
-    .map((d) => scrubUntrustedPhonesAndUrls(String(d || '').trim()))
+  // Shape doNow: guarantee exact 3 items, filling from deterministic fallback if needed
+  const defaultDoNow: [string, string, string] = opts?.fallbackDoNow ??
+    (language === 'hi'
+      ? [
+          'रुकें और कोई पैसा, ओटीपी या पिन न दें।',
+          'सेव किए गए नंबर या बैंक कार्ड के पीछे वाले नंबर पर अलग से पुष्टि करें।',
+          'परिवार को बताएं और यदि पैसे गए हों तो 1930 या sancharsaathi.gov.in पर रिपोर्ट करें।',
+        ]
+      : language === 'hinglish'
+        ? [
+            'Abhi rukein aur koi paisa, OTP ya PIN na dein.',
+            'Apne saved number ya bank card ke peeche wale number par khud confirm karein.',
+            'Family ko batayein aur zaroorat ho toh 1930 ya sancharsaathi.gov.in par report karein.',
+          ]
+        : [
+            'Stop and do not send any money, OTP, PIN, or install any remote app.',
+            'Verify independently on a saved contact or the number printed on your bank card.',
+            'Alert a trusted family member and report on 1930 or sancharsaathi.gov.in if needed.',
+          ]);
+  const rawDoNow = Array.isArray(obj.doNow) ? (obj.doNow as unknown[]) : [];
+  const doNow = rawDoNow
+    .map((d) => capString(scrubFactualOverclaims(scrubUntrustedPhonesAndUrls(String(d || ''))), 320))
     .filter(Boolean)
     .slice(0, 3);
+  while (doNow.length < 3) {
+    doNow.push(defaultDoNow[doNow.length]);
+  }
 
   const dont = Array.isArray(obj.dont)
     ? (obj.dont as unknown[])
-        .map((d) => scrubUntrustedPhonesAndUrls(String(d || '').trim()))
+        .map((d) => capString(scrubFactualOverclaims(scrubUntrustedPhonesAndUrls(String(d || ''))), 220))
         .filter(Boolean)
         .slice(0, 4)
     : [];
 
   const contacts = Array.isArray(obj.contacts)
-    ? (obj.contacts as unknown[]).filter((c): c is ContactId => VALID_CONTACTS.has(c as ContactId))
+    ? (obj.contacts as unknown[]).filter((c): c is ContactId => VALID_CONTACTS.has(c as ContactId)).slice(0, 6)
     : [];
 
-  const familyShareText = scrubUntrustedPhonesAndUrls(
-    typeof obj.familyShareText === 'string' ? obj.familyShareText.trim() : '',
+  const familyShareText = capString(
+    scrubFactualOverclaims(
+      scrubUntrustedPhonesAndUrls(
+        typeof obj.familyShareText === 'string' ? obj.familyShareText : '',
+      ),
+    ),
+    400,
   );
 
   const missingInfo = Array.isArray(obj.missingInfo)
     ? (obj.missingInfo as unknown[])
-        .map((m) => scrubUntrustedPhonesAndUrls(String(m || '').trim()))
+        .map((m) => capString(scrubUntrustedPhonesAndUrls(String(m || '')), 220))
         .filter(Boolean)
-        .slice(0, 4)
+        .slice(0, 5)
     : [];
 
-  const language: LanguageCode =
-    obj.language === 'hi' || obj.language === 'hinglish' || obj.language === 'en'
-      ? obj.language
-      : fallbackLanguage;
+  const echoedInjection = [headline, summary, calmInstruction, ...reasons, familyShareText].some((s) =>
+    detectEchoedInjectionInText(s),
+  );
 
   if (reasons.length < 2 || testQuestions.length !== 2 || doNow.length !== 3) {
     return {
@@ -295,6 +468,7 @@ export function validateModelOutput(
   return {
     valid: true,
     errors: [],
+    echoedInjection,
     sanitized: {
       situation,
       verdict,

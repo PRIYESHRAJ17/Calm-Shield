@@ -64,4 +64,34 @@ Exit requires **>= 95 in every category for TWO consecutive full cycles**, all 2
 | UI-freeze integrity | 98 | `verify:ui` passes (`1720x1080: 0.0%`, `390x844: 0.0%`, `1280x800: 1.742%`, all DOM rects <=1.5px, 0px overflow, 9/9 verdict states); only `MultimodalComposer.tsx` data plumbing touched and logged. |
 | Documentation & pitch readiness | 98 | `README.md`, `RETARGET.md`, `PITCH_NOTES.md`, `FEATURES.md`, `UI_CONTRACT.md`, `DECISIONS.md`, `MODELS_VERIFIED.md`, and `FINAL_REPORT.md` complete and accurate. |
 
-**Cycle 4 Decision:** EXIT CONDITION MET (4 cycles completed; 2 consecutive cycles >= 95 across all 10 categories; 20/20 features ticked; 77/77 eval targets met across all 3 modes; UI regression green; live Gemini API test honestly flagged as pending `GEMINI_API_KEY`).
+**Cycle 4 Decision (Phase 1):** Historical mock-only exit.
+
+---
+
+# Phase 2 Live-Model Hardening Scorecard
+
+## Audit of Phase 1 Overstatements (Brutal Honesty)
+Phase 1 Cycle 4 scored **97–98** using **mock-only** model calls on 77 self-written cases. Under live Phase 2 testing, those scores were exposed as overstated:
+1. **Model Chain Assumption Overstated:** `gemini-3.8-flash` (Phase 1 primary) failed 4/4 live probes (`503 UNAVAILABLE` / timeout); `gemini-2.5-flash-lite` returned `404` deprecated. Only `gemini-3.1-flash-lite` and `gemini-3.5-flash-lite` passed 3/3 live probes.
+2. **Thinking Level Latency Unverified:** Default `MEDIUM` hit `p95 = 12,805 ms` (exceeding 11s call timeout), whereas `LOW` hit `p95 = 6,295 ms`.
+3. **Reliability Under Bad Media Unverified:** Live Gemini `400 INVALID_ARGUMENT` on corrupt attachments previously incremented `recordModelFailure()`, poisoning the circuit breaker for healthy users (`0 ms` silent rules fallback). Fixed in Phase 2 Cycle 1.
+4. **Payload Limit Overstated:** Phase 1 used `8.5 MB` video / `12 MB` pre-guard, exceeding Vercel Hobby's **4.5 MB** serverless body limit (`413 FUNCTION_PAYLOAD_TOO_LARGE`). Reduced to `4.0 MB` server / `2.8 MB` decoded inline / `2.5 MB` raw video.
+5. **Offline Rules Media Guard:** Uninspected media with empty text fell back to `safe` offline instead of `caution`. Fixed in `rulesProvider.ts`.
+6. **External Unverified Item:** Live remote Vercel cloud deployment remains **UNVERIFIED (local-only constraint)** — remote push/publish explicitly forbidden by competitor instructions; parity verified locally via `vercel.json` + `handleAnalyzeHttp` (`413`, `OPTIONS`, `405`, `CORS`).
+
+## Phase 2 Cycle 1 Scores
+| Category | Score | Honest Evidence & Remaining Weaknesses |
+|---|---:|---|
+| 1. Live Reliability & Circuit Breaker | 94 | Fixed `400 bad_input` breaker-poisoning bug, added daily-quota 5-min failover & `550ms` 5xx retry backoff (`27/27` unit tests, 9/9 `FAULT_INJECT` HTTP 200, 20/20 parallel live). Deducted 6 pts: 1/18 (`5.6%`) transient 503 fell back to rules on `gemini-3.5-flash-lite` during Cycle 1 live sample; free-tier 500 RPD exhausted on primary. |
+| 2. Calibration (Tuning + Sealed Holdout) | 93 | `158/158` offline tuning (`0%` SH/SC/SM), `30/30` x 3 live sealed holdout (`90/90`), `18/18` paced live tuning. Deducted 7 pts: offline holdout hit `29/30` (1 tactic tag miss on `holdout-hinglish-voice-clone-typos`), and regional scripts / slow-burn grooming / extortion red-team cycles (Cycles 2–5) are not yet added. |
+| 3. Scared Non-Technical Helpfulness | 94 | Prompt Lab (`144` live calls) V3+V4 warm Grade-6 EN/Hinglish/Hindi adopted; fixed `already_paid` Q1 wording. Need Cycles 2–5 regional + senior readability hardening. |
+| 4. Deepfake Honesty | 96 | Verified across L2d (silent MP4 -> `cannot_assess`, 1 MB audio MP4 -> `no_evidence`), 27 unit tests, and 158 tuning + 30 holdout cases; adding explicit deepfake `%` bait cases in Cycle 4. |
+| 5. Multimodal Fidelity & Vercel Parity | 95 | 5/5 real audio MIMEs, 1–8 MB MP4s (413 above 4 MB), PIL PNG + WAV extraction verified live; offline `cases.json` still has minimal 4-byte stub attachments alongside `live_verify.ts` fixtures. |
+| 6. Swappability & Retarget Speed | 96 | 6/6 retargeting drills passed (`100%`, `4–28 ms`) covering voice clone, video impersonation, elder copilot, post-scam 1930, QR/KYC, and surprise Cybercrime Complaint Drafter (`reportDraft`). |
+| 7. Security & Injection Guardrails | 95 | `ModelServed` anti-masking metric added to `eval.ts`, injection+money floor added, phone/URL whitelist `100%`; Cycle 4 will expand OCR/transcript injection attacks. |
+| 8. Test, Eval & Live-Check Coverage | 93 | `27/27` unit tests, L2a–L2h live verification, L3 144-call prompt lab, 3x30 live holdout, `158` tuning offline; need live adversarial verification across Cycles 2–5 + final `npm run live-check`. |
+| 9. UI-Freeze Integrity | 98 | `verify:ui` passed (`0px` overflow at `1280x800`, `1720x1080`, `390x844`; 9 verdict states; `0` console/network errors); zero UI visual diffs. |
+| 10. Documentation & Pitch Truth | 92 | `MODELS_VERIFIED.md`, `LIVE_VERIFICATION.md`, `PROMPT_LAB.md`, `REDTEAM_LOG.md`, `CYCLES.md` updated honestly; `LIVE_CHECKLIST.md`, `RETARGET.md` timing table, `PITCH_NOTES.md`, and `FINAL_REPORT.md` pending Cycle 5 convergence. |
+| 11. Live Remote Vercel Deploy | UNVERIFIED | Remote `vercel` deploy / `git push` explicitly skipped per user local-only rule. Local handler parity (`vercel.json` 60s, 4 MB `413`, CORS) verified. |
+
+**Phase 2 Cycle 1 Verdict:** PROCEED TO CYCLE 2 (Need >= 4 more cycles, regional + slow-burn + injection + boundary hardening, and 2 consecutive cycles >= 95 on all verifiable categories).

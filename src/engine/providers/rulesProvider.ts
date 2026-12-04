@@ -122,9 +122,28 @@ export function runRulesEngine(opts: {
 }): RawModelResult {
   const { evidence, signals, pack } = opts;
   const language = evidence.language;
-  const verdict = signals.floorVerdict;
-  const situation = signals.detectedSituation;
+  const hasMediaOnlyNoText =
+    !evidence.rawText.trim() &&
+    !evidence.browserTranscript.trim() &&
+    (evidence.hasAudio ||
+      evidence.hasImage ||
+      evidence.hasVideoFrames ||
+      evidence.hasInlineVideoWithAudio);
+  const verdict: Verdict = hasMediaOnlyNoText ? 'caution' : signals.floorVerdict;
+  const situation = hasMediaOnlyNoText ? 'suspicious_media' : signals.detectedSituation;
   const copy = pickCopy(verdict, language, situation);
+  if (hasMediaOnlyNoText) {
+    if (language === 'hi') {
+      copy.summary =
+        'ऑफ़लाइन नियम केवल टेक्स्ट पढ़ सकते हैं और फ़ोटो, ऑडियो या वीडियो की सामग्री अपने आप नहीं सुन/देख सकते। कृपया संदेश लिखें या किसी विश्वसनीय व्यक्ति से पुष्टि करें।';
+    } else if (language === 'hinglish') {
+      copy.summary =
+        'Offline mode bina text ke photo, audio ya video ki awaaz khud nahi padh sakta. Kripya jo kaha gaya woh likhein ya kisi bharosemand vyakti se confirm karein.';
+    } else {
+      copy.summary =
+        'Offline rules cannot inspect raw photos, audio, or video without a transcript or message text. Please paste what was said or verify directly with someone you trust.';
+    }
+  }
   const actionPlan = buildActionPlan({
     situation,
     verdict,
@@ -161,11 +180,21 @@ export function runRulesEngine(opts: {
     );
   }
 
+  const hasRegionalScript = /[\u0980-\u0DFF]/.test(evidence.rawText);
+  const regionalNotice =
+    hasRegionalScript && signals.matches.length === 0
+      ? 'Regional Indian script detected; offline rules rely on universal links/numbers only—verify independently.'
+      : null;
+
   return {
     situation,
     verdict,
-    riskScore: signals.score,
-    confidence: signals.matches.length > 0 || signals.counterSignals.length > 0 ? 0.82 : 0.65,
+    riskScore: hasMediaOnlyNoText ? 48 : signals.score,
+    confidence: regionalNotice
+      ? 0.45
+      : signals.matches.length > 0 || signals.counterSignals.length > 0
+        ? 0.82
+        : 0.65,
     headline: copy.headline,
     summary: copy.summary,
     calmInstruction: copy.calm,
@@ -182,7 +211,7 @@ export function runRulesEngine(opts: {
     dont: actionPlan.dont,
     contacts: actionPlan.contacts.map((c) => c.id),
     familyShareText: actionPlan.familyShareText,
-    missingInfo: [...evidence.missingModalities, ...evidence.notices],
+    missingInfo: [...evidence.missingModalities, ...evidence.notices, ...(regionalNotice ? [regionalNotice] : [])],
     language,
   };
 }

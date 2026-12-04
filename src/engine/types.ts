@@ -237,10 +237,38 @@ export interface Pack {
   };
 }
 
+export type FaultInjectType =
+  | '429'
+  | '500'
+  | 'timeout'
+  | 'malformed'
+  | 'empty'
+  | 'safety'
+  | 'truncated'
+  | '404'
+  | '401';
+
+export interface GlobalDeadline {
+  startedAt: number;
+  deadlineMs: number;
+  remainingMs: () => number;
+  isExpired: () => boolean;
+}
+
+export interface ReportDraft {
+  whatHappened: string;
+  when: string;
+  amountMentioned: string;
+  upiOrBankRef: string;
+  callerDetails: string;
+  evidenceList: string[];
+}
+
 export interface ProviderConfig {
   modelChain: string[];
   thinkingLevel: ThinkingDepth;
   perCallTimeoutMs: number;
+  globalDeadlineMs?: number;
   maxRetriesPerModel: number;
   maxRepairRetries: number;
   forceRules: boolean;
@@ -253,14 +281,17 @@ export interface RuntimeConfig {
   fastThinkingLevel: ThinkingDepth;
   deepThinkingLevel: ThinkingDepth;
   perCallTimeoutMs: number;
+  globalDeadlineMs: number;
   clientTimeoutMs: number;
   maxInlineTotalBytes: number;
   maxInlineVideoBytes: number;
+  maxServerBodyBytes: number;
   maxTextChars: number;
   liveTranscript: boolean;
   videoAudio: boolean;
   forceRules: boolean;
   strictMode: boolean;
+  disableTelemetryLog: boolean;
   psContext: string;
   constraints: ConstraintFlags;
 }

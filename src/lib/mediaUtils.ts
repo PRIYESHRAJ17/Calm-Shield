@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LanguageCode, MediaAttachment } from '../types/analysis.ts';
 
-export const CLIENT_MAX_INLINE_BYTES = 12 * 1024 * 1024;
-export const CLIENT_MAX_RAW_VIDEO_INLINE_BYTES = Math.floor(8.5 * 1024 * 1024);
+export const CLIENT_MAX_INLINE_BYTES = Math.floor(2.8 * 1024 * 1024);
+export const CLIENT_MAX_RAW_VIDEO_INLINE_BYTES = Math.floor(2.5 * 1024 * 1024);
 
 export async function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -63,7 +63,7 @@ export function encodePcm16MonoWavBytes(samples: Float32Array, sampleRate = 1600
 
 export async function extractAudioFromVideo(
   file: File,
-  maxDurationSec = 90,
+  maxDurationSec = 65,
 ): Promise<{ base64Data: string; mimeType: string; durationSec: number } | null> {
   if (typeof window === 'undefined') return null;
   const AudioCtx =
@@ -105,8 +105,8 @@ export async function extractAudioFromVideo(
 
     const rendered = await offline.startRendering();
     const wavBytes = encodePcm16MonoWavBytes(rendered.getChannelData(0), targetRate);
-    // Keep extracted audio safely under inline cap
-    if (wavBytes.byteLength > 9 * 1024 * 1024) return null;
+    // Keep extracted audio safely under Vercel 4.5 MB body cap after base64 expansion (~2.9 MB base64)
+    if (wavBytes.byteLength > Math.floor(2.2 * 1024 * 1024)) return null;
 
     return {
       base64Data: uint8ToBase64(wavBytes),

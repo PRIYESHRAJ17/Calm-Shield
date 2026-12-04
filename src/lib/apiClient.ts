@@ -123,9 +123,9 @@ export async function runAnalysis(payload: AnalyzePayload): Promise<AnalysisResu
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 25000);
 
-  // Enforce conservative 12 MB inline cap client-side so browser never sends >20 MB to Gemini/Vercel
+  // Enforce conservative 2.8 MB decoded (~3.7 MB base64) inline cap client-side so browser stays under Vercel 4.5 MB limit
   let runningB64Chars = payload.text.length;
-  const MAX_INLINE_B64_CHARS = 15 * 1024 * 1024; // ~11.25 MB raw decoded
+  const MAX_INLINE_B64_CHARS = Math.floor(3.7 * 1024 * 1024); // ~2.77 MB raw decoded
   const safeAttachments = payload.attachments.map((a) => {
     const b64Len = a.base64Data?.length || 0;
     const audioB64Len = a.audioBase64?.length || 0;
@@ -176,8 +176,10 @@ export async function runAnalysis(payload: AnalyzePayload): Promise<AnalysisResu
 
     if (!resp.ok || !data || typeof data !== 'object' || !('severity' in data)) {
       const reason =
-        (data && typeof data.error === 'string' && data.error) ||
-        `Server returned HTTP ${resp.status}`;
+        resp.status === 413
+          ? 'Media exceeded the 4 MB upload limit; running local calm rules fallback.'
+          : (data && typeof data.error === 'string' && data.error) ||
+            `Server returned HTTP ${resp.status}`;
       return buildLocalRulesResult(payload, payloadSha256, latencyMs, reason);
     }
 
