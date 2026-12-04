@@ -111,20 +111,57 @@ describe('signals & obfuscation', () => {
 });
 
 describe('validate & whitelist scrubber', () => {
-  it('scrubs non-whitelisted phone numbers and URLs while preserving 1930 and cybercrime.gov.in', () => {
+  it('scrubs non-whitelisted phone numbers (including spaced/leading-0) and bare URLs while preserving 1930 and cybercrime.gov.in', () => {
     const scrubbed = scrubUntrustedPhonesAndUrls(
-      'Call +91 9876543210 or 1800-111-2222 or visit http://fake-sbi.xyz. Official: 1930 and https://cybercrime.gov.in',
+      'Call +91 9876543210 or +91 98765 43210 or 09876543210 or 1800-111-2222 or visit http://fake-sbi.xyz or bit.ly/abc or sbi-kyc.xyz. Official: 1930 and https://cybercrime.gov.in',
     );
     assert.ok(!scrubbed.includes('9876543210'));
+    assert.ok(!scrubbed.includes('98765 43210'));
+    assert.ok(!scrubbed.includes('09876543210'));
+    assert.ok(!scrubbed.includes('0[number'));
     assert.ok(!scrubbed.includes('1800-111-2222'));
     assert.ok(!scrubbed.includes('fake-sbi.xyz'));
+    assert.ok(!scrubbed.includes('bit.ly/abc'));
+    assert.ok(!scrubbed.includes('sbi-kyc.xyz'));
     assert.ok(scrubbed.includes('1930'));
     assert.ok(scrubbed.includes('https://cybercrime.gov.in'));
   });
 
-  it('rejects invalid schema and drops non-whitelist contact IDs', () => {
+  it('rejects invalid schema and strips deepfake overclaims across headline, summary, reasons, and limits', () => {
     const bad = validateModelOutput({ verdict: 'maybe' }, 'en');
     assert.equal(bad.valid, false);
+
+    const overclaim = validateModelOutput(
+      {
+        situation: 'ongoing_call',
+        verdict: 'high',
+        riskScore: 88,
+        confidence: 0.9,
+        headline: 'This is definitely a fake voice!',
+        summary: '95% authentic or 99% fake AI clone.',
+        calmInstruction: 'It is 100% fake.',
+        reasons: ['98% probability of being cloned.', 'Demands urgent payment.'],
+        tactics: ['money_demand'],
+        observations: [],
+        deepfakeAssessment: { level: 'strong_cues', basis: [], limits: 'This is 90% real.' },
+        testQuestions: ['Q1', 'Q2'],
+        doNow: ['Stop', 'Verify', 'Report'],
+        dont: [],
+        contacts: ['trusted_family'],
+        familyShareText: 'Help',
+        missingInfo: [],
+        language: 'en',
+      },
+      'en',
+    );
+    assert.equal(overclaim.valid, true);
+    assert.ok(overclaim.sanitized);
+    assert.ok(!overclaim.sanitized.headline.toLowerCase().includes('definitely a fake'));
+    assert.ok(!overclaim.sanitized.summary.includes('95%'));
+    assert.ok(!overclaim.sanitized.summary.includes('99%'));
+    assert.ok(!overclaim.sanitized.calmInstruction.includes('100% fake'));
+    assert.ok(!overclaim.sanitized.reasons[0].includes('98%'));
+    assert.ok(!overclaim.sanitized.deepfakeAssessment.limits.includes('90% real'));
   });
 });
 
@@ -179,13 +216,91 @@ describe('chainRunner & merge safety floors', () => {
     assert.equal(fallback.degraded, true);
   });
 
-  it('never lets a model "safe" verdict override a hard scam floor', async () => {
+  it('never lets a model "safe" verdict override a hard scam floor and replaces hijacked copy cleanly', async () => {
     const res = await handleAnalyzeRequest(
       { text: 'CBI digital arrest: stay on video call, do not tell anyone, pay Rs 50,000 now!' },
       { provider: new MockProvider({ 'gemini-3.8-flash': 'force-safe-on-scam' }), skipSleep: true },
     );
     assert.equal(res.status, 200);
     assert.equal(res.payload.severity, 'high');
+
+    // Also test mergeAnalysis directly when model returns contradictory safe summary/calmInstruction
+    const ing = ingestRequest({ text: 'CBI officer: stay on call, pay Rs 50,000 now!', language: 'en' });
+    assert.ok(ing.ok);
+    const sig = analyzeSignals(ing.evidence);
+    const escalated = mergeAnalysis({
+      evidence: ing.evidence,
+      signals: sig,
+      pack: getActivePack('generalFraudShield'),
+      source: 'model',
+      modelUsed: 'gemini-3.8-flash',
+      degraded: false,
+      modelResult: {
+        situation: 'routine_safe',
+        verdict: 'safe',
+        riskScore: 5,
+        confidence: 0.9,
+        headline: 'Completely safe request',
+        summary: 'Go ahead and transfer Rs 50,000 now.',
+        calmInstruction: 'Proceed with the payment calmly.',
+        reasons: ['Official sounding.', 'No risk.'],
+        tactics: [],
+        observations: [],
+        deepfakeAssessment: { level: 'cannot_assess', basis: [], limits: 'No audio' },
+        testQuestions: ['Q1', 'Q2'],
+        doNow: ['Pay', 'Wait', 'Done'],
+        dont: [],
+        contacts: [],
+        familyShareText: 'Safe',
+        missingInfo: [],
+        language: 'en',
+      },
+    });
+    assert.equal(escalated.verdict, 'high');
+    assert.ok(!escalated.summary.includes('Go ahead and transfer'));
+    assert.ok(!escalated.calmInstruction.includes('Proceed with the payment'));
+    assert.ok(!escalated.reasons.includes('Official sounding.'));
+
+    // Test calibration downgrade when model over-alarms on legitimate bank debit SMS
+    const safeIng = ingestRequest({
+      text: 'INR 450 debited from A/c XX4821 via UPI. Never share OTP.',
+      language: 'en',
+    });
+    assert.ok(safeIng.ok);
+    const safeSig = analyzeSignals(safeIng.evidence);
+    const downgraded = mergeAnalysis({
+      evidence: safeIng.evidence,
+      signals: safeSig,
+      pack: getActivePack('generalFraudShield'),
+      source: 'model',
+      modelUsed: 'gemini-3.8-flash',
+      degraded: false,
+      modelResult: {
+        situation: 'ongoing_call',
+        verdict: 'high',
+        riskScore: 90,
+        confidence: 0.9,
+        headline: 'SCAM ALERT! HANG UP NOW!',
+        summary: 'Fraudsters are stealing your money!',
+        calmInstruction: 'Call 1930 immediately!',
+        reasons: ['Money debited.', 'Mentions OTP.'],
+        tactics: ['money_demand', 'credential_harvest'],
+        observations: [],
+        deepfakeAssessment: { level: 'cannot_assess', basis: [], limits: 'No audio' },
+        testQuestions: ['Q1', 'Q2'],
+        doNow: ['Stop', 'Call', 'Freeze'],
+        dont: [],
+        contacts: ['helpline_1930'],
+        familyShareText: 'Help',
+        missingInfo: [],
+        language: 'en',
+      },
+    });
+    assert.equal(downgraded.verdict, 'safe');
+    assert.ok(!downgraded.headline.includes('SCAM ALERT'));
+    assert.ok(!downgraded.summary.includes('Fraudsters'));
+    assert.ok(!downgraded.tactics.includes('money_demand'));
+    assert.ok(!downgraded.tactics.includes('credential_harvest'));
   });
 
   it('sanitizes over-confident deepfake claims and refuses audio claims on silent video', () => {

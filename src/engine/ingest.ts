@@ -237,18 +237,15 @@ export function ingestRequest(
       const extractedAudioBytes = estimateBase64Bytes(att.audioBase64);
 
       let keepInlineVideo = Boolean(att.base64Data) && inlineVideoBytes > 0;
-      if (
+      const inlineVideoOverCap =
         keepInlineVideo &&
         (inlineVideoBytes > config.maxInlineVideoBytes ||
-          runningBytes + inlineVideoBytes > config.maxInlineTotalBytes)
-      ) {
+          runningBytes + inlineVideoBytes > config.maxInlineTotalBytes);
+      if (inlineVideoOverCap) {
         keepInlineVideo = false;
-        notices.push(
-          `Video "${name}" is above the inline video cap; using sampled frames${att.audioBase64 ? ' and extracted audio' : ''}.`,
-        );
       }
 
-      let keepExtractedAudio =
+      const keepExtractedAudio =
         !keepInlineVideo &&
         Boolean(att.audioBase64) &&
         extractedAudioBytes > 0 &&
@@ -261,13 +258,18 @@ export function ingestRequest(
       }
 
       const framesBytes = frames.reduce((sum, f) => sum + estimateBase64Bytes(f), 0);
-      const keepFrames = !keepInlineVideo && frames.length > 0 && runningBytes + framesBytes <= config.maxInlineTotalBytes
-        ? frames
-        : frames.length > 0 && runningBytes + framesBytes <= config.maxInlineTotalBytes
+      const keepFrames =
+        frames.length > 0 && runningBytes + framesBytes <= config.maxInlineTotalBytes
           ? frames
           : [];
       if (keepFrames.length > 0) {
         runningBytes += framesBytes;
+      }
+
+      if (inlineVideoOverCap && (keepFrames.length > 0 || keepExtractedAudio)) {
+        notices.push(
+          `Video "${name}" is above the inline video cap; using ${keepFrames.length > 0 ? 'sampled frames' : 'metadata'}${keepExtractedAudio ? ' and extracted audio' : ''}.`,
+        );
       }
 
       if (!keepInlineVideo && !keepExtractedAudio && keepFrames.length === 0) {

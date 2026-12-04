@@ -46,7 +46,7 @@ In `src/config/domain.ts`:
 
 ## 3. Add 3 PS-Specific Eval Cases & Run Targeted Eval (10 mins)
 1. Append 3 cases matching the revealed PS to `tests/cases/cases.json` with `"packId": "<yourPackId>"`.
-2. Run pack-scoped eval (runs your pack cases + all 19 safe controls across all 3 modes):
+2. Run pack-scoped eval (runs your pack cases + all 28 safe controls across all 3 modes):
 ```powershell
 npm run eval -- --pack=<yourPackId>
 ```

@@ -128,30 +128,27 @@ export async function runAnalysis(payload: AnalyzePayload): Promise<AnalysisResu
   const MAX_INLINE_B64_CHARS = 15 * 1024 * 1024; // ~11.25 MB raw decoded
   const safeAttachments = payload.attachments.map((a) => {
     const b64Len = a.base64Data?.length || 0;
-    if (b64Len > 0 && runningB64Chars + b64Len > MAX_INLINE_B64_CHARS) {
-      return {
-        kind: a.kind,
-        name: a.name,
-        mimeType: a.mimeType,
-        sizeBytes: a.sizeBytes,
-        videoFrames: a.videoFrames,
-        audioBase64: a.audioBase64,
-        audioMimeType: a.audioMimeType,
-        textSnippet: a.textSnippet,
-        durationSec: a.durationSec,
-        transcript: a.transcript,
-      };
-    }
-    runningB64Chars += b64Len;
+    const audioB64Len = a.audioBase64?.length || 0;
+    const framesLen = (a.videoFrames || []).reduce((s, f) => s + f.length, 0);
+
+    const keepBase64 = b64Len > 0 && runningB64Chars + b64Len <= MAX_INLINE_B64_CHARS;
+    if (keepBase64) runningB64Chars += b64Len;
+
+    const keepAudioB64 = !keepBase64 && audioB64Len > 0 && runningB64Chars + audioB64Len <= MAX_INLINE_B64_CHARS;
+    if (keepAudioB64) runningB64Chars += audioB64Len;
+
+    const keepFrames = framesLen > 0 && runningB64Chars + framesLen <= MAX_INLINE_B64_CHARS;
+    if (keepFrames) runningB64Chars += framesLen;
+
     return {
       kind: a.kind,
       name: a.name,
       mimeType: a.mimeType,
       sizeBytes: a.sizeBytes,
-      base64Data: a.base64Data,
-      videoFrames: a.videoFrames,
-      audioBase64: a.audioBase64,
-      audioMimeType: a.audioMimeType,
+      base64Data: keepBase64 ? a.base64Data : undefined,
+      videoFrames: keepFrames ? a.videoFrames : undefined,
+      audioBase64: keepAudioB64 ? a.audioBase64 : undefined,
+      audioMimeType: keepAudioB64 ? a.audioMimeType : undefined,
       textSnippet: a.textSnippet,
       durationSec: a.durationSec,
       transcript: a.transcript,
@@ -166,7 +163,7 @@ export async function runAnalysis(payload: AnalyzePayload): Promise<AnalysisResu
       body: JSON.stringify({
         text: payload.text,
         language: payload.language,
-        packId: ACTIVE_PACK_ID,
+        ...(ACTIVE_PACK_ID !== 'generalFraudShield' ? { packId: ACTIVE_PACK_ID } : {}),
         psContext: PS_CONTEXT_SLOT || undefined,
         constraints: RUNTIME_CONSTRAINTS,
         transcript: payload.attachments.find((a) => a.transcript)?.transcript,

@@ -32,6 +32,18 @@ export default async function handler(
     res.status(405).json({ error: 'Method Not Allowed' });
     return;
   }
-  const result = await handleAnalyzeRequest(req.body ?? {});
+  let parsedBody: unknown = req.body ?? {};
+  if (typeof parsedBody === 'string') {
+    try {
+      parsedBody = parsedBody.trim() ? JSON.parse(parsedBody) : {};
+    } catch {
+      res.status(400).json({
+        error: 'Could not read what you sent. Please paste the message or attach a supported photo, audio, or video.',
+        errorCode: 'INVALID_JSON',
+      });
+      return;
+    }
+  }
+  const result = await handleAnalyzeRequest(parsedBody);
   res.status(result.status).json(result.payload);
 }

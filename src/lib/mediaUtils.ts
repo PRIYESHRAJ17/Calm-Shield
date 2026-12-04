@@ -272,6 +272,8 @@ export function useSpeechTranscript(language: LanguageCode) {
       rec.continuous = true;
       rec.interimResults = true;
       activeRef.current = true;
+      let sessionBase = '';
+      let currentSessionFull = '';
 
       rec.onresult = (ev) => {
         let finals = '';
@@ -285,8 +287,9 @@ export function useSpeechTranscript(language: LanguageCode) {
             interims += `${text} `;
           }
         }
-        finalTextRef.current = finals.trim();
-        const combined = `${finalTextRef.current} ${interims}`.trim();
+        currentSessionFull = `${finals}${interims}`.trim();
+        finalTextRef.current = `${sessionBase} ${finals}`.trim();
+        const combined = `${sessionBase} ${currentSessionFull}`.trim();
         latestTextRef.current = combined;
         setTranscript(combined);
       };
@@ -297,6 +300,8 @@ export function useSpeechTranscript(language: LanguageCode) {
 
       rec.onend = () => {
         if (activeRef.current) {
+          sessionBase = latestTextRef.current;
+          currentSessionFull = '';
           try {
             rec.start();
           } catch {

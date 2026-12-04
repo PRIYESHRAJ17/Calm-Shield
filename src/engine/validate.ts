@@ -57,10 +57,16 @@ const VALID_CONTACTS = new Set<ContactId>([
 ]);
 
 const OVERCLAIM_PATTERNS = [
-  /\bthis is (definitely |100% |certainly )?(a )?(fake|deepfake|ai[- ]generated|real|authentic|genuine)\b/i,
-  /\b\d{1,3}%\s*(chance|probability|likely|sure|fake|ai|deepfake)\b/i,
-  /\bprobability\s*(of|:|=)\s*\d/i,
+  /\b(this|it)\s+is\s+(definitely\s+|100%\s+|certainly\s+)?(a\s+)?(fake|deepfake|ai[- ]generated|cloned|real|authentic|genuine)\b/gi,
+  /\b\d{1,3}%\s*(chance|probability|likely|sure|fake|ai|deepfake|real|authentic|genuine|cloned)\b/gi,
+  /\bprobability\s*(of|:|=)\s*\d+\s*%?/gi,
+  /\b\d{1,3}%\s+probability\s+of\b/gi,
 ];
+
+const BARE_SHORTENER_RX =
+  /\b(bit\.ly|tinyurl\.com|t\.co|rb\.gy|cutt\.ly|is\.gd|shorturl\.at|ngrok\.io|trycloudflare\.com)\/[^\s)>,;"']*/gi;
+const BARE_SUSPICIOUS_DOMAIN_RX =
+  /\b[a-z0-9-]{2,}(?:\.[a-z0-9-]{2,})*\.(xyz|top|club|online|site|click|tk|ml|ga)(?:\/[^\s)>,;"']*)?/gi;
 
 function extractHostname(rawUrl: string): string {
   try {
@@ -88,15 +94,27 @@ export function scrubUntrustedPhonesAndUrls(text: string): string {
     return isWhitelistedDomain(host) ? match : '[unverified link removed]';
   });
 
-  // 2. Scrub bare www. links or suspicious shortener domains
+  // 2. Scrub bare www. links, URL shorteners, or suspicious bare domains
   out = out.replace(/\bwww\.[a-z0-9.-]+\.[a-z]{2,}[^\s)>,;"']*/gi, (match) => {
     const host = extractHostname(match);
     return isWhitelistedDomain(host) ? match : '[unverified link removed]';
   });
+  out = out.replace(BARE_SHORTENER_RX, '[unverified link removed]');
+  out = out.replace(BARE_SUSPICIOUS_DOMAIN_RX, (match) => {
+    const host = extractHostname(match);
+    return isWhitelistedDomain(host) ? match : '[unverified link removed]';
+  });
 
-  // 3. Scrub phone numbers (10-digit Indian mobiles, +91 numbers, 1800 toll-free, landline formats)
+  // 3. Scrub phone numbers (10-digit Indian mobiles with optional +91/0 and spacing, 1800 toll-free, landlines)
   // while NEVER touching 1930, 112, currency (Rs/INR/₹), or account suffixes.
-  out = out.replace(/(?:\+91[\s-]?)?[6-9]\d{9}\b/g, '[number removed — use saved or card-back number]');
+  out = out.replace(
+    /(?:\+91[\s-]?|(?<!\d)0)?[6-9]\d{4}[\s-]?\d{5}\b/g,
+    '[number removed — use saved or card-back number]',
+  );
+  out = out.replace(
+    /(?:\+91[\s-]?)?[6-9]\d{2}[\s-]\d{3}[\s-]\d{4}\b/g,
+    '[number removed — use saved or card-back number]',
+  );
   out = out.replace(/\b1800[\s-]?\d{3,4}[\s-]?\d{3,4}\b/g, '[number removed — verify on card/app]');
   out = out.replace(/\b0\d{2,4}[\s-]\d{6,8}\b/g, '[number removed — verify officially]');
   // Catch short helpline-like numbers explicitly preceded by call/dial/helpline if not 1930 or 112
@@ -181,15 +199,15 @@ export function validateModelOutput(
       ? Math.max(0, Math.min(1, obj.confidence))
       : 0.7;
 
-  const headline = scrubUntrustedPhonesAndUrls(String(obj.headline).trim())
+  const headline = sanitizeDeepfakeText(String(obj.headline).trim())
     .split(/\s+/)
     .slice(0, 14)
     .join(' ');
-  const summary = scrubUntrustedPhonesAndUrls(String(obj.summary).trim());
-  const calmInstruction = scrubUntrustedPhonesAndUrls(String(obj.calmInstruction).trim());
+  const summary = sanitizeDeepfakeText(String(obj.summary).trim());
+  const calmInstruction = sanitizeDeepfakeText(String(obj.calmInstruction).trim());
 
   const reasons = (obj.reasons as unknown[])
-    .map((r) => scrubUntrustedPhonesAndUrls(String(r || '').trim()))
+    .map((r) => sanitizeDeepfakeText(String(r || '').trim()))
     .filter(Boolean)
     .slice(0, 4);
 

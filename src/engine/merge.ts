@@ -1,4 +1,5 @@
 import { buildActionPlan } from './actions.ts';
+import { runRulesEngine } from './providers/rulesProvider.ts';
 import { maxVerdict, minVerdict } from './signals.ts';
 import type {
   DeepfakeAssessment,
@@ -109,7 +110,12 @@ export function mergeAnalysis(opts: {
   );
 
   // Merge tactics (union of model + deterministic signal matches)
-  const tacticsSet = new Set<TacticTag>([...signals.tactics, ...modelResult.tactics]);
+  // If calibration guard downgraded verdict to 'safe', drop false-alarm scam tactics from the model.
+  const tacticsSet = new Set<TacticTag>(
+    finalVerdict === 'safe' && signals.calibrationSafeOverride
+      ? signals.tactics
+      : [...signals.tactics, ...modelResult.tactics],
+  );
   if (finalVerdict !== 'safe') {
     tacticsSet.delete('safe_transactional');
   }
@@ -140,11 +146,26 @@ export function mergeAnalysis(opts: {
     hasVideo: evidence.hasVideoFrames || evidence.hasInlineVideoWithAudio,
   });
 
-  // Use model's tailored reasons if verdict aligns, or blend deterministic reasons when floor escalated
-  const baseReasons =
-    finalVerdict !== modelResult.verdict && signals.hardTriggers.length > 0
-      ? [...signals.plainReasons[evidence.language], ...modelResult.reasons]
-      : modelResult.reasons;
+  // When safety floor escalated OR calibration guard downgraded the model verdict,
+  // use calibrated deterministic copy so headline, summary, calmInstruction, and reasons
+  // never contradict the final verdict.
+  const verdictOverridden = finalVerdict !== modelResult.verdict;
+  const calibratedCopy = verdictOverridden
+    ? runRulesEngine({
+        evidence,
+        signals: {
+          ...signals,
+          floorVerdict: finalVerdict,
+          detectedSituation: finalSituation,
+          score: mergedScore,
+        },
+        pack,
+      })
+    : null;
+
+  const baseReasons = calibratedCopy
+    ? calibratedCopy.reasons
+    : modelResult.reasons;
 
   const uniqueReasons: string[] = [];
   for (const r of baseReasons) {
@@ -173,13 +194,14 @@ export function mergeAnalysis(opts: {
   // Merge model test questions ONLY if 2 valid ones came back and don't contradict out-of-band rules;
   // otherwise use pack's guaranteed 2-question strategy.
   const testQuestions: [string, string] =
-    modelResult.testQuestions.length === 2
+    !verdictOverridden && modelResult.testQuestions.length === 2
       ? [modelResult.testQuestions[0], modelResult.testQuestions[1]]
       : actionPlan.testQuestions;
 
   // Prefer deterministic containment steps for already_paid/already_shared_info/physical_threat;
-  // otherwise keep Step 1 safe stop rule + merge model steps when helpful
+  // otherwise keep Step 1 safe stop rule + merge model steps when verdict wasn't overridden
   const doNow =
+    verdictOverridden ||
     finalSituation === 'already_paid' ||
     finalSituation === 'already_shared_info' ||
     finalSituation === 'physical_threat'
@@ -194,6 +216,11 @@ export function mergeAnalysis(opts: {
             detail: modelResult.doNow[idx],
           };
         });
+
+  const finalHeadline = calibratedCopy ? calibratedCopy.headline : modelResult.headline;
+  const finalSummary = calibratedCopy ? calibratedCopy.summary : modelResult.summary;
+  const finalCalm = calibratedCopy ? calibratedCopy.calmInstruction : modelResult.calmInstruction;
+  const finalFamilyShareText = calibratedCopy ? calibratedCopy.familyShareText : actionPlan.familyShareText;
 
   const rawReasoningLines = [
     `source=${source} | model=${modelUsed} | pack=${pack.id} | degraded=${String(degraded)}`,
@@ -210,21 +237,18 @@ export function mergeAnalysis(opts: {
     verdict: finalVerdict,
     riskScore: mergedScore,
     confidence: modelResult.confidence,
-    headline:
-      finalVerdict !== modelResult.verdict && finalVerdict === 'high'
-        ? actionPlan.doNow[0].title.replace(/^1\.\s*/, '')
-        : modelResult.headline,
-    summary: modelResult.summary,
-    calmInstruction: modelResult.calmInstruction,
+    headline: finalHeadline,
+    summary: finalSummary,
+    calmInstruction: finalCalm,
     reasons: uniqueReasons,
     tactics: Array.from(tacticsSet),
-    observations: modelResult.observations,
+    observations: verdictOverridden && finalVerdict === 'safe' ? [] : modelResult.observations,
     deepfakeAssessment,
     testQuestions,
     doNow,
     dont: actionPlan.dont.length > 0 ? actionPlan.dont : modelResult.dont,
     contacts: actionPlan.contacts,
-    familyShareText: actionPlan.familyShareText,
+    familyShareText: finalFamilyShareText,
     missingInfo,
     language: evidence.language,
     cooldownSeconds: actionPlan.cooldownSeconds,

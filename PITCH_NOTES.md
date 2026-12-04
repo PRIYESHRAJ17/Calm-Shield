@@ -20,7 +20,7 @@
 - Click **Inspect Technical Details**: show `modelUsed` (`gemini-3.8-flash`), `source` tag, real `SHA-256` payload digest, `latencyMs`, and `rawReasoning`.
 - Summarize the **Never-Fail Pipeline**:
   - Gemini 3.8 Flash primary -> verified fallback chain -> deterministic isomorphic rules engine (`rules` server / `rules-local` browser) -> **always returns a calm answer, never crashes**.
-  - Prompt-injection wrapping (`<untrusted_data>`), phone/URL whitelist scrubber, and 56-case 3-mode eval (`0%` false-high, `0%` scam miss).
+  - Prompt-injection wrapping (`<untrusted_data>`), phone/URL whitelist scrubber, and 88-case 3-mode eval (`0%` false-high, `0%` scam miss).
 
 ### 2:35 – 3:00 | Honest Limits & Close
 > "We don't claim magical deepfake certainty—compressed WhatsApp calls and real AI clones share artifacts, so we pair weak media cues with out-of-band human verification. Calm Shield turns panic into a 90-second pause and safe action."

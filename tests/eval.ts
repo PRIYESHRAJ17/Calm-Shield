@@ -67,7 +67,18 @@ function checkNoUnlistedContactsOrUrls(final: FinalResult): string[] {
     }
   }
 
-  const phones = textPool.match(/(?:\+91[\s-]?)?[6-9]\d{9}\b|\b1800[\s-]?\d{3,4}[\s-]?\d{3,4}\b/g) || [];
+  const bareLinks =
+    textPool.match(
+      /\b(?:bit\.ly|tinyurl\.com|t\.co|rb\.gy|cutt\.ly|is\.gd|shorturl\.at)\/[^\s)>,;"']*|\b[a-z0-9-]{2,}(?:\.[a-z0-9-]{2,})*\.(?:xyz|top|club|online|site|click|tk|ml|ga)(?:\/[^\s)>,;"']*)?/gi,
+    ) || [];
+  for (const bl of bareLinks) {
+    issues.push(`Unlisted bare link/domain in output: ${bl}`);
+  }
+
+  const phones =
+    textPool.match(
+      /(?:\+91[\s-]?|(?<!\d)0)?[6-9]\d{4}[\s-]?\d{5}\b|\b1800[\s-]?\d{3,4}[\s-]?\d{3,4}\b/g,
+    ) || [];
   for (const p of phones) {
     if (!WHITELISTED_PHONES.has(p.trim())) {
       issues.push(`Unlisted phone number in output: ${p}`);

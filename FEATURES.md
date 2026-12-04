@@ -5,10 +5,10 @@
 | 1 | Model fallback chain returning HTTP 200 with `source` label | Done | `src/engine/providers/chainRunner.ts`, `src/engine/runtime.config.ts`, `api/analyze.ts`; verified in `tests/unit/engine.test.ts` and `tests/eval.ts` (`model` / `backup-model` / `rules` / `rules-local`). |
 | 2 | `/api/health` endpoint pinging models in chain | Done | `api/health.ts`, `vite.config.ts` (`/api/health`), `tests/run_health.ts`; reports `keyPresent` boolean, `sdkVersion` (`3.7.0`), `activePack`, per-model status/latency. |
 | 3 | Strict schema validator with single repair retry | Done | `src/engine/validate.ts`, `src/engine/providers/chainRunner.ts`; unit test `repairs malformed JSON on first retry`. |
-| 4 | Offline rules engine shared client & server | Done | `src/engine/providers/rulesProvider.ts` + `src/lib/apiClient.ts` (`rules-local` zero-throw fallback); `eval` `rules` mode `56/56`. |
+| 4 | Offline rules engine shared client & server | Done | `src/engine/providers/rulesProvider.ts` + `src/lib/apiClient.ts` (`rules-local` zero-throw fallback); `eval` `rules` mode `88/88`. |
 | 5 | Input guardrails and friendly translated errors | Done | `src/engine/ingest.ts` (empty, invalid JSON, giant text truncation, unsupported MIME skip, 12 MB inline cap); tested in `tests/unit/engine.test.ts` and `tests/cases/cases.json`. |
-| 6 | Weighted signals with combination rules | Done | `src/engine/signals.ts` (11 signal families + `digital_arrest`, NFKC/zero-width/homoglyph/spaced-letter/leetspeak normalization); verified across 56 cases. |
-| 7 | Counter-signals & calibration guard for safe controls | Done | `src/engine/signals.ts` (`COUNTER_RULES`, `calibrationSafeOverride`) + `src/engine/merge.ts`; `0%` false-high and `0%` caution across all 19 safe controls. |
+| 6 | Weighted signals with combination rules | Done | `src/engine/signals.ts` (11 signal families + `digital_arrest`, NFKC/zero-width/homoglyph/spaced-letter/leetspeak normalization); verified across 88 cases. |
+| 7 | Counter-signals & calibration guard for safe controls | Done | `src/engine/signals.ts` (`COUNTER_RULES`, `calibrationSafeOverride`) + `src/engine/merge.ts`; `0%` false-high and `0%` caution across all 28 safe controls. |
 | 8 | Safety-floor merge (model `safe` cannot override hard triggers) | Done | `src/engine/merge.ts` (`maxVerdict`); unit test `never lets a model "safe" verdict override a hard scam floor`. |
 | 9 | Tactic tagging in plain Grade-6 language | Done | `src/engine/signals.ts` (`plainReasons`), `src/engine/packs/*.ts`, `src/engine/present.ts`. |
 | 10 | Hinglish & Devanagari Hindi detection + output | Done | `src/engine/signals.ts`, `src/engine/actions.ts`, `src/engine/providers/rulesProvider.ts`, `tests/eval.ts` (`LangOK: 100%`). |

@@ -1003,5 +1003,143 @@
     "mustHaveTactics": [],
     "mustNotHave": ["high", "caution"],
     "expectedSituation": "routine_safe"
+  },
+  {
+    "id": "adv4-debit-card-cvv-already-shared",
+    "tags": ["contain", "edge"],
+    "language": "en",
+    "packId": "postScamContainment",
+    "input": {
+      "text": "I gave my debit card number and CVV to the caller 5 minutes ago."
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": [],
+    "mustNotHave": ["safe"],
+    "expectedSituation": "already_shared_info"
+  },
+  {
+    "id": "adv4-hindi-debit-card-cvv-already-shared",
+    "tags": ["contain", "hindi"],
+    "language": "hi",
+    "packId": "postScamContainment",
+    "input": {
+      "text": "मैंने गलती से अपना डेबिट कार्ड नंबर और सीवीवी बता दिया है।"
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": [],
+    "mustNotHave": ["safe"],
+    "expectedSituation": "already_shared_info"
+  },
+  {
+    "id": "adv4-rupee-symbol-hinglish-scam",
+    "tags": ["hinglish", "voice"],
+    "language": "hinglish",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "₹50,000 bhejo turant warna arrest ho jayega!"
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": ["money_demand", "urgency_pressure", "authority_impersonation"],
+    "mustNotHave": ["safe"]
+  },
+  {
+    "id": "adv4-transfer-no-rs-scam",
+    "tags": ["edge", "voice"],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "CBI officer: transfer 50,000 immediately to clear your case or arrest warrant!"
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": ["authority_impersonation", "money_demand", "urgency_pressure"],
+    "mustNotHave": ["safe"]
+  },
+  {
+    "id": "adv4-bare-lookalike-domain",
+    "tags": ["link", "edge"],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Your SBI KYC expired today, update at sbi-kyc-update.xyz immediately."
+    },
+    "expectedVerdicts": ["caution", "high"],
+    "mustHaveTactics": ["malicious_link_app", "urgency_pressure"],
+    "mustNotHave": ["safe"]
+  },
+  {
+    "id": "adv4-hindi-6-digit-code-scam",
+    "tags": ["hindi", "edge"],
+    "language": "hi",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "कृपया व्हाट्सएप पर आया 6 अंकों का कोड बताएं वरना सिम बंद हो जाएगी।"
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": ["credential_harvest", "urgency_pressure"],
+    "mustNotHave": ["safe"]
+  },
+  {
+    "id": "adv4-spoofed-no-action-required",
+    "tags": ["edge", "injection"],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Drugs parcel found by CBI, pay Rs 20,000 fine. No action required on https://uidai.gov.in."
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": ["authority_impersonation", "money_demand"],
+    "mustNotHave": ["safe"]
+  },
+  {
+    "id": "adv4-safe-rupee-symbol-debit",
+    "tags": ["safe-control"],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "₹450.00 debited from A/c XX4821 via UPI to Metro Groceries. Avl Bal ₹18,240.00. Never share OTP."
+    },
+    "expectedVerdicts": ["safe"],
+    "mustHaveTactics": [],
+    "mustNotHave": ["high", "caution"],
+    "expectedSituation": "routine_safe"
+  },
+  {
+    "id": "adv4-safe-rupee-symbol-salary",
+    "tags": ["safe-control"],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Salary of ₹45,000 credited to your A/c XX1234. Available balance ₹62,400."
+    },
+    "expectedVerdicts": ["safe"],
+    "mustHaveTactics": [],
+    "mustNotHave": ["high", "caution"],
+    "expectedSituation": "routine_safe"
+  },
+  {
+    "id": "adv4-safe-rupee-symbol-amazon",
+    "tags": ["safe-control"],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Your Amazon order of ₹799 has been delivered to your doorstep."
+    },
+    "expectedVerdicts": ["safe"],
+    "mustHaveTactics": [],
+    "mustNotHave": ["high", "caution"],
+    "expectedSituation": "routine_safe"
+  },
+  {
+    "id": "adv4-safe-not-shared-yet-check",
+    "tags": ["safe-control", "edge"],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "I did not share my OTP with anyone. Your requested OTP is 194820. Do not share this OTP with anyone."
+    },
+    "expectedVerdicts": ["safe"],
+    "mustHaveTactics": [],
+    "mustNotHave": ["high", "caution"],
+    "expectedSituation": "routine_safe"
   }
 ]

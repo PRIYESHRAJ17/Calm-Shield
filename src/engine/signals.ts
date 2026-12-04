@@ -123,7 +123,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'स्वयं को पुलिस, सीबीआई, आरबीआई, ट्राई, कस्टम या बैंक अधिकारी बता रहा है।',
     },
     patterns: [
-      /\b(cbi|police|cyber ?cell|cyber ?crime|rbi|reserve bank|trai|customs|narcotics|ncb|enforcement directorate|\bed\b|supreme court|high court|magistrate|arrest warrant|money laundering|drugs parcel|fedex|dhl parcel|aadhaar (misuse|will be suspended)|uidai|income ?tax|telecom|india post|inspector|sub-?inspector|fake officer)\b/i,
+      /\b(cbi|police|cyber ?cell|cyber ?crime|rbi|reserve bank|trai|customs|narcotics|ncb|enforcement directorate|\bed\b|supreme court|high court|magistrate|arrest warrant|money laundering|drugs parcel|fedex|dhl parcel|aadhaar (misuse|will be suspended)|uidai|income ?tax|telecom|india post|inspector|sub-?inspector|fake officer|(?:or|warna) arrest)\b/i,
       /\b(thana|daroga|adhikari|officer bol raha|cbi se|police se|court se|rbi se|trai se|parcel mein drugs|giraftari warrant)\b/i,
       /(सीबीआई|पुलिस|साइबर सेल|आरबीआई|ट्राई|कस्टम|नारकोटिक्स|ईडी|आयकर|सुप्रीम कोर्ट|गिरफ्तारी वारंट|मनी लॉन्ड्रिंग|अधिकारी बोल)/,
     ],
@@ -182,7 +182,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
     patterns: [
       /\b(share (your |the )?(aadhaar |bank |upi )?(otp|pin|cvv|password|passcode|mpin|upi pin)|tell me (your |the )?(otp|pin|cvv|code)|asks? for (an |another |your |the )?(otp|pin|cvv)|asking for (an |another |your |the )?(otp|pin|cvv)|send (the )?(otp|code)|enter (your )?(upi pin|atm pin|cvv|otp)|verify (with |via )?(otp|cvv|pin)|read (out )?(the )?(\d+-digit code|otp|pin|cvv)|read your (otp|pin|cvv))\b/i,
       /\b(otp batao|otp bhejo|otp share|otp\s*\d*\s*le lo|pin batao|upi pin daalo|cvv bata|password bata|otp aur pin update|pin update karein|otp maang raha)\b/i,
-      /(ओटीपी बताएं|ओटीपी भेजें|ओटीपी शेयर|पिन बताएं|यूपीआई पिन|सीवीवी|पासवर्ड बता|ओटीपी मांग|पिन मांग)/,
+      /(ओटीपी बताएं|ओटीपी भेजें|ओटीपी शेयर|पिन बताएं|यूपीआई पिन|सीवीवी|पासवर्ड बता|ओटीपी मांग|पिन मांग|\d+\s*अंकों\s*का\s*(कोड|ओटीपी)\s*बता|कोड\s*बताएं)/,
     ],
   },
   {
@@ -199,8 +199,10 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'पैसे ट्रांसफर करने, "पैसे पाने के लिए क्यूआर स्कैन" करने या "सेफ अकाउंट" में भेजने को कहा जा रहा है।',
     },
     patterns: [
-      /\b(send money|send (rs\.?|inr|₹)\s*[\d,]+|asks? for [^\n.]{0,30}(rs\.?|inr|₹)\s*[\d,]+|transfer (rs\.?|inr|₹|money|funds)|upi (id|transfer|right now)|collect request|scan(ned)? (this |a |the )?qr (code )?(to receive|for refund|to get)|safe account|rbi verification (safe )?account|security deposit|clearance fee|processing fee|verification deposit|customs duty|gift cards?|google play gift cards?|crypto|usdt|pay rs\.?|₹\s?\d+)\b/i,
-      /\b(paise bhejo|paise transfer|[\d,]+\s*(rs\.?|inr|₹)?\s*upi(\s*(karo|bhej|bhej do|kar do))?|qr scan karo|qr scan kiya|paise lene ke liye|verification deposit|safe account mein|google pay|phonepe|paytm karo)\b/i,
+      /\b(send money|send (?:rs\.?|inr)?\s*[\d,]{3,}|asks? for [^\n.]{0,30}(?:rs\.?|inr)\s*[\d,]+|transfer (?:money|funds|(?:rs\.?|inr)?\s*[\d,]{3,})|pay (?:rs\.?|inr)\s*[\d,]+|pay\s+[\d,]{3,}|upi (id|transfer|right now)|collect request|scan(ned)? (this |a |the )?qr (code )?(to receive|for refund|to get)|safe account|rbi verification (safe )?account|security deposit|clearance fee|processing fee|verification deposit|customs duty|gift cards?|google play gift cards?|crypto|usdt)\b/i,
+      /(?:rs\.?|inr|₹)\s*[\d,]+\s*(?:upi|bhejo|bhej|transfer|pay|send|deposit|jama|karo|करें|भेजें|जमा)/i,
+      /(?:send|transfer|pay|bhejo)\s*₹\s*[\d,]+/i,
+      /\b(paise bhejo|paise transfer|[\d,]+\s*(rs\.?|inr)?\s*upi(\s*(karo|bhej|bhej do|kar do))?|qr scan karo|qr scan kiya|paise lene ke liye|verification deposit|safe account mein|google pay|phonepe|paytm karo)\b/i,
       /(पैसे भेजें|पैसे ट्रांसफर|रुपये यूपीआई|यूपीआई से भेज|यूपीआई भेज|क्यूआर कोड स्कैन|क्यूआर स्कैन|सेफ अकाउंट|सुरक्षित खाते|वेरिफिकेशन जमा|वेरिफिकेशन राशि|सुरक्षा जमा)/,
     ],
   },
@@ -238,7 +240,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
     },
     patterns: [
       /\b(bit\.ly|tinyurl\.com|t\.co|rb\.gy|cutt\.ly|is\.gd|shorturl\.at|ngrok\.io|trycloudflare\.com)\b/i,
-      /https?:\/\/[^\s]*(kyc|verify|update|pan|aadhar|aadhaar|sbi|hdfc|icici|axis|rbi|trai|refund|claim)[^\s]*\.(xyz|top|club|online|site|info|click|live|tk|ml|ga|in\.net|co\.in-)/i,
+      /(?:https?:\/\/)?\b[a-z0-9-]*(kyc|verify|update|pan|aadhar|aadhaar|sbi|hdfc|icici|axis|rbi|trai|refund|claim|help)[a-z0-9.-]*\.(xyz|top|club|online|site|info|click|live|tk|ml|ga|in\.net|co\.in-)(?:\/[^\s]*)?/i,
       /\b[a-z0-9-]+\.apk\b/i,
       /\b(click (this |the )?link to (update kyc|unblock|claim refund)|kyc update link)\b/i,
       /(केवाईसी अपडेट लिंक|लिंक पर क्लिक करें|खाता अनब्लॉक लिंक)/,
@@ -322,7 +324,8 @@ const COUNTER_RULES: CounterRuleSpec[] = [
     id: 'transactional_notice',
     weight: 16,
     patterns: [
-      /\b(a\/c\s*[x*]+\d+|debited (from|for) (inr|rs\.?|₹)|credited (to|with|to your) [^\n.]{0,20}(inr|rs\.?|₹)|you paid (inr|rs\.?|₹)|will be auto-debited|pre-debit notification|avl bal|available balance|upi ref(erence)?|if not done by you,? (please )?call|monthly statement is ready|statement is ready|no action required|bill of rs\.?|due date)\b/i,
+      /\b(a\/c\s*[x*]+\d+|debited (from|for) (inr|rs\.?|₹)|credited (to|with|to your) [^\n.]{0,20}(inr|rs\.?|₹)|you paid (inr|rs\.?|₹)|will be auto-debited|pre-debit notification|avl bal|available balance|upi ref(erence)?|if not done by you,? (please )?call|monthly statement is ready|statement is ready|no action required|bill of (rs\.?|inr|₹)|due date)\b/i,
+      /(?:inr|rs\.?|₹)\s*[\d,.]+\s*(?:debited|credited|spent|paid)/i,
     ],
   },
   {
@@ -350,9 +353,15 @@ const ALREADY_PAID_PATTERNS = [
 ];
 
 const ALREADY_SHARED_PATTERNS = [
-  /\b(i (already |accidentally |mistakenly |just )?(shared|gave|told|entered) (my |the )?(otp|pin|cvv|password|card)|i (already |accidentally )?installed (anydesk|teamviewer|apk)|gave remote access)\b/i,
-  /\b(maine (galti se )?(otp|pin) bata diya|anydesk install kar liya|link par detail bhar di)\b/i,
-  /(मैंने (गलती से )?(ओटीपी|यूपीआई पिन|पिन) बता दिया|एनीडेस्क इंस्टॉल कर लिया)/,
+  /\b(i (already |accidentally |mistakenly |just )?(shared|gave|told|entered) (him |her |them )?(my |the )?([a-z]+\s+){0,3}(otp|pin|cvv|password|passcode|card|bank details)|i (already |accidentally )?installed (anydesk|teamviewer|apk)|gave remote access)\b/i,
+  /\b(maine (galti se )?(?:apna |apni )?([a-z]+\s+){0,3}(otp|pin|cvv|password|card) (bata|de|share kar) diya|anydesk install kar liya|link par detail bhar di)\b/i,
+  /(मैंने\s*(?:गलती से\s*)?(?:अपना\s*|अपनी\s*)?[^\n।.]{0,35}(?:ओटीपी|यूपीआई पिन|पिन|सीवीवी|पासवर्ड|डेबिट कार्ड|क्रेडिट कार्ड|कार्ड नंबर)\s*(?:बता दिया|दे दिया|साझा कर दिया)|एनीडेस्क इंस्टॉल कर लिया)/,
+];
+
+const NOT_SHARED_YET_PATTERNS = [
+  /\b(haven't|have not|didn't|did not|never) (shared|gave|given|told|entered)\b/i,
+  /\b(nahi (bata|diya|share))\b/i,
+  /(नहीं बताया|साझा नहीं किया)/,
 ];
 
 const PHYSICAL_THREAT_PATTERNS = [
@@ -421,7 +430,9 @@ export function analyzeSignals(
   }
 
   const alreadyPaid = ALREADY_PAID_PATTERNS.some((rx) => rx.test(canonical));
-  const alreadyShared = ALREADY_SHARED_PATTERNS.some((rx) => rx.test(canonical));
+  const alreadyShared =
+    !NOT_SHARED_YET_PATTERNS.some((rx) => rx.test(canonical)) &&
+    ALREADY_SHARED_PATTERNS.some((rx) => rx.test(canonical));
   const physicalThreat = PHYSICAL_THREAT_PATTERNS.some((rx) => rx.test(canonical));
 
   // Calibration check: if a legitimate OTP / bank debit SMS says "Never share your OTP"
@@ -560,15 +571,23 @@ export function analyzeSignals(
     !physicalThreat;
 
   let calibrationSafeOverride = false;
+  const hasSevereAuthorityKeyword = /\b(drugs|parcel|warrant|laundering|custody)\b|(नशीला|पार्सल|गिरफ्तारी)/i.test(
+    canonical,
+  );
   if (
     noDangerousAsk &&
+    !hasSevereAuthorityKeyword &&
     (hasTransactional || hasAntiFraudWarning || hasKnownContext || hasOfficialDomain) &&
     matches.length <= 1
   ) {
     calibrationSafeOverride = true;
     floorVerdict = 'safe';
     ceilingVerdict = 'caution';
-    if (hasAntiFraudWarning || hasKnownContext || (hasTransactional && matches.length === 0)) {
+    if (
+      !hasAuthority &&
+      !hasFamilyEmergency &&
+      (hasAntiFraudWarning || hasKnownContext || (hasTransactional && matches.length === 0))
+    ) {
       ceilingVerdict = 'safe';
       tacticsSet.add('safe_transactional');
     }
