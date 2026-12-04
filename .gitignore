@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+.env.local
+.vercel
+*.log
+*.tsbuildinfo
+tests/visual-current
+tests/.tmp
