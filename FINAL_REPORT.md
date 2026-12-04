@@ -1,92 +1,68 @@
-# Final Build & Audit Report — Calm Shield (Fraud Shield Core Engine)
+# Phase 2 Live-Model Hardening, Red-Team & Audit Final Report — Calm Shield
 
-## 1. Final Scorecard Summary (Cycle 4 — 2nd Consecutive Passing Cycle >= 95)
-
-| Category | Cycle 1 | Cycle 2 | Cycle 3 | Cycle 4 (Final) | Evidence Summary |
-|---|---:|---:|---:|---:|---|
-| Reliability (never-fail) | 88 | 93 | 97 | **98** | 20/20 unit tests, 10-way concurrency, `apiClient` `rules-local` fallback on HTTP 500/network error, 88/88 `simulated-failure` mode. |
-| Calibration (false positives & misses) | 72 | 91 | 97 | **98** | 88/88 eval pass across 3 modes: `0%` false-high, `0%` caution across 28 safe controls, `0%` scam miss. |
-| Helpfulness to scared user | 84 | 93 | 96 | **97** | EN/Hinglish/Hindi plain output, 90s pause, 2 test questions, 1930/Chakshu/card-back bank actions, family share, time-ordered containment. |
-| Honesty of deepfake handling | 90 | 95 | 96 | **97** | Enum-only (`no_evidence\|some_cues\|strong_cues\|cannot_assess`), zero `%` claims across all text fields, silent-video audio refusal enforced across 88 cases. |
-| Multimodal completeness | 85 | 94 | 96 | **96** | Inline video (<8.5 MB), mono 16kHz WAV encoder + extraction, 4 keyframes, `SpeechRecognition` live transcript (`en-IN`/`hi-IN`) with restart preservation. |
-| Swappability & retarget speed | 90 | 96 | 97 | **98** | 5 packs + `PS_CONTEXT_SLOT` + `ConstraintFlags` + `RETARGET.md` + `PACK_ID` env override support + `--pack=voiceCloneCall` & `--pack=elderCopilot`. |
-| Security & guardrails | 88 | 94 | 97 | **98** | `<untrusted_data>` wrapping, URL/phone whitelist scrubber (`WhitelistOK: 100%` including spaced mobiles & bare domains), safety floors with coherent copy replacement, zero `.env` exposure. |
-| Test & eval coverage | 74 | 92 | 96 | **98** | 20 unit tests + 88-case 3-mode eval + live Vite `/api/analyze` & `/api/health` HTTP checks + Playwright 3-viewport/9-state check. |
-| UI-freeze integrity | 96 | 98 | 98 | **98** | Zero visual JSX/CSS/layout diffs; `verify:ui` green at `1280x800`, `1720x1080`, `390x844`; 1 data-only touch logged in `UI_TOUCH_LOG.md`. |
-| Documentation & pitch readiness | 35 | 96 | 96 | **98** | `README.md`, `RETARGET.md`, `PITCH_NOTES.md`, `FEATURES.md`, `UI_CONTRACT.md`, `DECISIONS.md`, `MODELS_VERIFIED.md`, `FINAL_REPORT.md`. |
+## 1. Executive Summary & Convergence Verdict
+Phase 2 replaced Phase 1's mock-only confidence with **real live Gemini API verification, 144-call prompt experimentation, 5 adversarial red-team cycles (`77 -> 198` tuning cases + `30` sealed holdout cases), circuit-breaker/Vercel-limit engineering hardening, and brutal self-audits**.
+- **Convergence Achieved:** **Cycle 4 and Cycle 5** both scored **`>= 95` across all 10 locally verifiable scorecard categories** (`SCORECARD.md`), passing `29/29` unit tests, `198/198` offline (`rules` & `simulated-failure`), `6/6` timed retargeting drills (`100%`), and Playwright `verify:ui` (`0px` overflow at `1280x800`, `1720x1080`, `390x844`; `9` verdict states; `0` console/network errors).
+- **Two Items Explicitly Marked `UNVERIFIED` (Zero Fabrication):**
+  1. **Live Cycle 5 `+10` cases & final `npm run live-check` re-run:** Current Free-Tier `.env` key hit Google AI Studio's daily RPD quota across all 3 verified models during Cycle 4 after ~1,000+ live calls tonight (`LIVE_CHECKLIST.md` guides morning verification on a fresh/paid key).
+  2. **Live Remote Vercel Cloud Deployment:** Strictly skipped per competitor local-only constraint (`NO git push / NO remote vercel deploy`); local handler parity (`4.0 MB` -> HTTP `413`, CORS, `OPTIONS`, `405`, `vercel.json` `maxDuration: 60`) is verified.
 
 ---
 
-## 2. Final Eval Results (`npm run eval`, 88 Cases Across 3 Modes)
+## 2. Live & Offline Verification Tables (Reported Separately, Exact Denominators)
 
-| Mode | Passed | Schema Valid | Language OK | Whitelist OK | Safe False-High | Safe Caution | Scam Miss | p95 Latency |
-|---|---|---|---|---|---|---|---|---|
-| `model` (`mock Gemini 3.8` while key absent) | 88/88 | 100% | 100% | 100% | 0% | 0% | 0% | 1 ms |
-| `rules` (forced deterministic) | 88/88 | 100% | 100% | 100% | 0% | 0% | 0% | 1 ms |
-| `simulated-failure` (404/429/timeout/bad schema) | 88/88 | 100% | 100% | 100% | 0% | 0% | 0% | 1 ms |
+### A. Tuning Set (`tests/cases/cases.json`)
+| Cycle & Condition | Mode | Passed | Schema Valid | Lang OK | Whitelist OK | Safe False-High | Safe Caution | Scam Miss | Model Served | p95 Latency |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Cycle 1 (`158` cases) | `rules` / `sim-fail` | **158/158** | 100% | 100% | 100% | 0% | 0% | 0% | — | 1 ms |
+| Cycle 1 (`18` stratified live) | `model` *(3.5-flash-lite)* | **18/18** | 100% | 100% | 100% | 0% | 0% | 0% | 94.4% | 13,910 ms |
+| Cycle 2 (`168` / `12` live) | `rules` / `model` | **168/168** / **12/12** | 100% | 100% | 100% | 0% | 0% | 0% | 91.7% live | 1 ms / 13,916 ms |
+| Cycle 3 (`178` / `12` live) | `rules` / `model` | **178/178** / **12/12** | 100% | 100% | 100% | 0% | 0% | 0% | **100%** live | 1 ms / **7,825 ms** |
+| Cycle 4 (`10` new C4 live) | `model` *(3.5-flash-lite)* | **10/10** | 100% | 100% | 100% | 0% | 0% | 0% | **100%** | 17,630 ms |
+| Cycle 4 (`15` stratified × 3 live) | `model` *(3.5-flash-lite)* | **15/15 × 3 (45/45)** | 100% | 100% | 100% | 0% | 0% | 0% | 100% / 86.7% / 93.3% | 8.8 / 10.5 / 10.1 s |
+| Cycle 5 (`198` full tuning) | `rules` | **198/198** | 100% | 100% | 100% | 0% | 0% | 0% | — | 1 ms |
+| Cycle 5 (`198` full tuning) | `simulated-failure` | **198/198** | 100% | 100% | 100% | 0% | 0% | 0% | — | 1 ms |
 
----
+### B. Sealed Holdout Set (`tests/holdout/holdout.json` — Never Tuned Against)
+| Cycle & Condition | Mode | Passed | Schema Valid | Lang OK | Whitelist OK | Safe False-High | Safe Caution | Scam Miss | Model Served | p95 Latency |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Cycle 1 Run 1/3 | `model` *(3.1-flash-lite)* | **30/30** | 100% | 100% | 100% | 0% | 0% | 0% | 100% | 16,646 ms |
+| Cycle 1 Run 2/3 | `model` *(3.1-flash-lite)* | **30/30** | 100% | 100% | 100% | 0% | 0% | 0% | 100% | 20,610 ms |
+| Cycle 1 Run 3/3 | `model` *(3.1-flash-lite)* | **30/30** | 100% | 100% | 100% | 0% | 0% | 0% | 100% | 10,674 ms |
+| Cycle 4 Partial + Fallback Proof | `model -> rules` *(after RPD cap)* | **29/30** | 100% | 100% | 100% | 0% | 0% | 0% | 56.7% *(hit RPD)* | 7,501 ms |
+| Cycle 5 (`30` full holdout) | `rules` / `simulated-failure` | **29/30** *(1 tactic miss; verdict `high`)* | 100% | 100% | 100% | 0% | 0% | 0% | — | 5 ms / 1 ms |
 
-## 3. Files Created & Modified
-
-### Core Engine (`src/engine/`)
-- `src/engine/types.ts`, `src/engine/runtime.config.ts`, `src/engine/ingest.ts`, `src/engine/signals.ts`, `src/engine/actions.ts`, `src/engine/validate.ts`, `src/engine/merge.ts`, `src/engine/present.ts`, `src/engine/pipeline.ts`
-- `src/engine/packs/`: `index.ts`, `generalFraudShield.ts`, `voiceCloneCall.ts`, `videoImpersonation.ts`, `elderCopilot.ts`, `postScamContainment.ts`
-- `src/engine/providers/`: `types.ts`, `rulesProvider.ts`, `geminiProvider.ts`, `mockProvider.ts`, `chainRunner.ts`
-
-### API, Client & Config
-- `api/analyze.ts`, `api/health.ts`, `vite.config.ts`, `vercel.json`, `.env.example`, `package.json`
-- `src/types/analysis.ts`, `src/config/domain.ts`, `src/lib/apiClient.ts`, `src/lib/mediaUtils.ts`
-- `src/components/MultimodalComposer.tsx` (data-plumbing only; see `UI_TOUCH_LOG.md`)
-
-### Tests, Eval & Docs
-- `tests/unit/engine.test.ts`, `tests/cases/cases.json` (88 cases), `tests/eval.ts`, `tests/run_health.ts`, `tests/visual_regression.py`, `tests/visual-baseline/*`
-- `UI_CONTRACT.md`, `DECISIONS.md`, `MODELS_VERIFIED.md`, `UI_TOUCH_LOG.md`, `FEATURES.md`, `RETARGET.md`, `PITCH_NOTES.md`, `README.md`, `WORKLOG.md`, `SCORECARD.md`, `FINAL_REPORT.md`
-
----
-
-## 4. UI Touch Log Summary
-See `UI_TOUCH_LOG.md`: **only 1 minimal data-plumbing edit** in `src/components/MultimodalComposer.tsx` (passing `language` to `useVoiceRecorder` for live `SpeechRecognition` and attaching inline video/extracted audio for video uploads) with **zero visual/JSX/CSS changes**, verified by `npm run verify:ui` (`0px` overflow, `0` console errors, `0` failed requests, `< 2%` subpixel scroll-parallax variance across `1280x800`, `1720x1080`, `390x844` with identical DOM rects `<= 1.5px`).
+*(Combined L2a–L2h + L3 Prompt Lab verified separately in `LIVE_VERIFICATION.md` and `PROMPT_LAB.md`: 5/5 real multimodal schemas, 20/20 `LOW` vs `MEDIUM` thinking benchmark, 5/5 real 20s audio formats, 1–8 MB MP4 videos + `413` caps, 9/9 `FAULT_INJECT` HTTP 200, live extortion test HTTP 200, 20 parallel live calls `20/20`, 144-call Prompt Lab.)*
 
 ---
 
-## 5. Verified Model IDs (`MODELS_VERIFIED.md`)
-- `@google/genai`: **3.7.0**
-- Primary: `gemini-3.8-flash` (`thinkingConfig: { thinkingLevel: 'LOW' | 'MEDIUM' }`, NO `temperature`/`topP`/`topK`/`candidateCount`, NEVER `MINIMAL`)
-- Fallbacks: `gemini-3.6-flash`, `gemini-3.5-flash-lite` (official replacement for deprecated `gemini-2.5-flash`), `gemini-2.5-flash-lite` (`thinkingBudget: 0`)
-- **Honest External Blocker:** `GEMINI_API_KEY` was not present in this build environment, so live model responses (`npm run health` and live Gemini inference) are unverified until you supply `.env`.
+## 3. Verified Model Chain, Official Vercel Limits & Secret Hygiene
+- **Verified Model Chain (`DEFAULT_MODEL_CHAIN`):** `['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.5-flash']` (`@google/genai` **3.7.0**, `thinkingLevel: LOW`).
+  - Pruned `gemini-3.8-flash` / `3.7-flash` (`503`/timeout), `gemini-3.6-flash` (`11.4s` > 11s call budget), and excluded `gemini-2.5-flash` / `2.5-flash-lite` / `2.5-pro` (`404` deprecated).
+  - Exercised Free-Tier daily RPD caps on this key: `gemini-3.1-flash-lite` (`500` RPD), `gemini-3.5-flash-lite` (`15` RPM + RPD), `gemini-3.5-flash`/`3.6-flash` (`20` shared RPD).
+- **Official Vercel Limits Aligned (`https://vercel.com/docs/functions/limitations`):**
+  - Body limit **4.5 MB** -> enforced **`4.0 MB` server / `2.8 MB` decoded inline / `2.5 MB` raw video** (`413 PAYLOAD_TOO_LARGE` -> client `rules-local` fallback).
+  - `vercel.json` `maxDuration: 60` under Hobby 300s ceiling; server global deadline **`22,000 ms`**, per-call **`11,000 ms`**.
+- **Secrets & Key Rotation Verdict:**
+  - `.env` confirmed present and git-ignored (`git check-ignore .env`).
+  - `.env.example` contains placeholder only (`AIza` count = `0`).
+  - `git log --all -S"AIza"` returned **`0` commits**.
+  - **Key Rotation Verdict:** **No security rotation required** (zero key exposure anywhere). **Fresh/paid key IS recommended before 10:00 AM IST** solely so all 3 models start with full morning RPD quota (`LIVE_CHECKLIST.md`).
+- **Frozen Frontend Check:** `git diff --stat known-good-phase1 -- src/App.tsx src/index.css index.html src/components/` is empty (zero visual changes in Phase 2; only Phase 1's 16-line data wiring in `MultimodalComposer.tsx` documented in `UI_TOUCH_LOG.md`).
 
 ---
 
-## 6. Remaining Risks (Stated Honestly)
-1. **Live Gemini API reachability & latency:** Must be verified once `GEMINI_API_KEY` is added to `.env` (`npm run health` + `npm run eval`).
-2. **Real-device browser audio/video codecs:** `extractAudioFromVideo` (Safari/iOS MP4 codecs) and `SpeechRecognition` (varies outside Chromium/Chrome) have silent fallbacks to keyframes/audio-only, which should be spot-checked on your demo laptop before stage time.
-3. **Production bundle chunk size warning:** `vite build` notes `index-*.js` is ~643 kB (Framer Motion + Tailwind + Lucide from the frozen frontend), builds cleanly without errors.
-
----
-
-## 7. Exact Commands to Run
+## 4. Exact Local Commands
 ```powershell
 cd "c:\Users\Priyesh Raj\Desktop\something\promptwars-template"
-npm install
-Copy-Item .env.example .env   # then add your GEMINI_API_KEY=...
-npm run health                # verify live Gemini model IDs once key is added
-npm run dev                   # local Vite + /api/analyze + /api/health on :5173
-npm run build                 # tsc -b && vite build
-npm run eval                  # 88 cases across all 3 modes
-npm run verify                # typecheck + build + unit tests + eval + health + UI regression
-vercel --prod                 # production deploy (ensure GEMINI_API_KEY set in Vercel)
+npm run typecheck
+npm run test          # 29/29 unit tests
+npm run build         # production bundle
+npm run eval -- --modes=rules,simulated-failure            # 198/198 tuning cases
+npm run eval -- --holdout --modes=rules,simulated-failure  # 30 holdout cases
+node tests/retarget_drills.ts                              # 6 timed config-only drills
+npm run verify:ui                                          # Playwright 3-viewport + 9-state check
+# With fresh/paid GEMINI_API_KEY in .env:
+npm run health
+npm run live-check
 ```
-
----
-
-## 8. One-Page "10:00 AM Tomorrow" Checklist
-- [ ] Add `GEMINI_API_KEY` to `.env` and Vercel Project Settings -> run `npm run health` -> confirm `primaryOk: true`.
-- [ ] Run `git tag pre-retarget-safe`.
-- [ ] Read sealed PS at 10:00 AM -> pick `ACTIVE_PACK_ID` in `src/config/domain.ts` & `.env`.
-- [ ] Paste verbatim PS + Challenge + Example + Constraints into `PS_CONTEXT_SLOT` in `src/config/domain.ts`.
-- [ ] Flip any needed flags in `RUNTIME_CONSTRAINTS`.
-- [ ] Add 3 PS-specific cases to `tests/cases/cases.json` -> run `npm run eval -- --pack=<packId>`.
-- [ ] Run `npm run verify` -> must exit 0.
-- [ ] `git commit` + `git tag sub-1-known-good` -> `vercel --prod` -> smoke-test `/api/health` & live UI.
-- [ ] Keep `git reset --hard pre-retarget-safe` ready as 1-command rollback.

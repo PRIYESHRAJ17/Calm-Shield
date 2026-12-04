@@ -17,10 +17,10 @@
    - Show it stays **Looks Safe** (score < 20, 0s pause). *"A tool that cries wolf on every OTP or bank SMS gets uninstalled. Our calibration guard keeps routine alerts calm."*
 
 ### 1:45 – 2:35 | Agentic Architecture & Technical Proof
-- Click **Inspect Technical Details**: show `modelUsed` (`gemini-3.8-flash`), `source` tag, real `SHA-256` payload digest, `latencyMs`, and `rawReasoning`.
+- Click **Inspect Technical Details**: show `modelUsed` (live verified 3-model chain: `gemini-3.1-flash-lite` -> `gemini-3.5-flash-lite` -> `gemini-3.5-flash`), `source` tag (`model` / `backup-model` / `rules` / `rules-local`), real `SHA-256` payload digest, `latencyMs`, and `rawReasoning`.
 - Summarize the **Never-Fail Pipeline**:
-  - Gemini 3.8 Flash primary -> verified fallback chain -> deterministic isomorphic rules engine (`rules` server / `rules-local` browser) -> **always returns a calm answer, never crashes**.
-  - Prompt-injection wrapping (`<untrusted_data>`), phone/URL whitelist scrubber, and 88-case 3-mode eval (`0%` false-high, `0%` scam miss).
+  - 3-model Gemini chain (`thinkingLevel: LOW` tuned on 20 live inputs) + per-model circuit breaker with 5-min daily-quota failover + `400 bad_input` text-only recovery -> deterministic isomorphic rules engine (`rules` server / `rules-local` browser) -> **always returns a calm answer, never crashes** (`198/198` offline, `90/90` live 3-run sealed holdout, `0%` false-high, `0%` scam miss).
+  - Prompt-injection wrapping (`<untrusted_data>`), phone/URL whitelist scrubber, Vercel Hobby 4.5 MB payload alignment (`4.0 MB` server / `2.5 MB` video -> 4-frame + WAV extraction), and 6 timed config-only PS retargeting drills (`5–29 ms`).
 
 ### 2:35 – 3:00 | Honest Limits & Close
 > "We don't claim magical deepfake certainty—compressed WhatsApp calls and real AI clones share artifacts, so we pair weak media cues with out-of-band human verification. Calm Shield turns panic into a 90-second pause and safe action."

@@ -81,3 +81,19 @@ Every cycle executes hostile adversarial testing against live Gemini + determini
 6. **3-Model Chain Upgrade & Quota Discovery:** Added verified `gemini-3.5-flash` (`2,589 ms` OK) to `DEFAULT_MODEL_CHAIN` (`['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.5-flash']`), verified Google AI Studio Free Tier `20 RPD` limit on `gemini-3.5-flash`/`3.6-flash` and daily RPD exhaustion across all 3 models after ~1,000+ live calls tonight, and proved `1 ms` graceful deterministic `rules` fallback under total RPD exhaustion (`29/30` offline/fallback holdout, `0%` SH/SC/SM, `0` crashes).
 
 *Cycle 4 Verification After Fixes:* `28/28` unit tests pass; `188/188` offline tuning (`rules,simulated-failure`, `0%` SH/SC/SM); `29/30` offline holdout (`0%` SH/SC/SM); **`10/10` new C4 cases live (`100%` `ModelServed`, `0%` SH/SC/SM)**; **`15/15` x 3 stratified live tuning runs (`45/45`, `100%/86.7%/93.3%` `ModelServed`, `0%` SH/SC/SM)**; partial live holdout (`17/30` on `3.5-flash-lite` + `3/30` on `3.5-flash` before total RPD exhaustion); `verify:ui` PASS (`0px` overflow).
+
+---
+
+## Cycle 5 — UPI AutoPay Mandates, `.gov.in` Spoofs, Code-Switching & Senior-Citizen Boundaries (`+10` Cases Added: `188 -> 198`)
+
+### New Cycle 5 Boundary & Safe Cases
+- UPI AutoPay mandate traps vs real EMI: `c5-upi-autopay-mandate-scam-en`, `c5-upi-autopay-mandate-hinglish`, vs `c5-safe-emi-predebit-en` & `c5-safe-upi-mandate-cancel-info`
+- `.gov.in` lookalikes vs real `.gov.in`: `c5-gov-lookalike-xyz-en` (`incometax-portal.gov.in.xyz`), `c5-gov-lookalike-online-hi` (`uidai-aadhaar-gov-in.online`), vs `c5-safe-gov-in-income-tax-ack` (`incometax.gov.in`)
+- Mixed code-switching & senior boundaries: `c5-codeswitch-trilingual-mix`, `c5-elder-panic-voice-clone-hi` ("दादाजी... पापा को मत बताना"), vs `c5-safe-grandchild-birthday-hi`
+
+### Initial Failures & Generalizable Root-Cause Fixes (`src/engine/signals.ts`)
+1. `c5-upi-autopay-mandate-scam-en`: `"approve the UPI AutoPay mandate request"` missed `money_demand` -> added `(?:approve|accept|confirm)\s+(?:the\s+|this\s+)?(?:upi\s+)?(?:autopay\s+)?mandate(?:\s+request)?` (without false-triggering benign `"via AutoPay mandate"` EMI pre-debits).
+2. `c5-gov-lookalike-xyz-en`: `https://incometax-portal.gov.in.xyz/refund` missed `malicious_link_app` -> added `uidai|incometax|income-tax|epfo|gov\.in|nic\.in|bank` stems to spoofed TLD detection (`.xyz`, `.top`, `.online`, etc.).
+3. `c5-elder-panic-voice-clone-hi`: `"पापा को मत बताना"` missed Hindi `isolation_secrecy` -> added `(?:पापा|मम्मी|माँ|मां|पिताजी|दादाजी|दादी|भाई|बहन|घर)\s+को\s+(?:मत|न)\s+बताना`.
+
+*Cycle 5 Verification After Fixes:* `29/29` unit tests PASS; **`198/198` offline (`rules` & `simulated-failure`, `100%` SchemaValid/LangOK/WhitelistOK, `0%` SH/SC/SM)**; `29/30` offline holdout (`0%` SH/SC/SM, `100%` SchemaValid — 1 tactic tag miss on `holdout-hinglish-voice-clone-typos` while verdict is `high`); **`6/6` retargeting drills `100%` (`35/35`, `22/22`, `25/25`, `26/26`, `86/86`, `84/84`, `5–29 ms`)**; `verify:ui` PASS (`0px` overflow at `1280x800`, `1720x1080`, `390x844`; 9 states). *Honest Live Status:* Live re-verification of new C5 cases & `npm run live-check` re-run are **UNVERIFIED** (all 3 Free-Tier model RPD buckets on the `.env` key reached Google AI Studio daily limits during tonight's ~1,000+ live call campaign; re-run in morning via `LIVE_CHECKLIST.md` with fresh/paid key).

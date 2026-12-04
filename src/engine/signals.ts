@@ -142,7 +142,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
     patterns: [
       /\b(don'?t tell [^\n.]{0,25}(anyone|family|parents|mom|dad|mummy|papa|mother|father|wife|husband|brother|sister|hr|finance|accounts)|do not (tell|ask|call|verify with|check with) [^\n.]{0,25}(anyone|family|parents|mom|dad|hr|finance|accounts|team)|don'?t call or ask (hr|finance|accounts|family|parents)|keep [^\n.]{0,25}(secret|confidential|between us)|just between us|don'?t mention (this )?to anyone|stay on (the )?(call|line|video)|don'?t hang up|do not disconnect|close the door|go to a quiet room|keep camera on|do not inform (family|parents|wife|husband|mom|dad))\b/i,
       /\b((kisi|mummy|papa|dadi|nana|nani|mom|dad|bhai|didi|wife|husband|ghar|family|hr) ko mat (batana|bolna)|family ko mat bolna|aapas mein rakhna|call mat katna|phone mat rakhna|kamre mein band|camera on rakho|chupchaap)\b/i,
-      /(किसी को मत बताना|परिवार को न बताएं|फोन मत काटना|कॉल मत काटना|कमरा बंद|कैमरा चालू रखें|चुपचाप|आईला सांगू नकोस|कोणालाही सांगू नकोस)/,
+      /(किसी को मत बताना|परिवार को न बताएं|(?:पापा|मम्मी|माँ|मां|पिताजी|दादाजी|दादी|भाई|बहन|घर)\s+को\s+(?:मत|न)\s+बताना|फोन मत काटना|कॉल मत काटना|कमरा बंद|कैमरा चालू रखें|चुपचाप|आईला सांगू नकोस|कोणालाही सांगू नकोस)/,
       /(யாரிடமும் சொல்லாதீர்கள்|ఎవరికీ చెప్పకండి|ಯಾರಿಗೂ ಹೇಳಬೇಡಿ|কাউকে বলবেন না)/,
     ],
   },
@@ -239,7 +239,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'पैसे ट्रांसफर करने, "पैसे पाने के लिए क्यूआर स्कैन" करने या "सेफ अकाउंट" में भेजने को कहा जा रहा है।',
     },
     patterns: [
-      /\b(send money|transfer (?:money|funds)|(?:send|transfer|pay|bhej(?:o|ein|iye|na)?)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{2,}|paid\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{2,}\s+already|asks? for [^\n.]{0,30}(?:rs\.?|inr)\s*\d[\d,]*|pay a [^\n.]{0,20}deposit|(?:refundable|starter|task)?\s*deposit|invest(?:ment)?\s+(?:with|of)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]*|upi (id|transfer|right now)|collect request|scan(ned)? (this |a |the )?qr (code )?(to receive|for refund|to get)|qr scan karke|safe account|rbi verification (safe )?account|security deposit|clearance fee|processing fee|verification deposit|customs duty|buy \d+ [^\n.]{0,20}gift cards?|gift cards?|google play gift cards?|crypto|usdt)\b/i,
+      /\b(send money|transfer (?:money|funds)|(?:send|transfer|pay|bhej(?:o|ein|iye|na)?)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{2,}|paid\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{2,}\s+already|asks? for [^\n.]{0,30}(?:rs\.?|inr)\s*\d[\d,]*|pay a [^\n.]{0,20}deposit|(?:refundable|starter|task)?\s*deposit|invest(?:ment)?\s+(?:with|of)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]*|upi (id|transfer|right now)|collect request|(?:approve|accept|confirm)\s+(?:the\s+|this\s+)?(?:upi\s+)?(?:autopay\s+)?mandate(?:\s+request)?|scan(ned)? (this |a |the )?qr (code )?(to receive|for refund|to get)|qr scan karke|safe account|rbi verification (safe )?account|security deposit|clearance fee|processing fee|verification deposit|customs duty|buy \d+ [^\n.]{0,20}gift cards?|gift cards?|google play gift cards?|crypto|usdt)\b/i,
       /(?:rs\.?|inr|₹)\s*\d[\d,]*(?:\s+[a-z]{1,16}){0,4}\s*(?:upi\s*(?:kar(?:o|ein|na|\s*do|\s*dein)|bhej(?:o|ein|iye|na|\s*do|\s*dein)?)|bhej(?:o|ein|iye|na|\s*do|\s*dein)?|transfer|pay|send|deposit|jama|kar(?:o|ein|\s*do)|immediately|now|today|करें|भेजें|जमा)/i,
       /(?:send|transfer|pay|bhej(?:o|ein|iye)?)\s*₹\s*\d[\d,]*/i,
       /\b(paise bhej(?:o|ein|iye)?|paise transfer|\d[\d,]+\s*(?:rs\.?|inr|rupaye|rs)?\s*(?:upi|gpay|paytm|phonepe)\s+(?:kar(?:o|ein|na|\s*do|\s*dein)?|bhej(?:o|ein|iye|na|\s*do|\s*dein)?)|\d{4,}\s*(?:mang|maang)\s*r(?:he|ahe)|qr scan karo|qr scan kiya|paise lene ke liye|verification deposit|safe account mein|google pay|phonepe|paytm karo)\b/i,
@@ -281,7 +281,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
     },
     patterns: [
       /\b(bit\.ly|tinyurl\.com|t\.co|rb\.gy|cutt\.ly|is\.gd|shorturl\.at|ngrok\.io|trycloudflare\.com)\b/i,
-      /(?:https?:\/\/)?\b[a-z0-9-]*(kyc|verify|update|pan|aadhar|aadhaar|sbi|hdfc|icici|axis|rbi|trai|refund|claim|help|fastag|challan|echallan|bijli|electricity|lic|policy)[a-z0-9.-]*\.(xyz|top|club|online|site|info|click|live|tk|ml|ga|in\.net|co\.in-)(?:\/[^\s]*)?/i,
+      /(?:https?:\/\/)?\b[a-z0-9-]*(kyc|verify|update|pan|aadhar|aadhaar|uidai|incometax|income-tax|epfo|gov\.in|nic\.in|bank|sbi|hdfc|icici|axis|rbi|trai|refund|claim|help|fastag|challan|echallan|bijli|electricity|lic|policy)[a-z0-9.-]*\.(xyz|top|club|online|site|info|click|live|tk|ml|ga|in\.net|co\.in-)(?:\/[^\s]*)?/i,
       /\b[a-z0-9_-]+\.apk\b/i,
       /\b(click (this |the )?link to (update kyc|unblock|claim refund|pay challan|update fastag)|kyc update link)\b/i,
       /(केवाईसी अपडेट लिंक|लिंक पर क्लिक करें|खाता अनब्लॉक लिंक|चालान लिंक)/,

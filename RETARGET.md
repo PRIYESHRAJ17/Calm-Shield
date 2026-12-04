@@ -13,7 +13,7 @@ Ensure `.env` exists locally (never commit `.env`) with your `GEMINI_API_KEY=...
 ```powershell
 npm run health
 ```
-Verify `primaryOk: true` for `gemini-3.8-flash` and inspect which fallback IDs respond. Update `MODELS_VERIFIED.md` and `MODEL_CHAIN` in `.env` if any fallback returned 404.
+Verify `primaryOk: true` for `gemini-3.1-flash-lite` (`['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.5-flash']`, `THINKING_LEVEL=low`). Note: replace the Free-Tier `.env` key with a fresh/paid `GEMINI_API_KEY` before 10:00 AM IST if nightly Phase 2 RPD quota has not yet reset (`LIVE_CHECKLIST.md`).
 
 ---
 
@@ -84,3 +84,17 @@ To immediately revert working tree & code back to the last known-good tagged sta
 git reset --hard pre-retarget-safe
 ```
 (Or `git reset --hard sub-1-known-good` after submission 1.) Then re-run `npm run verify` and `vercel --prod`.
+
+---
+
+## 6. Verified Timed Retargeting Drills (`tests/retarget_drills.ts`, Config-Only)
+All **6 simulated PS retargeting drills** ran via `node tests/retarget_drills.ts` with zero code edits outside `src/config/domain.ts` & pack config (`rules-verify` deterministic pass across relevant PS slices + safe controls + structured `reportDraft` generation):
+
+| # | Drill Problem Statement | Pack | Mode | Passed | ReportDrafts Generated | Measured Time (ms) |
+|---|---|---|---:|---:|---:|---:|
+| 1 | AI Voice-Clone Family Emergency Call | `voiceCloneCall` | `rules-verify` | **35/35** | 35/35 | **29 ms** |
+| 2 | AI Face/Video Impersonation (Digital Arrest / Executive) | `videoImpersonation` | `rules-verify` | **22/22** | 22/22 | **6 ms** |
+| 3 | Elderly Panic-Call Co-Pilot | `elderCopilot` | `rules-verify` | **25/25** | 25/25 | **5 ms** |
+| 4 | Post-Scam Containment & 1930 Action Router | `postScamContainment` | `rules-verify` | **26/26** | 26/26 | **5 ms** |
+| 5 | Hybrid Link / KYC / UPI QR Scam Shield | `generalFraudShield` | `rules-verify` | **86/86** | 84/86 | **18 ms** |
+| 6 | **SURPRISE PS:** Cybercrime Complaint Drafter & WhatsApp Monitor (`PS_CONTEXT` + `extras.reportDraft`) | `generalFraudShield` | `rules-verify` | **84/84** | 82/84 | **18 ms** |

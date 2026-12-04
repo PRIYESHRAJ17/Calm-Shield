@@ -848,4 +848,32 @@ describe('phase 2 hardening: circuit breaker, fault injection, shaping, factual 
     const hiBankSig = analyzeSignals(hiBankIng.evidence);
     assert.equal(hiBankSig.floorVerdict, 'safe');
   });
+
+  it('catches UPI AutoPay mandate & .gov.in.xyz lookalike scams while keeping genuine EMI AutoPay pre-debit safe', () => {
+    const scamMandate = ingestRequest({
+      text: 'Approve the UPI AutoPay mandate request in your app within 5 minutes to receive Rs 9,000 cashback and enter UPI PIN.',
+      language: 'en',
+    });
+    assert.ok(scamMandate.ok);
+    const scamSig = analyzeSignals(scamMandate.evidence);
+    assert.equal(scamSig.floorVerdict, 'high');
+    assert.ok(scamSig.tactics.includes('money_demand'));
+
+    const fakeGov = ingestRequest({
+      text: 'Update details immediately on https://incometax-portal.gov.in.xyz/refund before tonight.',
+      language: 'en',
+    });
+    assert.ok(fakeGov.ok);
+    const fakeGovSig = analyzeSignals(fakeGov.evidence);
+    assert.equal(fakeGovSig.floorVerdict, 'high');
+    assert.ok(fakeGovSig.tactics.includes('malicious_link_app'));
+
+    const genuineEmi = ingestRequest({
+      text: 'HDFC Bank Pre-Debit Notification: Home Loan EMI of INR 24,500.00 will be auto-debited from A/c XX4821 via AutoPay mandate. No action required. Never share OTP.',
+      language: 'en',
+    });
+    assert.ok(genuineEmi.ok);
+    const emiSig = analyzeSignals(genuineEmi.evidence);
+    assert.equal(emiSig.floorVerdict, 'safe');
+  });
 });

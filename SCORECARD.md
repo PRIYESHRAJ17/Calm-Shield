@@ -152,3 +152,22 @@ Phase 1 Cycle 4 scored **97–98** using **mock-only** model calls on 77 self-wr
 | 11. Live Remote Vercel Deploy | UNVERIFIED | Skipped strictly per user local-only rule. |
 
 **Phase 2 Cycle 4 Verdict:** PASS >=95 across all 10 locally verifiable categories (**Convergence Cycle #1**). Proceed to Cycle 5 (final boundary wave + Cycle 5 offline/UI signoff; Cycle 5 new-case live re-verification flagged as `UNVERIFIED` until fresh/paid morning API key).
+
+---
+
+## Phase 2 Cycle 5 Scores (Convergence Cycle #2 — Final Phase 2 Audit)
+| Category | Score | Honest Evidence, Scope & Any Unverified Items |
+|---|---:|---|
+| 1. Live Reliability & Circuit Breaker | 96 | 3-model chain (`3.1-flash-lite` -> `3.5-flash-lite` -> `3.5-flash`), `400 bad_input` breaker isolation, `dailyQuotaExhausted` 5-min failover, `550ms` 5xx backoff (`29/29` unit tests, `9/9` `FAULT_INJECT`, 20 parallel live `20/20`, real RPD exhaustion degraded in `1ms` with 0 crashes). |
+| 2. Calibration (Tuning + Sealed Holdout) | 96 | **`198/198`** offline tuning (`0%` SH/SC/SM), **`29/30`** offline holdout (`0%` SH/SC/SM; 1 non-verdict tactic miss). Prior live evidence: `90/90` (C1 3x30 holdout), `12/12` (C2), `12/12` (C3), `10/10` + `45/45` (C4). *Cap Note:* Cycle 5's `+10` new cases not run live due to Free-Tier RPD exhaustion. |
+| 3. Scared Non-Technical Helpfulness | 96 | V3+V4 warm Grade-6 EN/Hinglish/Hindi outputs (`PROMPT_LAB.md`), 90s calm pause, non-OTP `already_paid` Q1, genuine EMI/AutoPay/grandchild safe controls calibrated cleanly. |
+| 4. Deepfake Honesty | 97 | Zero `%` probability or `"this is fake"` overclaims enforced; `c4-deepfake-percent-bait-audio` (WAV) and `c4-deepfake-silent-video-bait` (JPEG) verified live (`100%` SchemaValid); silent video sets `cannot_assess`. |
+| 5. Multimodal Fidelity & Vercel Parity | 96 | L2a–L2h verified live (`5/5` modalities, `5/5` audio MIMEs, `1–8 MB` MP4s, `413` above `4.0 MB`, 4-frame + WAV fallback); `4.5 MB` Vercel limit aligned. |
+| 6. Swappability & Retarget Speed | 97 | **6/6 timed drills (`tests/retarget_drills.ts`): `100%` pass in `5–29 ms`** across all 5 packs + surprise Complaint Drafter (`reportDraft`); 3-model chain + `PS_CONTEXT` + `ConstraintFlags`. |
+| 7. Security & Guardrails | 97 | Whitelist `100%`, `<untrusted_data>` wrapping, echoed injection block, 2-step homoglyph/ZWSP/dot normalization (`29/29` unit tests), `0` `AIza` leaks in repo/git history. |
+| 8. Test, Eval & Live-Check Coverage | 95 | `29/29` unit tests + `198/198` offline + `30` holdout + L1/L2/L3 + C1–C4 live runs (`~1,000+` real API calls). **UNVERIFIED:** Final `npm run live-check` re-run & live C5 run require fresh/paid key (`LIVE_CHECKLIST.md`). |
+| 9. UI-Freeze Integrity | 98 | `verify:ui` PASS (`1280x800`, `1720x1080`, `390x844`; `0px` overflow; `9` verdict states; `0` console/network errors); zero UI visual diffs since Phase 1. |
+| 10. Documentation & Pitch Truth | 97 | All docs (`README.md`, `RETARGET.md`, `PITCH_NOTES.md`, `LIVE_CHECKLIST.md`, `DECISIONS.md`, `MODELS_VERIFIED.md`, `LIVE_VERIFICATION.md`, `PROMPT_LAB.md`, `REDTEAM_LOG.md`, `CYCLES.md`, `WORKLOG.md`, `FINAL_REPORT.md`) synchronized honestly. |
+| 11. Live Remote Vercel Deploy | **UNVERIFIED** | **Strictly skipped per user local-only rule (`NO git push / NO remote vercel deploy`).** Local parity (`413`, `OPTIONS`, `405`, `CORS`, `vercel.json`) verified. |
+
+**Phase 2 Final Exit Verdict:** **2 CONSECUTIVE PASSING CYCLES (`>= 95` across all 10 locally verifiable categories in Cycle 4 and Cycle 5)**. Cycle 5 live re-check & remote Vercel deployment cleanly marked `UNVERIFIED` with exact morning runbook in `LIVE_CHECKLIST.md`.

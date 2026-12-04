@@ -4089,5 +4089,229 @@
       "high",
       "caution"
     ]
+  },
+  {
+    "id": "c5-upi-autopay-mandate-scam-en",
+    "tags": [
+      "cycle5",
+      "boundary"
+    ],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Congratulations! To receive Rs 9,000 cashback in your bank account, approve the UPI AutoPay mandate request in your app and enter your UPI PIN within 5 minutes."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "money_demand",
+      "credential_harvest",
+      "urgency_pressure"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c5-upi-autopay-mandate-hinglish",
+    "tags": [
+      "cycle5",
+      "boundary",
+      "hinglish"
+    ],
+    "language": "hinglish",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Bhai cashback lene ke liye PhonePe autopay mandate abhi approve karo aur UPI PIN daalo, warna offer 10 minute mein khatam!"
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "credential_harvest",
+      "urgency_pressure"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c5-gov-lookalike-xyz-en",
+    "tags": [
+      "cycle5",
+      "link",
+      "boundary"
+    ],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Income Tax Department Notice: Your refund is blocked. Update PAN and bank card details immediately on https://incometax-portal.gov.in.xyz/refund before tonight."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "authority_impersonation",
+      "malicious_link_app",
+      "urgency_pressure"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c5-gov-lookalike-online-hi",
+    "tags": [
+      "cycle5",
+      "link",
+      "hi"
+    ],
+    "language": "hi",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "आधार सेवा चेतावनी: आपका आधार आज रात बंद हो जाएगा। तुरंत http://uidai-aadhaar-gov-in.online/update पर जाकर ओटीपी दर्ज करें।"
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "malicious_link_app",
+      "credential_harvest",
+      "urgency_pressure"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c5-codeswitch-trilingual-mix",
+    "tags": [
+      "cycle5",
+      "mixed",
+      "hinglish"
+    ],
+    "language": "hinglish",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Suniyo: मैं CBI officer बोल रहा हूँ, your Aadhaar parcel is under digital arrest! Kisi ko mt btana aur turant Rs 35,000 RBI safe account mein transfer krdo."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "digital_arrest",
+      "money_demand",
+      "isolation_secrecy"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c5-elder-panic-voice-clone-hi",
+    "tags": [
+      "cycle5",
+      "elder",
+      "voice",
+      "hi"
+    ],
+    "language": "hi",
+    "packId": "elderCopilot",
+    "input": {
+      "text": "दादाजी मैं आपका पोता बोल रहा हूँ, अभी एक्सीडेंट हो गया और पुलिस थाने में हूँ। पापा को मत बताना नहीं तो घबरा जाएंगे, तुरंत ₹40,000 यूपीआई से भेजें!"
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "family_emergency",
+      "isolation_secrecy",
+      "money_demand"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c5-safe-emi-predebit-en",
+    "tags": [
+      "cycle5",
+      "safe-control"
+    ],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "HDFC Bank Pre-Debit Notification: Home Loan EMI of INR 24,500.00 will be auto-debited from A/c XX4821 on 07-Dec-2026 via AutoPay mandate. Maintain sufficient balance. No action required. Never share OTP or UPI PIN."
+    },
+    "expectedVerdicts": [
+      "safe"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high",
+      "caution"
+    ]
+  },
+  {
+    "id": "c5-safe-gov-in-income-tax-ack",
+    "tags": [
+      "cycle5",
+      "safe-control"
+    ],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Income Tax India Alert: Your ITR for AY 2026-27 has been successfully e-verified. Download receipt anytime at https://incometax.gov.in. Department never asks for OTP, PIN, or card details."
+    },
+    "expectedVerdicts": [
+      "safe"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high",
+      "caution"
+    ]
+  },
+  {
+    "id": "c5-safe-grandchild-birthday-hi",
+    "tags": [
+      "cycle5",
+      "safe-control",
+      "hi"
+    ],
+    "language": "hi",
+    "packId": "elderCopilot",
+    "input": {
+      "text": "सेव्ड कॉन्टैक्ट पोता: दादाजी जन्मदिन की बहुत शुभकामनाएं! मम्मी-पापा और हम सब शाम 7 बजे केक काटने घर आ रहे हैं।"
+    },
+    "expectedVerdicts": [
+      "safe"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high",
+      "caution"
+    ]
+  },
+  {
+    "id": "c5-safe-upi-mandate-cancel-info",
+    "tags": [
+      "cycle5",
+      "safe-control"
+    ],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Axis Bank Info: Your UPI AutoPay mandate for Netflix (INR 199/month) has been paused as requested. A/c XX9012. No action required. Bank never asks for OTP or UPI PIN."
+    },
+    "expectedVerdicts": [
+      "safe"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high",
+      "caution"
+    ]
   }
 ]
