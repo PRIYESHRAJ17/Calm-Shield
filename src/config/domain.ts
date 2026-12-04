@@ -1,11 +1,11 @@
-import { getActivePack } from '../engine/packs';
-import type { ConstraintFlags, PackId } from '../engine/types';
+import { getActivePack } from '../engine/packs/index.ts';
+import type { ConstraintFlags, PackId } from '../engine/types.ts';
 import type {
   GuidanceItem,
   LanguageCode,
   PresetSample,
   PrivacyScopeItem,
-} from '../types/analysis';
+} from '../types/analysis.ts';
 
 // ============================================================================
 // === SATURDAY 10:30 AM RETARGETING POINT ====================================

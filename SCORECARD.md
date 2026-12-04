@@ -33,3 +33,19 @@ Exit requires **>= 95 in every category for TWO consecutive full cycles**, all 2
 | Documentation & pitch readiness | 96 | `README.md`, `RETARGET.md`, `PITCH_NOTES.md`, `FEATURES.md`, `UI_CONTRACT.md`, `DECISIONS.md`, `MODELS_VERIFIED.md` complete (`FINAL_REPORT.md` pending exit). |
 
 **Cycle 2 Decision:** FAIL (Calibration 91, Reliability 93, Test coverage 92, Security 94, Multimodal 94, Helpfulness 93 — below 95). Proceed to Cycle 3.
+
+## Cycle 3 Scores
+| Category | Score | Justification & Specific Failing Evidence |
+|---|---|---|
+| Reliability (never-fail) | 97 | 20/20 unit tests (including `apiClient` HTTP 500 + network `rules-local` fallback & 10-way concurrency), live Vite `/api/analyze` + `/api/health` HTTP checks, and 67/67 `simulated-failure` eval pass with 0 crashes. |
+| Calibration (false positives & misses) | 97 | 67/67 cases pass across all 3 modes: `0%` false-high and `0%` caution across 20+ safe controls, `0%` scam miss, and `"Do not enter UPI PIN"` / Aadhaar / Skype-summon traps all calibrated cleanly. |
+| Helpfulness to a scared non-technical user | 96 | Trilingual EN/Hinglish/Hindi copy, 90s calm pause, 2 out-of-band test questions, hard-coded 1930/Chakshu/card-back bank actions, family share message, and Hindi/Hinglish post-scam containment verified. |
+| Honesty of deepfake handling | 96 | `cannot_assess`/`no_evidence`/`some_cues`/`strong_cues` enum enforced, silent-video audio refusal tested, and over-claim percentages stripped in `validate.ts`. |
+| Multimodal completeness | 96 | Inline video (<8.5 MB), mono 16kHz WAV encoder (`encodePcm16MonoWavBytes` tested), 4 keyframes, and `SpeechRecognition` live transcript wired and verified. |
+| Swappability & retarget speed | 97 | 5 packs + `PS_CONTEXT` + `ConstraintFlags` + `RETARGET.md` + `npm run eval -- --pack=voiceCloneCall` (`28/28`) verified end-to-end. |
+| Security & guardrails | 97 | `<untrusted_data>` wrapping, URL/phone whitelist scrubber (`WhitelistOK: 100%`), safety floors (`force-safe-on-scam` unit test), and zero secret exposure verified. |
+| Test & eval coverage | 96 | 20 unit tests + 67-case 3-mode eval + pack-filter CLI + live HTTP Vite middleware + Playwright 3-viewport/9-state regression all pass. |
+| UI-freeze integrity | 98 | Zero unintended visual diffs; `verify:ui` passes at `1280x800`, `1720x1080`, `390x844` with `0px` overflow and `0` console/network errors. |
+| Documentation & pitch readiness | 96 | `README.md`, `RETARGET.md`, `PITCH_NOTES.md`, `FEATURES.md`, `UI_CONTRACT.md`, `DECISIONS.md`, `MODELS_VERIFIED.md` complete (`FINAL_REPORT.md` to be written at Cycle 4 exit). |
+
+**Cycle 3 Decision:** PASS >= 95 on all 10 categories (Consecutive Cycle #1). Minimum 4 cycles required + need 2 consecutive passing cycles -> Proceed to Cycle 4.

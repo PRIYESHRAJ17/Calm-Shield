@@ -337,6 +337,30 @@ def main() -> int:
     )
     try:
         wait_for_server(args.url, timeout_sec=30.0)
+        # Verify real Vite dev middleware endpoints (/api/health + /api/analyze) match handler contracts
+        with urllib.request.urlopen(f"{args.url}/api/health", timeout=5) as h_resp:
+            if h_resp.status != 200:
+                print(f"ERROR: /api/health returned HTTP {h_resp.status}", file=sys.stderr)
+                return 1
+            h_json = json.loads(h_resp.read().decode("utf-8"))
+            if "sdkVersion" not in h_json or "modelChain" not in h_json:
+                print(f"ERROR: /api/health missing expected keys: {h_json}", file=sys.stderr)
+                return 1
+        req = urllib.request.Request(
+            f"{args.url}/api/analyze",
+            data=json.dumps({"text": "CBI digital arrest transfer Rs 50,000 now", "language": "en"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=10) as a_resp:
+            if a_resp.status != 200:
+                print(f"ERROR: /api/analyze returned HTTP {a_resp.status}", file=sys.stderr)
+                return 1
+            a_json = json.loads(a_resp.read().decode("utf-8"))
+            if a_json.get("severity") != "high":
+                print(f"ERROR: /api/analyze returned unexpected severity: {a_json}", file=sys.stderr)
+                return 1
+
         mode = "baseline" if args.baseline else "compare"
         return run_capture(mode, args.url)
     finally:

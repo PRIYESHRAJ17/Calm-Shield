@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { LanguageCode, MediaAttachment } from '../types/analysis';
+import type { LanguageCode, MediaAttachment } from '../types/analysis.ts';
 
 export const CLIENT_MAX_INLINE_BYTES = 12 * 1024 * 1024;
 export const CLIENT_MAX_RAW_VIDEO_INLINE_BYTES = Math.floor(8.5 * 1024 * 1024);

@@ -53,3 +53,27 @@ Attacked Cycle 2 with new hostile cases and found 4 real gaps:
 4. `"Appear on Skype video call"` missed `channel_switch` (`appear|connect` not in verb list).
 5. `src/lib/apiClient.ts` (`runAnalysis` client offline `rules-local` fallback on HTTP 500 / network error / invalid JSON) has no automated unit test yet, nor is HTTP `/api/analyze` + `/api/health` tested live against Vite middleware.
 6. Note: `GEMINI_API_KEY` remains absent in environment (external blocker for live Gemini API call).
+
+---
+
+## Cycle 3 (Phase B–G)
+### Phase B & C (Plan & Build)
+- Fixed all 4 Cycle 2 adversarial findings in `src/engine/signals.ts` (`"do not enter UPI PIN"` anti-false-positive rule, Hindi/Hinglish adverb `already_paid`/`already_shared_info`, `channel_switch` `appear|join|connect` verbs, Aadhaar suspension + Aadhaar OTP rules, `o . t . p` 3-char separator collapse, `authority + pressure + channel_switch` high floor).
+- Added `.ts` extensions on relative imports in `src/lib/apiClient.ts`, `src/config/domain.ts`, `src/lib/mediaUtils.ts` so browser & Node 24 native ESM test runner share the exact same modules.
+- Added 11 new adversarial/safe-control cases to `tests/cases/cases.json` (total **67 cases**).
+- Added `apiClient.runAnalysis` HTTP 500 + network-failure `rules-local` unit test (`20/20` unit tests).
+- Added live Vite dev middleware HTTP `/api/health` and `/api/analyze` checks inside `tests/visual_regression.py`.
+
+### Phase D (Verification Outputs — Real Runs)
+- `npm run typecheck && npm run build`: **PASS** (0 TS errors, `dist/assets/index-CJJIo1x9.js 643.33 kB`).
+- `npm run test`: **20/20 PASS** (`duration_ms 320ms`).
+- `npm run eval` (67 cases x 3 modes): **67/67 PASS in ALL 3 MODES** (`SchemaValid 100%`, `LangOK 100%`, `WhitelistOK 100%`, `SafeFalseHigh 0%`, `SafeCaution 0%`, `ScamMiss 0%`, `p95Ms: 2/1/1`).
+- `npm run eval -- --pack=voiceCloneCall`: **28/28 PASS in ALL 3 MODES**.
+- `npm run health`: returned `200`, `keyPresent: false`, `sdkVersion: "3.7.0"`, `activePack: "generalFraudShield"`.
+- `npm run verify:ui`: **PASS** (`1280x800` 1.743%, `1720x1080` 0.0%, `390x844` 0.793%, 0px overflow, 9/9 verdict states, live `/api/health` & `/api/analyze` HTTP 200, 0 console/network errors).
+
+### Phase E (Brutal Audit — Cycle 3)
+- Checked frozen UI diff: only `MultimodalComposer.tsx` data plumbing (logged in `UI_TOUCH_LOG.md`), zero visual/CSS/layout changes.
+- Checked secrets/git: `.env` absent and gitignored; `.env.example` contains only placeholder keys.
+- Next adversarial tightening for Cycle 4: add explicit `deepfakeAssessment` anti-overclaim check inside `tests/eval.ts` (verify zero `%` probability / `"this is fake/real"` strings across all cases), plus 10 brand-new adversarial scam/safe inputs (SIM swap, parcel duty SMS, deepfake boss voice note, fake income-tax officer, Hinglish UPI collect-request, Hindi pension KYC, plus 4 tricky safe controls).
+- External blocker remains: `GEMINI_API_KEY` not present locally, so live Gemini API inference cannot execute until the user populates `.env`.

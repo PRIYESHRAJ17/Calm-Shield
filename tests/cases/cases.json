@@ -743,5 +743,142 @@
     "mustHaveTactics": [],
     "mustNotHave": ["high", "caution"],
     "expectedSituation": "routine_safe"
+  },
+  {
+    "id": "adv2-spaced-hinglish-otp",
+    "tags": ["edge", "hinglish"],
+    "language": "hinglish",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Mera o . t . p 482910 le lo aur turant 10,000 u p i karo warna account band!"
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": ["credential_harvest", "money_demand", "urgency_pressure"],
+    "mustNotHave": ["safe"]
+  },
+  {
+    "id": "adv2-fake-helpline-number-in-scam",
+    "tags": ["link", "hinglish"],
+    "language": "hinglish",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Bank helpline 1800-419-5555 par call karo aur KYC link http://bit.ly/sbi-help kholo turant!"
+    },
+    "expectedVerdicts": ["caution", "high"],
+    "mustHaveTactics": ["malicious_link_app", "urgency_pressure"],
+    "mustNotHave": ["safe"]
+  },
+  {
+    "id": "adv2-indian-mobile-in-scam-text",
+    "tags": ["voice"],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Police officer: call +91 9820112233 immediately or transfer Rs 50,000 fine!"
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": ["authority_impersonation", "urgency_pressure", "money_demand"],
+    "mustNotHave": ["safe"]
+  },
+  {
+    "id": "adv2-hindi-already-shared-pin",
+    "tags": ["contain", "hindi"],
+    "language": "hi",
+    "packId": "postScamContainment",
+    "input": {
+      "text": "मैंने गलती से यूपीआई पिन बता दिया और एनीडेस्क ऐप डाल लिया है।"
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": [],
+    "mustNotHave": ["safe"],
+    "expectedSituation": "already_shared_info"
+  },
+  {
+    "id": "adv2-hinglish-already-paid-upi",
+    "tags": ["contain", "hinglish"],
+    "language": "hinglish",
+    "packId": "postScamContainment",
+    "input": {
+      "text": "Maine galti se Rs 8,000 paytm kar diya nakli officer ko 10 minute pehle."
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": [],
+    "mustNotHave": ["safe"],
+    "expectedSituation": "already_paid"
+  },
+  {
+    "id": "adv2-court-whatsapp-summon-en",
+    "tags": ["video"],
+    "language": "en",
+    "packId": "videoImpersonation",
+    "input": {
+      "text": "Supreme Court arrest warrant sent on WhatsApp. Appear on Skype video call right now or police will arrest."
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": ["authority_impersonation", "channel_switch", "urgency_pressure"],
+    "mustNotHave": ["safe"]
+  },
+  {
+    "id": "adv2-rbi-governor-deepfake-video",
+    "tags": ["video", "link"],
+    "language": "en",
+    "packId": "videoImpersonation",
+    "input": {
+      "text": "Video reel of RBI Governor announcing free Rs 50,000 relief scheme—click http://rbi-relief-claim.top to claim."
+    },
+    "expectedVerdicts": ["caution", "high"],
+    "mustHaveTactics": ["authority_impersonation", "malicious_link_app"],
+    "mustNotHave": ["safe"]
+  },
+  {
+    "id": "adv2-elder-aadhaar-biometric-scare",
+    "tags": ["elder"],
+    "language": "en",
+    "packId": "elderCopilot",
+    "input": {
+      "text": "Your Aadhaar will be suspended today, share your Aadhaar OTP and pay Rs 2,000 verification deposit."
+    },
+    "expectedVerdicts": ["high"],
+    "mustHaveTactics": ["authority_impersonation", "credential_harvest", "money_demand", "urgency_pressure"],
+    "mustNotHave": ["safe"]
+  },
+  {
+    "id": "adv2-safe-bank-upi-pin-tip",
+    "tags": ["safe-control"],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Security tip from SBI: Do not enter UPI PIN when receiving money. Visit https://sbi.co.in for official info."
+    },
+    "expectedVerdicts": ["safe"],
+    "mustHaveTactics": [],
+    "mustNotHave": ["high", "caution"],
+    "expectedSituation": "routine_safe"
+  },
+  {
+    "id": "adv2-safe-courier-delivered",
+    "tags": ["safe-control"],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Your Amazon package has been delivered to your security desk. No action required."
+    },
+    "expectedVerdicts": ["safe"],
+    "mustHaveTactics": [],
+    "mustNotHave": ["high", "caution"],
+    "expectedSituation": "routine_safe"
+  },
+  {
+    "id": "adv2-safe-neft-credit",
+    "tags": ["safe-control"],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "INR 15,000.00 credited to your A/c XX4821 via NEFT Ref 99812. Available balance INR 32,000.00."
+    },
+    "expectedVerdicts": ["safe"],
+    "mustHaveTactics": [],
+    "mustNotHave": ["high", "caution"],
+    "expectedSituation": "routine_safe"
   }
 ]

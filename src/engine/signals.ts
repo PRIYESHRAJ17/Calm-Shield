@@ -33,9 +33,9 @@ export function normalizeScamText(raw: string): {
   }
   const canonical = folded.toLowerCase().replace(/\s+/g, ' ').trim();
 
-  // Collapse spaced-out obfuscation like "o t p", "c.b.i", "a-n-y-d-e-s-k", "u p i"
+  // Collapse spaced-out obfuscation like "o t p", "o . t . p", "c.b.i", "a-n-y-d-e-s-k", "u p i"
   let deob = canonical.replace(
-    /\b([a-z0-9])(?:[\s._-]{1,2}([a-z0-9])){2,9}\b/g,
+    /\b([a-z0-9])(?:[\s._-]{1,3}([a-z0-9])){2,9}\b/g,
     (match) => match.replace(/[\s._-]+/g, ''),
   );
 
@@ -85,7 +85,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'तुरंत कदम उठाने या कम समय में फैसला लेने का दबाव डाला जा रहा है।',
     },
     patterns: [
-      /\b(urgent|urgently|immediately|right now|within \d+ ?(min|mins|minutes|hr|hrs|hour|hours)|expires? today|last warning|act fast|hurry up|before it is too late|account (will be )?(blocked|suspended|frozen)|sim (will be )?(blocked|deactivated)|disconnected (tonight|today)|power will be disconnected)\b/i,
+      /\b(urgent|urgently|immediately|right now|within \d+ ?(min|mins|minutes|hr|hrs|hour|hours)|expires? today|last warning|act fast|hurry up|before it is too late|(account|sim|aadhaar|pan|kyc|card) (will be )?(blocked|suspended|deactivated|frozen)|disconnected (tonight|today)|power will be disconnected)\b/i,
       /\b(turant|abhi ke abhi|jaldi karo|aakhri mauka|10 minute|5 minute|warna account band|khata band|sim band|bijli kat|aaj raat|aaj band)\b/i,
       /(तुरंत|अभी के अभी|जल्दी करें|आखिरी चेतावनी|खाता बंद|सिम बंद|ब्लॉक हो जाएगा|बिजली कट)/,
     ],
@@ -123,7 +123,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'स्वयं को पुलिस, सीबीआई, आरबीआई, ट्राई, कस्टम या बैंक अधिकारी बता रहा है।',
     },
     patterns: [
-      /\b(cbi|police|cyber ?cell|cyber ?crime|rbi|reserve bank|trai|customs|narcotics|ncb|enforcement directorate|\bed\b|supreme court|high court|magistrate|arrest warrant|money laundering|drugs parcel|fedex|dhl parcel|aadhaar misuse|inspector|sub-?inspector|fake officer)\b/i,
+      /\b(cbi|police|cyber ?cell|cyber ?crime|rbi|reserve bank|trai|customs|narcotics|ncb|enforcement directorate|\bed\b|supreme court|high court|magistrate|arrest warrant|money laundering|drugs parcel|fedex|dhl parcel|aadhaar (misuse|will be suspended)|uidai|inspector|sub-?inspector|fake officer)\b/i,
       /\b(thana|daroga|adhikari|officer bol raha|cbi se|police se|court se|rbi se|trai se|parcel mein drugs|giraftari warrant)\b/i,
       /(सीबीआई|पुलिस|साइबर सेल|आरबीआई|ट्राई|कस्टम|नारकोटिक्स|ईडी|सुप्रीम कोर्ट|गिरफ्तारी वारंट|मनी लॉन्ड्रिंग|अधिकारी बोल)/,
     ],
@@ -180,8 +180,8 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'आपसे ओटीपी, पिन, सीवीवी या पासवर्ड बताने या दर्ज करने को कहा जा रहा है।',
     },
     patterns: [
-      /\b(share (your |the )?(otp|pin|cvv|password|passcode|mpin|upi pin)|tell me (your |the )?(otp|pin|cvv|code)|asks? for (an |another |your |the )?(otp|pin|cvv)|asking for (an |another |your |the )?(otp|pin|cvv)|send (the )?(otp|code)|enter (your )?(upi pin|atm pin|cvv|otp)|verify (with |via )?(otp|cvv|pin)|read (out )?(the )?(\d+-digit code|otp|pin|cvv)|read your (otp|pin|cvv))\b/i,
-      /\b(otp batao|otp bhejo|otp share|pin batao|upi pin daalo|cvv bata|password bata|otp aur pin update|pin update karein|otp maang raha)\b/i,
+      /\b(share (your |the )?(aadhaar |bank |upi )?(otp|pin|cvv|password|passcode|mpin|upi pin)|tell me (your |the )?(otp|pin|cvv|code)|asks? for (an |another |your |the )?(otp|pin|cvv)|asking for (an |another |your |the )?(otp|pin|cvv)|send (the )?(otp|code)|enter (your )?(upi pin|atm pin|cvv|otp)|verify (with |via )?(otp|cvv|pin)|read (out )?(the )?(\d+-digit code|otp|pin|cvv)|read your (otp|pin|cvv))\b/i,
+      /\b(otp batao|otp bhejo|otp share|otp\s*\d*\s*le lo|pin batao|upi pin daalo|cvv bata|password bata|otp aur pin update|pin update karein|otp maang raha)\b/i,
       /(ओटीपी बताएं|ओटीपी भेजें|ओटीपी शेयर|पिन बताएं|यूपीआई पिन|सीवीवी|पासवर्ड बता|ओटीपी मांग|पिन मांग)/,
     ],
   },
@@ -258,7 +258,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'आधिकारिक माध्यम छोड़कर व्हाट्सएप वीडियो, स्काइप या टेलीग्राम पर आने को कहा जा रहा है।',
     },
     patterns: [
-      /\b(come on (whatsapp|skype|telegram)|switch to (whatsapp|video call)|join skype|add me on telegram|(speak|talk) (to|with) [\w\s]+ on (whatsapp|skype|telegram)( video)?( call)?)\b/i,
+      /\b(come on (whatsapp|skype|telegram)|switch to (whatsapp|video call)|join skype|add me on telegram|(appear|join|connect|speak|talk) [\w\s]{0,20}on (whatsapp|skype|telegram)( video)?( call)?)\b/i,
       /\b(whatsapp video par aao|telegram par message karo|skype par aao)\b/i,
       /(व्हाट्सएप वीडियो कॉल पर|टेलीग्राम पर आएं|स्काइप पर आएं)/,
     ],
@@ -314,7 +314,7 @@ const COUNTER_RULES: CounterRuleSpec[] = [
     id: 'anti_fraud_warning',
     weight: 18,
     patterns: [
-      /\b(never share (your )?(otp|pin|cvv|password)|bank never asks for (otp|pin|cvv)|do not share (this |your )?(otp|code) with anyone|valid for \d+ min(utes)?\.? do not share)\b/i,
+      /\b(never share (your )?(otp|pin|cvv|password)|bank never asks for (otp|pin|cvv)|never asks for (otp|pin|cvv)|do not share (this |your )?(otp|code) with anyone|do not enter (your )?(upi )?(pin|otp|cvv)|valid for \d+ min(utes)?\.? do not share)\b/i,
       /(किसी के साथ साझा न करें|ओटीपी किसी को न बताएं)/,
     ],
   },
@@ -345,14 +345,14 @@ const COUNTER_RULES: CounterRuleSpec[] = [
 
 const ALREADY_PAID_PATTERNS = [
   /\b(i (already |just |accidentally )?(paid|sent|transferred)|money (got |was )?deducted|got debited|debited after i|already sent ₹?\d+|lost money)\b/i,
-  /\b(maine paise bhej diye|paise kat gaye|paisa chala gaya|payment kar diya|qr scan kar diya)\b/i,
+  /\b(maine (galti se )?(paise bhej diye|[^\n.]{0,30}(paytm|phonepe|gpay|upi|transfer) kar diya)|paise kat gaye|paisa chala gaya|payment kar diya|qr scan kar diya)\b/i,
   /(मैंने पैसे भेज दिए|पैसे कट गए|रुपये कट गए|रुपये भेज दिए|भुगतान कर दिया)/,
 ];
 
 const ALREADY_SHARED_PATTERNS = [
   /\b(i (already |accidentally |mistakenly |just )?(shared|gave|told|entered) (my |the )?(otp|pin|cvv|password|card)|i (already |accidentally )?installed (anydesk|teamviewer|apk)|gave remote access)\b/i,
   /\b(maine (galti se )?(otp|pin) bata diya|anydesk install kar liya|link par detail bhar di)\b/i,
-  /(मैंने ओटीपी बता दिया|पिन बता दिया|एनीडेस्क इंस्टॉल कर लिया)/,
+  /(मैंने (गलती से )?(ओटीपी|यूपीआई पिन|पिन) बता दिया|एनीडेस्क इंस्टॉल कर लिया)/,
 ];
 
 const PHYSICAL_THREAT_PATTERNS = [
@@ -428,8 +428,8 @@ export function analyzeSignals(
   // and does NOT ask the user to send/tell/enter it or click a suspicious link, remove false credential_harvest
   const hasAntiFraudWarning = counterSignals.some((c) => c.id === 'anti_fraud_warning');
   const hasExplicitAskToShareCred =
-    !/\b(never|do not|don't|does not|kabhi nahi)\s+asks?\s+for\b/i.test(deobfuscated) &&
-    /\b(tell me|share with me|send me|reply with|enter your|asks? for (an |another |your |the )?(otp|pin|cvv)|asking for (an |another |your |the )?(otp|pin|cvv)|read (out )?(the )?(\d+-digit code|otp|pin|cvv)|read your (otp|pin|cvv)|otp batao|otp bhejo|otp aur pin|pin daalo|ओटीपी बताएं|ओटीपी भेजें|ओटीपी मांग|पिन मांग)\b/i.test(
+    !/\b(never|do not|don't|does not|kabhi nahi)\s+(asks?\s+for|enter|share)\b/i.test(deobfuscated) &&
+    /\b(tell me|share with me|send me|reply with|enter your|asks? for (an |another |your |the )?(otp|pin|cvv)|asking for (an |another |your |the )?(otp|pin|cvv)|read (out )?(the )?(\d+-digit code|otp|pin|cvv)|read your (otp|pin|cvv)|otp batao|otp bhejo|otp aur pin|otp\s*\d*\s*le lo|pin daalo|ओटीपी बताएं|ओटीपी भेजें|ओटीपी मांग|पिन मांग)\b/i.test(
       deobfuscated,
     );
   if (
@@ -468,9 +468,15 @@ export function analyzeSignals(
   const hasCallbackRefusal = tacticsSet.has('callback_refusal');
   const hasPrize = tacticsSet.has('too_good_to_be_true');
 
+  const hasChannelSwitch = tacticsSet.has('channel_switch');
+
   if (hasDigitalArrest) {
     floorVerdict = maxVerdict(floorVerdict, 'high');
     hardTriggers.push('Digital arrest impersonation');
+  }
+  if (hasAuthority && hasPressure && hasChannelSwitch) {
+    floorVerdict = maxVerdict(floorVerdict, 'high');
+    hardTriggers.push('Authority claim demanding immediate video/chat channel switch');
   }
   if (hasPressure && (hasCred || hasMoney || hasAccess)) {
     floorVerdict = maxVerdict(floorVerdict, 'high');

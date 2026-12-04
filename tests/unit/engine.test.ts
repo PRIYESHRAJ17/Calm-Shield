@@ -15,6 +15,7 @@ import { runRulesEngine } from '../../src/engine/providers/rulesProvider.ts';
 import { normalizeThinkingLevel, parseModelChain } from '../../src/engine/runtime.config.ts';
 import { analyzeSignals, normalizeScamText } from '../../src/engine/signals.ts';
 import { scrubUntrustedPhonesAndUrls, validateModelOutput } from '../../src/engine/validate.ts';
+import { runAnalysis } from '../../src/lib/apiClient.ts';
 import { encodePcm16MonoWavBytes } from '../../src/lib/mediaUtils.ts';
 
 describe('runtime.config', () => {
@@ -336,5 +337,49 @@ describe('packs, actions, presenter, WAV encoder, health', () => {
     assert.equal(results[2].payload.severity, 'high');
     assert.equal(results[5].payload.severity, 'safe');
     assert.equal(results[6].payload.severity, 'high');
+  });
+
+  it('apiClient runAnalysis never throws and falls back to rules-local on HTTP 500 or network failure', async () => {
+    const origWindow = (globalThis as Record<string, unknown>).window;
+    const origFetch = globalThis.fetch;
+    try {
+      (globalThis as Record<string, unknown>).window = {
+        setTimeout,
+        clearTimeout,
+        crypto: globalThis.crypto,
+      };
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ error: '500 boom' }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' },
+        })) as typeof fetch;
+
+      const res500 = await runAnalysis({
+        text: 'CBI officer digital arrest transfer Rs 50,000 now!',
+        language: 'en',
+        attachments: [],
+      });
+      assert.equal(res500.severity, 'high');
+      assert.ok(res500.technicalDetails.modelUsed.includes('rules-local'));
+
+      globalThis.fetch = (async () => {
+        throw new Error('Network offline');
+      }) as typeof fetch;
+
+      const resNet = await runAnalysis({
+        text: 'INR 450 debited from A/c XX4821. Never share OTP.',
+        language: 'en',
+        attachments: [],
+      });
+      assert.equal(resNet.severity, 'safe');
+      assert.ok(resNet.technicalDetails.modelUsed.includes('rules-local'));
+    } finally {
+      globalThis.fetch = origFetch;
+      if (origWindow === undefined) {
+        delete (globalThis as Record<string, unknown>).window;
+      } else {
+        (globalThis as Record<string, unknown>).window = origWindow;
+      }
+    }
   });
 });

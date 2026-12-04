@@ -1,12 +1,12 @@
-import { ACTIVE_PACK_ID, PS_CONTEXT_SLOT, RUNTIME_CONSTRAINTS } from '../config/domain';
-import { ingestRequest } from '../engine/ingest';
-import { mergeAnalysis } from '../engine/merge';
-import { getActivePack } from '../engine/packs';
-import { presentToUI } from '../engine/present';
-import { runRulesEngine } from '../engine/providers/rulesProvider';
-import { analyzeSignals } from '../engine/signals';
-import type { AnalysisResult, LanguageCode, MediaAttachment } from '../types/analysis';
-import { sha256Payload } from './mediaUtils';
+import { ACTIVE_PACK_ID, PS_CONTEXT_SLOT, RUNTIME_CONSTRAINTS } from '../config/domain.ts';
+import { ingestRequest } from '../engine/ingest.ts';
+import { mergeAnalysis } from '../engine/merge.ts';
+import { getActivePack } from '../engine/packs/index.ts';
+import { presentToUI } from '../engine/present.ts';
+import { runRulesEngine } from '../engine/providers/rulesProvider.ts';
+import { analyzeSignals } from '../engine/signals.ts';
+import type { AnalysisResult, LanguageCode, MediaAttachment } from '../types/analysis.ts';
+import { sha256Payload } from './mediaUtils.ts';
 
 export interface AnalyzePayload {
   text: string;
