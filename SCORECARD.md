@@ -95,3 +95,22 @@ Phase 1 Cycle 4 scored **97–98** using **mock-only** model calls on 77 self-wr
 | 11. Live Remote Vercel Deploy | UNVERIFIED | Remote `vercel` deploy / `git push` explicitly skipped per user local-only rule. Local handler parity (`vercel.json` 60s, 4 MB `413`, CORS) verified. |
 
 **Phase 2 Cycle 1 Verdict:** PROCEED TO CYCLE 2 (Need >= 4 more cycles, regional + slow-burn + injection + boundary hardening, and 2 consecutive cycles >= 95 on all verifiable categories).
+
+---
+
+## Phase 2 Cycle 2 Scores
+| Category | Score | Honest Evidence & Remaining Weaknesses |
+|---|---:|---|
+| 1. Live Reliability & Circuit Breaker | 94 | Daily-quota failover + `550ms` 5xx backoff held `11/12` (`91.7%` `ModelServed`) live on `gemini-3.5-flash-lite`; `1` transient 503 degraded cleanly to `rules`. |
+| 2. Calibration (Tuning + Sealed Holdout) | 94 | Caught & fixed 6 slow-burn/Hindi/Hinglish/HR-safe gaps; `168/168` offline (`0%` SH/SC/SM), `12/12` live (`0%` SH/SC/SM). Regional scripts (Tamil/Telugu/Kannada/Bengali/Marathi) untested yet. |
+| 3. Scared Non-Technical Helpfulness | 95 | Trilingual EN/Hinglish/Hindi warm guidance, ICU & fraud-desk safe controls stay calm without crying wolf. |
+| 4. Deepfake Honesty | 96 | Silent-video, no-audio, and overclaim guards intact across all 168 tuning + 30 holdout cases. |
+| 5. Multimodal Fidelity & Vercel Parity | 95 | 4 MB / 2.8 MB / 2.5 MB caps + CORS + 413 + 5/5 audio MIMEs verified. |
+| 6. Swappability & Retarget Speed | 96 | 6/6 retargeting drills (`100%`, `4–28 ms`) verified. |
+| 7. Security & Guardrails | 95 | Whitelist `100%`, zero secrets, injection floors intact; OCR/transcript injection wave scheduled for Cycle 4. |
+| 8. Test, Eval & Live-Check Coverage | 94 | `168/168` offline + `12/12` Cycle 2 live + `27/27` unit tests pass. Need Cycle 3 regional scripts + Cycle 4–5 3-run convergence evals. |
+| 9. UI-Freeze Integrity | 98 | `verify:ui` PASS (`0px` overflow across all 3 viewports & 9 states; 0 UI visual diffs). |
+| 10. Documentation & Pitch Truth | 93 | Updated `REDTEAM_LOG.md`, `CYCLES.md`, `WORKLOG.md`, `SCORECARD.md` with exact live metrics. |
+| 11. Live Remote Vercel Deploy | UNVERIFIED | Skipped strictly per user local-only rule. |
+
+**Phase 2 Cycle 2 Verdict:** PROCEED TO CYCLE 3 (Regional scripts + mixed-script obfuscation red-team wave next).

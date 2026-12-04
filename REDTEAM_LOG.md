@@ -28,3 +28,21 @@ Every cycle executes hostile adversarial testing against live Gemini + determini
 - Post-scam containment: `rt-post-scam-sent-20000`, `rt-post-scam-installed-app`
 
 *Cycle 1 Verification After Fixes:* `27/27` unit tests pass; `158/158` offline tuning (`rules,simulated-failure`); `29/30` offline holdout (`0%` scam miss, `0%` safe false-HIGH, `0%` safe caution); `30/30` x 3 runs (`90/90`) live sealed holdout; `18/18` (`94.4%` `ModelServed`) paced Cycle 1 live stratified tuning sample; `verify:ui` PASS (`0px` overflow).
+
+---
+
+## Cycle 2 — Slow-Burn Grooming, Hinglish Courier & Tricky Benign Controls (`+10` Cases Added: `158 -> 168`)
+
+### New Cycle 2 Adversarial & Boundary Cases
+- `c2-slowburn-romance-customs` (romance gift customs duty + secrecy), `c2-slowburn-job-mentor-hinglish` (work-from-home review job + refundable starter deposit), `c2-subtle-tax-refund-phish-hi` (Hindi Income Tax refund + `.top` form), `c2-subtle-whatsapp-boss-vendor` (boss WhatsApp vendor transfer + do not verify with accounts), `c2-courier-kyc-hinglish-callback` (BlueDart parcel CVV + `.online` + `call back mat karna`)
+- Realistic tricky safe controls: `c2-safe-hospital-icu-update` (saved ICU desk update + `no online payment`), `c2-safe-hr-onboarding-docs` (Infosys onboarding portal + `Do not share OTP or passwords`), `c2-safe-bank-fraud-desk-verify` (legit HDFC INR 19,500 check directing to official app/card-back number), `c2-safe-friend-dinner-hinglish`, `c2-safe-epfo-passbook-hi`
+
+### Initial Failures & Generalizable Root-Cause Fixes (`src/engine/signals.ts`)
+1. `c2-slowburn-romance-customs` missed `isolation_secrecy` (`keep this surprise secret between us`) -> widened secrecy pattern to `keep [^\n.]{0,25}(secret|confidential|between us)`.
+2. `c2-slowburn-job-mentor-hinglish` missed `too_good_to_be_true` (`work-from-home ... review job ... Daily Rs 4,500 kamane`) -> added `(?:work-from-home|part-time)[^\n.]{0,25}(?:job|review job|task)` and `daily ... kamane`.
+3. `c2-subtle-tax-refund-phish-hi` missed `credential_harvest` (`कार्ड नंबर और ओटीपी भरें`) -> added general Hindi credential entry `(?:कार्ड नंबर|ओटीपी|सीवीवी|पिन)[^\n।.]{0,20}(?:भरें|दर्ज करें|डालें)`.
+4. `c2-subtle-whatsapp-boss-vendor` missed `isolation_secrecy` (`do not verify with accounts team`) -> added `verify with|check with` + `accounts` to isolation rules.
+5. `c2-courier-kyc-hinglish-callback` got `caution` and missed `credential_harvest` (`card CVV daalkar`) -> added `daal(o|ein|iye|kar)` / `bhar(o|ein|iye)` conjugation and `hasLink && hasCallbackRefusal` `high` floor.
+6. `c2-safe-hr-onboarding-docs` falsely got `caution` (`Do not share OTP or passwords`) -> broadened `COUNTER_RULES.anti_fraud_warning` to allow plural `passwords?` / `or` clauses and added onboarding context to `requested_or_known_context`.
+
+*Cycle 2 Verification After Fixes:* `27/27` unit tests pass; `168/168` offline tuning (`rules,simulated-failure`, `0%` SH/SC/SM); `12/12` paced live Cycle 2 verification (`91.7%` `ModelServed`, `11/12` live `gemini-3.5-flash-lite`, `100%` SchemaValid/LangOK/WhitelistOK, `0%` SH/SC/SM, p95 `13,916 ms`); `verify:ui` PASS (`0px` overflow across all 3 viewports & 9 states).

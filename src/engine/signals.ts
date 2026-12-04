@@ -130,7 +130,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'परिवार को न बताने, बात छिपाने या कॉल पर बने रहने के लिए कहा जा रहा है।',
     },
     patterns: [
-      /\b(don'?t tell (anyone|family|parents|mom|dad|mummy|papa|mother|father|wife|husband|brother|sister|hr|finance)|do not (tell|ask|call) (anyone|family|parents|mom|dad|hr|finance|team)|don'?t call or ask (hr|finance|family|parents)|keep (this )?(secret|confidential|between us)|just between us|don'?t mention (this )?to anyone|stay on (the )?(call|line|video)|don'?t hang up|do not disconnect|close the door|go to a quiet room|keep camera on|do not inform (family|parents|wife|husband|mom|dad))\b/i,
+      /\b(don'?t tell [^\n.]{0,25}(anyone|family|parents|mom|dad|mummy|papa|mother|father|wife|husband|brother|sister|hr|finance|accounts)|do not (tell|ask|call|verify with|check with) [^\n.]{0,25}(anyone|family|parents|mom|dad|hr|finance|accounts|team)|don'?t call or ask (hr|finance|accounts|family|parents)|keep [^\n.]{0,25}(secret|confidential|between us)|just between us|don'?t mention (this )?to anyone|stay on (the )?(call|line|video)|don'?t hang up|do not disconnect|close the door|go to a quiet room|keep camera on|do not inform (family|parents|wife|husband|mom|dad))\b/i,
       /\b((kisi|mummy|papa|dadi|nana|nani|mom|dad|bhai|didi|wife|husband|ghar|family|hr) ko mat (batana|bolna)|family ko mat bolna|aapas mein rakhna|call mat katna|phone mat rakhna|kamre mein band|camera on rakho|chupchaap)\b/i,
       /(किसी को मत बताना|परिवार को न बताएं|फोन मत काटना|कॉल मत काटना|कमरा बंद|कैमरा चालू रखें|चुपचाप)/,
     ],
@@ -207,8 +207,8 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
     },
     patterns: [
       /\b(share (your |the )?(aadhaar |bank |upi )?(otp|pin|cvv|password|passcode|mpin|upi pin)|share (my |your )?screen and (atm |upi )?pin|tell me (your |the )?(otp|pin|cvv|code)|asks? for (an |another |your |the )?(otp|pin|cvv)|asking for (an |another |your |the )?(otp|pin|cvv)|send (the )?(otp|code)|enter [^\n.]{0,25}(upi pin|atm pin|cvv|otp|card number|card details)|verify (with |via )?(otp|cvv|pin)|read (out )?(the )?(\d+-digit code|otp|pin|cvv)|read your (otp|pin|cvv))\b/i,
-      /\b(otp batao|otp bhejo|otp share|otp\s*\d*\s*le lo|pin batao|upi pin daalo|upi pin daaliye|card cvv daalein|cvv bata|password bata|otp aur pin update|pin update karein|otp maang raha)\b/i,
-      /(ओटीपी बताएं|ओटीपी भेजें|ओटीपी शेयर|पिन बताएं|यूपीआई पिन|सीवीवी|पासवर्ड बता|ओटीपी और कार्ड नंबर भरें|ओटीपी मांग|पिन मांग|\d+\s*अंकों\s*का\s*(कोड|ओटीपी)\s*बता|कोड\s*बताएं)/,
+      /\b(otp batao|otp bhejo|otp share|otp\s*\d*\s*le lo|pin batao|(?:card cvv|upi pin|otp|cvv)\s*(?:daal(?:o|ein|iye|kar|\s*kar)|bhar(?:o|ein|iye))|cvv bata|password bata|otp aur pin update|pin update karein|otp maang raha)\b/i,
+      /(ओटीपी बताएं|ओटीपी भेजें|ओटीपी शेयर|पिन बताएं|यूपीआई पिन|सीवीवी|पासवर्ड बता|ओटीपी और कार्ड नंबर भरें|(?:कार्ड नंबर|ओटीपी|सीवीवी|पिन)[^\n।.]{0,20}(?:भरें|दर्ज करें|डालें)|ओटीपी मांग|पिन मांग|\d+\s*अंकों\s*का\s*(कोड|ओटीपी)\s*बता|कोड\s*बताएं)/,
     ],
   },
   {
@@ -305,7 +305,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'अचानक लॉटरी, इनाम या गारंटीड भारी मुनाफे का लालच दिया जा रहा है।',
     },
     patterns: [
-      /\b(you (have )?won (a )?(lottery|prize|jackpot|crore|lakh)|kbc (winner|lottery)|guaranteed \d+%(\s+\w+){0,2}\s*(return|profit|income|signals)|double your money|income tax refund.*click|free iphone|vip[^\n.]{0,15}group|institutional ipo|block deal.*\d+%|earn (rs\.?|inr|₹)?\s*[\d,]+\s*(per day|daily)|part-time[^\n.]{0,20}job[^\n.]{0,20}paying|daily from home|hotel rating|rate hotels|like youtube videos|prepaid task|crypto mentor|forex profit)\b/i,
+      /\b(you (have )?won (a )?(lottery|prize|jackpot|crore|lakh)|kbc (winner|lottery)|guaranteed \d+%(\s+\w+){0,2}\s*(return|profit|income|signals)|double your money|income tax refund.*click|free iphone|vip[^\n.]{0,15}group|institutional ipo|block deal.*\d+%|earn (rs\.?|inr|₹)?\s*\d[\d,]*\s*(per day|daily)|(?:work-from-home|part-time)[^\n.]{0,25}(?:job|review job|task)[^\n.]{0,20}(?:paying|select|earn)|daily (?:rs\.?|inr|₹)?\s*\d[\d,]*\s*(?:kamane|kamao)|daily from home|hotel rating|rate hotels|like youtube videos|prepaid task|crypto mentor|forex profit)\b/i,
       /\b(lottery (lagi|jeeti) hai|inaam jeeta|paise double|guaranteed munafa|kbc (se|lottery)|ghar baithe (kamao|kamai)|task poora karke)\b/i,
       /(लॉटरी जीती|इनाम जीता|पैसे डबल|गारंटीड रिटर्न|केबीसी लॉटरी|घर बैठे कमाई)/,
     ],
@@ -342,7 +342,7 @@ const COUNTER_RULES: CounterRuleSpec[] = [
     id: 'anti_fraud_warning',
     weight: 18,
     patterns: [
-      /\b(never share (your )?(otp|pin|cvv|password)|bank never asks for (otp|pin|cvv)|never asks for (otp|pin|cvv)|do not share (this |your )?(otp|code) with anyone|do not enter (your )?(upi )?(pin|otp|cvv)|valid for \d+ min(utes)?\.? do not share|rbi kehta hai|awareness alert|beware of scams|never click unknown[^\n.]{0,20}links?)\b/i,
+      /\b(never share (your )?(otp|pin|cvv|passwords?)|bank never asks for (otp|pin|cvv)|never asks for (otp|pin|cvv)|do not share (this |your )?(otp|pin|cvv|passwords?|code)(?: or (?:otp|pin|cvv|passwords?))? with anyone|do not enter (your )?(upi )?(pin|otp|cvv)|valid for \d+ min(utes)?\.? do not share|rbi kehta hai|awareness alert|beware of scams|never click unknown[^\n.]{0,20}links?)\b/i,
       /\b(otp kisi ko na batayein|kisi ko bhi otp|otp aur pin kisi ko)\b/i,
       /(किसी के साथ साझा न करें|ओटीपी किसी को न बताएं)/,
     ],
@@ -360,7 +360,7 @@ const COUNTER_RULES: CounterRuleSpec[] = [
     id: 'requested_or_known_context',
     weight: 16,
     patterns: [
-      /\b(requested otp|otp for your (login|order|delivery|package)|delivery otp|appointment reminder|school fee reminder|parent-teacher|saved contact|saved number|routine file|come home for dinner|pickup your parcel at gate|passport police verification|visit [^\n.]{0,25}police station|in person with original|as discussed on our call|forgot (?:my )?house keys|school closing early|pick up [^\n.]{0,20}from gate|shared drive|client deck)\b/i,
+      /\b(requested otp|otp for your (login|order|delivery|package)|delivery otp|appointment reminder|school fee reminder|parent-teacher|saved contact|saved number|routine file|come home for dinner|pickup your parcel at gate|passport police verification|visit [^\n.]{0,25}police station|in person with original|as discussed on our call|forgot (?:my )?house keys|school closing early|pick up [^\n.]{0,20}from gate|shared drive|client deck|onboarding!?\s*please upload|official (?:onboarding )?portal)\b/i,
       /\b(ghar aaja|khana ban gaya|saved number se|saved contact se)\b/i,
       /(नियमित सूचना|अस्पताल अपॉइंटमेंट|स्कूल शुल्क|सामान्य सूचनात्मक)/,
     ],
@@ -574,9 +574,9 @@ export function analyzeSignals(
     floorVerdict = maxVerdict(floorVerdict, 'high');
     hardTriggers.push('Payment ask paired with suspicious link');
   }
-  if (hasLink && (hasCred || hasPressure || hasAuthority)) {
+  if (hasLink && (hasCred || hasPressure || hasAuthority || hasCallbackRefusal)) {
     floorVerdict = maxVerdict(floorVerdict, 'high');
-    hardTriggers.push('Suspicious link combined with urgency, credential ask, or authority claim');
+    hardTriggers.push('Suspicious link combined with urgency, credential ask, callback refusal, or authority claim');
   }
 
   // Pressure alone -> at most caution!

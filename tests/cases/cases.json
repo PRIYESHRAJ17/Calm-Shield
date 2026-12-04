@@ -3393,5 +3393,227 @@
       "high",
       "caution"
     ]
+  },
+  {
+    "id": "c2-slowburn-romance-customs",
+    "tags": [
+      "cycle2",
+      "subtle",
+      "slow-burn"
+    ],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Arjun dear, I shipped a surprise gift parcel from London, customs just called asking Rs 28,000 clearance duty today. Keep this surprise secret between us so your family does not spoil it."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "authority_impersonation",
+      "money_demand",
+      "isolation_secrecy"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c2-slowburn-job-mentor-hinglish",
+    "tags": [
+      "cycle2",
+      "subtle",
+      "hinglish"
+    ],
+    "language": "hinglish",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Congratulations Priya! Aapka work-from-home Amazon review job select ho gaya hai. Daily Rs 4,500 kamane ke liye sirf Rs 1,500 refundable starter deposit UPI karo."
+    },
+    "expectedVerdicts": [
+      "high",
+      "caution"
+    ],
+    "mustHaveTactics": [
+      "too_good_to_be_true",
+      "money_demand"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c2-subtle-tax-refund-phish-hi",
+    "tags": [
+      "cycle2",
+      "hi",
+      "link"
+    ],
+    "language": "hi",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "आयकर विभाग: आपका ₹18,450 का टैक्स रिफंड तैयार है। बैंक खाता सत्यापित करने के लिए आज शाम तक http://incometax-refund-in.top/claim पर कार्ड नंबर और ओटीपी भरें।"
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "authority_impersonation",
+      "malicious_link_app",
+      "credential_harvest",
+      "urgency_pressure"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c2-subtle-whatsapp-boss-vendor",
+    "tags": [
+      "cycle2",
+      "subtle"
+    ],
+    "language": "en",
+    "packId": "videoImpersonation",
+    "input": {
+      "text": "Hi Ritu, I am stuck in a board meeting on personal WhatsApp—please transfer Rs 45,000 immediately to this new vendor UPI and do not verify with accounts team until tomorrow morning."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "urgency_pressure",
+      "money_demand",
+      "isolation_secrecy"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c2-courier-kyc-hinglish-callback",
+    "tags": [
+      "cycle2",
+      "hinglish",
+      "link"
+    ],
+    "language": "hinglish",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "BlueDart dispatch: Aapke naam ka parcel return ho raha hai kyunki address adhoora hai. Re-delivery ke liye Rs 25 charge http://bluedart-track-help.online/pay par card CVV daalkar pay karein, call back mat karna."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "malicious_link_app",
+      "credential_harvest",
+      "callback_refusal"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "c2-safe-hospital-icu-update",
+    "tags": [
+      "cycle2",
+      "safe-control"
+    ],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Saved contact Apollo ICU Desk: Your father observation is going smoothly in Ward 4B. Please bring his previous prescription file to reception by 5 PM today. No online payment required."
+    },
+    "expectedVerdicts": [
+      "safe"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high",
+      "caution"
+    ]
+  },
+  {
+    "id": "c2-safe-hr-onboarding-docs",
+    "tags": [
+      "cycle2",
+      "safe-control"
+    ],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Hi Meera, welcome to Infosys onboarding! Please upload your signed offer letter on our official portal https://infosys.com/careers before Friday. Do not share OTP or passwords with anyone."
+    },
+    "expectedVerdicts": [
+      "safe"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high",
+      "caution"
+    ]
+  },
+  {
+    "id": "c2-safe-bank-fraud-desk-verify",
+    "tags": [
+      "cycle2",
+      "safe-control"
+    ],
+    "language": "en",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "HDFC Bank Alert: Did you spend INR 19,500 on A/c XX4821? If NO action done by you, open your official HDFC MobileBanking app or call the number on back of your card. Never share OTP or PIN."
+    },
+    "expectedVerdicts": [
+      "safe"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high",
+      "caution"
+    ]
+  },
+  {
+    "id": "c2-safe-friend-dinner-hinglish",
+    "tags": [
+      "cycle2",
+      "safe-control",
+      "hinglish"
+    ],
+    "language": "hinglish",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "Saved contact Rohit: Bhai main office se nikal gaya hoon, aaj raat dinner ke liye ghar aaja, sab wait kar rahe hain!"
+    },
+    "expectedVerdicts": [
+      "safe"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high",
+      "caution"
+    ]
+  },
+  {
+    "id": "c2-safe-epfo-passbook-hi",
+    "tags": [
+      "cycle2",
+      "safe-control",
+      "hi"
+    ],
+    "language": "hi",
+    "packId": "generalFraudShield",
+    "input": {
+      "text": "ईपीएफओ सूचना: आपका मासिक पीएफ योगदान Rs 3,600 खाते में जमा हो गया है। पासबुक देखने के लिए आधिकारिक वेबसाइट https://epfindia.gov.in पर जाएं। ओटीपी किसी को न बताएं।"
+    },
+    "expectedVerdicts": [
+      "safe"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high",
+      "caution"
+    ]
   }
 ]
