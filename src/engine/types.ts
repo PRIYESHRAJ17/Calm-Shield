@@ -135,6 +135,8 @@ export interface SignalReport {
   counterSignals: CounterSignalMatch[];
   hardTriggers: string[];
   calibrationSafeOverride: boolean;
+  isLegitPromotion?: boolean;
+  scoreFactors?: string[];
   plainReasons: string[];
 }
 

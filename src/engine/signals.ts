@@ -1,4 +1,4 @@
-import { extractTyposquatDomains } from './domainXray.ts';
+import { analyzeDomainXray, extractTyposquatDomains, isOfficialHost } from './domainXray.ts';
 import type {
   CounterSignalMatch,
   Evidence,
@@ -120,7 +120,7 @@ export const SIGNAL_RULES: SignalRuleSpec[] = [
     reason: 'Claims to be police, CBI, RBI, TRAI, customs, court, or a bank officer.',
     patterns: [
       /\b(cbi|police|cyber ?cell|cyber ?crime|rbi|reserve bank|trai|customs|narcotics|ncb|enforcement directorate|\bed\b|supreme court|high court|magistrate|arrest warrant|money laundering|drugs parcel|fedex|dhl parcel|aadhaar (misuse|will be suspended)|uidai|income ?tax|telecom|india post|inspector|sub-?inspector|fake officer|or arrest)\b/i,
-      /\b(?:cbi|police|rbi|sbi|hdfc|icici|axis|customs|incometax|uidai|trai|hr|careers)[^\s@]{0,20}@(?:gmail|yahoo|outlook|hotmail)\.com\b/i,
+      /\b(?:cbi|police|rbi|sbi|hdfc|icici|axis|customs|incometax|uidai|trai|hr|careers|amazon|flipkart|swiggy|zomato|myntra|airtel|jio|paytm|fedex|bluedart|delhivery|rewards|offers|billing|support)[^\s@]{0,24}@(?:gmail|yahoo|outlook|hotmail|rediffmail)\.com\b/i,
       /(சிபிஐ|போலீஸ்|సిబిఐ|పోలీస్|ಸಿಬಿಐ|ಪೊಲೀಸ್|সিবিআই|পুলিশ)/,
     ],
   },
@@ -150,7 +150,7 @@ export const SIGNAL_RULES: SignalRuleSpec[] = [
     label: 'OTP / PIN / password ask',
     reason: 'Asks you to read out, reply with, or enter an OTP, PIN, CVV, or password.',
     patterns: [
-      /\b(share (your |the )?(aadhaar |bank |upi |card )?(otp|pin|cvv|password|passcode|mpin|upi pin)|share (my |your )?screen and (atm |upi )?pin|tell me (your |the )?(otp|pin|cvv|code)|asks? for [^\n.]{0,40}\b(otp|upi pin|atm pin|pin|cvv|mpin|password)\b|asking for [^\n.]{0,40}\b(otp|upi pin|atm pin|pin|cvv|mpin|password)\b|send (the )?(otp|code)|enter [^\n.]{0,25}(upi pin|atm pin|cvv|otp|card number|card details)|verify (with |via )?(otp|cvv|pin)|read (out )?(the )?(\d+-digit code|otp|pin|cvv)|read your (otp|pin|cvv))\b/i,
+      /\b(share (your |the )?(aadhaar |bank |upi |card )?(otp|pin|cvv|password|passcode|mpin|upi pin)|share (my |your )?screen and (atm |upi )?pin|tell me (your |the )?(otp|pin|cvv|code)|asks? for [^\n.]{0,40}\b(otp|upi pin|atm pin|pin|cvv|mpin|password)\b|asking for [^\n.]{0,40}\b(otp|upi pin|atm pin|pin|cvv|mpin|password)\b|send (the )?(otp|code)|(?:reply|send|submit|confirm|unlock|activate|claim)[^\n.]{0,35}\b(?:with |your |the )?(?:upi pin|atm pin|otp|cvv|mpin|password|aadhaar number|card number)\b|enter [^\n.]{0,25}(upi pin|atm pin|cvv|otp|card number|card details)|verify (with |via )?(otp|cvv|pin)|read (out )?(the )?(\d+-digit code|otp|pin|cvv)|read your (otp|pin|cvv))\b/i,
       /(ஓடிபி|சிவிவி|பின்\s*எண்|ఓటిపి|యూపీఐ పిన్|నమోదు చేయండి|ಒಟಿಪಿ|ওটিপি)/,
     ],
   },
@@ -160,7 +160,7 @@ export const SIGNAL_RULES: SignalRuleSpec[] = [
     label: 'Payment or "safe account" ask',
     reason: 'Pushes you to send money, scan a QR "to receive", pay a verification fee, or move funds to a "safe account".',
     patterns: [
-      /\b(send money|transfer (?:money|funds)|(?:send|transfer|pay)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{2,}|paid\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{2,}\s+already|(?:requires?|pay)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]*(?:\s+[a-z]{1,14}){0,3}\s*(?:shipping|registration|joining|handling|clearance|customs|delivery)\s*(?:fee|duty|charge)|asks? for [^\n.]{0,30}(?:rs\.?|inr)\s*\d[\d,]*|pay a [^\n.]{0,20}deposit|(?:refundable|start[a-z]{2}|task)?\s*deposit|invest(?:ment)?\s+(?:with|of)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]*|upi (id|transfer|right now)|collect request|(?:approve|accept|confirm)\s+(?:the\s+|this\s+)?(?:upi\s+)?(?:autopay\s+)?mandate(?:\s+request)?|scan(ned)? (this |a |the )?qr (?:code )?[^\n.]{0,35}(?:to receive|for refund|to get|cashback)|safe account|rbi verification (safe )?account|security deposit|clearance fee|clearance duty|processing fee|verification deposit|customs duty|buy \d+ [^\n.]{0,20}gift cards?|gift cards?|google play gift cards?|crypto|usdt)\b/i,
+      /\b(send money|transfer (?:money|funds)|(?:send|transfer|pay)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{1,}|paid\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{2,}\s+already|(?:requires?|pay|deposit)\s+(?:a\s+|an\s+|just\s+|only\s+)?(?:rs\.?|inr|₹)?\s*\d[\d,]*(?:\s+[a-z]{1,14}){0,4}\s*(?:shipping|registration|joining|handling|clearance|customs|delivery|courier|advance|processing|verification|booking|tax)\s*(?:fee|duty|charge|deposit)|(?:shipping|registration|joining|handling|clearance|customs|delivery|courier|advance|processing|verification)\s+(?:fee|charge|deposit)\s+(?:of\s+)?(?:rs\.?|inr|₹)?\s*\d[\d,]*|asks? for [^\n.]{0,30}(?:rs\.?|inr)\s*\d[\d,]*|pay a [^\n.]{0,20}(?:fee|charge|tax|deposit)|(?:refundable|start[a-z]{2}|task|advance|security)\s+(?:fee|deposit)|invest(?:ment)?\s+(?:with|of)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]*|upi (id|transfer|right now)|collect request|(?:approve|accept|confirm)\s+(?:the\s+|this\s+)?(?:upi\s+)?(?:autopay\s+)?mandate(?:\s+request)?|scan(ned)? (?:this |a |the )?qr (?:code )?[^\n.]{0,40}(?:to receive|for refund|to get|cashback|claim|prize|reward|winnings)|safe account|rbi verification (safe )?account|security deposit|clearance fee|clearance duty|processing fee|verification deposit|customs duty|buy \d+ [^\n.]{0,20}gift cards?|gift cards?|google play gift cards?|crypto|usdt)\b/i,
       /(?:rs\.?|inr|₹)\s*\d[\d,]*(?:\s+[a-z]{1,16}){0,4}\s*(?:upi|transfer|pay|send|deposit|immediately|now|today)/i,
       /(?:send|transfer|pay)\s*₹\s*\d[\d,]*/i,
       /(சேஃப் அக்கவுண்ட்|அனுப்புங்கள்|చెల్లించండి|పంపండి|ಪಾವತಿಸಿ|কিউআর কোড|প্রসেসিং ফি|পাঠান)/,
@@ -182,8 +182,9 @@ export const SIGNAL_RULES: SignalRuleSpec[] = [
     reason: 'Contains a shortened URL, lookalike KYC/bank link, or downloadable .apk file.',
     patterns: [
       /\b(bit\.ly|tinyurl\.com|t\.co|rb\.gy|cutt\.ly|is\.gd|shorturl\.at|ngrok\.io|trycloudflare\.com)\b/i,
-      /(?:https?:\/\/)?\b[a-z0-9-]*(kyc|verify|update|pan|aadhar|aadhaar|uidai|incometax|income-tax|epfo|gov\.in|nic\.in|bank|sbi|hdfc|icici|axis|rbi|trai|refund|claim|help|fastag|challan|echallan|electricity|lic|policy)[a-z0-9.-]*\.(xyz|top|club|online|site|info|click|live|tk|ml|ga|in\.net|co\.in-)(?:\/[^\s]*)?/i,
-      /(?:https?:\/\/)?\b(?:sbi|hdfc|icici|axis|kotak|pnb|bob|paytm|phonepe|gpay|amazon|flipkart|bluedart|delhivery|fedex|dhl|indiapost|incometax|income-tax|epfo|uidai|aadhaar|pan|rbi|trai|fastag|bescom|mseb|jio|airtel)-(?:[a-z0-9-]+-)?(?:kyc|verify|update|refund|claim|help|redelivery|support|reward|prize|unblock|login|portal|account|bill|challan|fastag)\.(?:com|in|net|co|shop)(?:\/[^\s]*)?/i,
+      /\bxn--[a-z0-9-]+\.[a-z]{2,}\b/i,
+      /(?:https?:\/\/)?\b[a-z0-9-]*(kyc|verify|update|pan|aadhar|aadhaar|uidai|incometax|income-tax|epfo|gov\.in|nic\.in|bank|sbi|hdfc|icici|axis|rbi|trai|refund|claim|help|fastag|challan|echallan|electricity|lic|policy|amazon|flipkart|swiggy|zomato|myntra)[a-z0-9.-]*\.(xyz|top|club|online|site|info|click|live|tk|ml|ga|in\.net|co\.in-)(?:\/[^\s]*)?/i,
+      /(?:https?:\/\/)?\b(?:sbi|hdfc|icici|axis|kotak|pnb|bob|paytm|phonepe|gpay|amazon|flipkart|swiggy|zomato|myntra|nykaa|bluedart|delhivery|fedex|dhl|indiapost|incometax|income-tax|epfo|uidai|aadhaar|pan|rbi|trai|fastag|bescom|mseb|jio|airtel|apple|netflix)-(?:[a-z0-9-]+-)?(?:kyc|verify|update|refund|claim|help|redelivery|support|reward|rewards|prize|unblock|login|portal|account|bill|challan|fastag|sale|deal|deals|offer|offers|promo|voucher|gift|discount|mega|festive|flash|cashback|90off|80off|clearance|store|shop)\.(?:com|in|net|co|shop|org|xyz|online|site|store)(?:\/[^\s]*)?/i,
       /\b[a-z0-9_-]+\.apk\b/i,
       /\b(click (this |the )?link to (update kyc|unblock|claim refund|pay challan|update fastag)|kyc update link)\b/i,
     ],
@@ -203,7 +204,7 @@ export const SIGNAL_RULES: SignalRuleSpec[] = [
     label: 'Unrealistic prize or return',
     reason: 'Promises a surprise lottery, tax refund, or guaranteed high investment return.',
     patterns: [
-      /\b(you (have )?won (a )?(lottery|prize|jackpot|crore|lakh)|kbc (winner|lottery)|guaranteed \d+%(\s+\w+){0,2}\s*(return|profit|income|signals)|double your money|income tax refund.*click|free iphone|vip[^\n.]{0,15}group|institutional ipo|block deal.*\d+%|earn (rs\.?|inr|₹)?\s*\d[\d,]*\s*(per day|daily)|(?:work-from-home|part-time)[^\n.]{0,25}(?:job|review job|task)[^\n.]{0,20}(?:paying|select|earn)|(?:youtube|video|app|product)\s+rating\s+(?:work|job|task)|daily from home|hotel rating|rate hotels|like youtube videos|prepaid task|crypto mentor|forex profit|limited[- ]time ad|only \d+ slots? left)\b/i,
+      /\b(you (have )?won (a |an )?(lottery|prize|jackpot|crore|lakh|gift|voucher|iphone|car|cash|rs\.?|inr|₹)|congratulations[,!]?\s+you(?:'ve| have)?\s+won|kbc (winner|lottery)|guaranteed \d+%(\s+\w+){0,2}\s*(return|returns|profit|income|signals)|double your money|income tax refund.*click|free iphone|90% off|95% off|vip[^\n.]{0,15}group|institutional ipo|block deal.*\d+%|earn (rs\.?|inr|₹)?\s*\d[\d,]*\s*(per day|daily)|(?:work-from-home|part-time)[^\n.]{0,25}(?:job|review job|task)[^\n.]{0,20}(?:paying|select|earn)|(?:youtube|video|app|product)\s+rating\s+(?:work|job|task)|daily from home|hotel rating|rate hotels|like youtube videos|prepaid task|crypto mentor|forex profit|limited[- ]time ad|only \d+ slots? left|claim your (?:free )?(?:gift )?voucher)\b/i,
       /(লটারি জিতেছেন|কেবিসি লটারি|লক্ষ টাকা|லாட்டரி|లాటరీ|ಲಾಟರಿ)/,
     ],
   },
@@ -251,7 +252,21 @@ const COUNTER_RULES: CounterRuleSpec[] = [
     id: 'official_domain_only',
     weight: 12,
     patterns: [
-      /https?:\/\/([a-z0-9-]+\.)*(gov\.in|nic\.in|rbi\.org\.in|sbi\.co\.in|hdfcbank\.com|icicibank\.com|axisbank\.com|irctc\.co\.in)(\/|\b)/i,
+      /https?:\/\/([a-z0-9-]+\.)*(gov\.in|nic\.in|rbi\.org\.in|sbi\.co\.in|hdfcbank\.com|icicibank\.com|axisbank\.com|kotak\.com|irctc\.co\.in|amazon\.in|flipkart\.com|swiggy\.com|zomato\.com|myntra\.com|airtel\.in|jio\.com|nykaa\.com|ajio\.com|naukri\.com|linkedin\.com|bookmyshow\.com|makemytrip\.com|netflix\.com|spotify\.com|hotstar\.com|apple\.com|google\.com|play\.google\.com|paytm\.com)(\/|\b)/i,
+    ],
+  },
+  {
+    id: 'legit_promotion_offer',
+    weight: 16,
+    patterns: [
+      /\b(flat\s+\d{1,2}%\s+off|up\s+to\s+[1-8]\d%\s+off|save\s+(?:rs\.?|inr|₹)\s*\d+|use\s+(?:promo\s+|coupon\s+)?code\s+[a-z0-9]{3,16}|coupon\s+code|festive\s+sale|weekend\s+sale|diwali\s+sale|monsoon\s+sale|end\s+of\s+season\s+sale|sale\s+ends\s+(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|this\s+week|\d)|offer\s+valid\s+(?:till|until)|weekly\s+newsletter|monthly\s+newsletter|product\s+launch|introducing\s+our\s+new|now\s+available\s+(?:in|on)|loyalty\s+points|reward\s+points\s+(?:expir|balance|ready)|subscription\s+(?:renews?|renewal)|plan\s+renews?|recharge\s+offer|data\s+pack|pre-?approved\s+credit\s+card\s+offer|lifetime\s+free\s+credit\s+card|new\s+jobs?\s+matching|job\s+alert|you(?:'re| are)\s+invited\s+to|webinar\s+invite|app\s+update\s+available|update\s+in\s+(?:the\s+)?(?:play\s+store|app\s+store))\b/i,
+    ],
+  },
+  {
+    id: 'promo_footer_signoff',
+    weight: 10,
+    patterns: [
+      /\b(unsubscribe|opt\s*out|reply\s+stop|t&c\s+apply|terms\s*(?:&|and)\s*conditions\s+apply|privacy\s+policy|manage\s+preferences|view\s+in\s+browser|team\s+(?:amazon|flipkart|swiggy|zomato|myntra|airtel|jio|hdfc|icici|sbi|naukri|netflix|spotify))\b/i,
     ],
   },
 ];
@@ -320,6 +335,30 @@ export function analyzeSignals(
     }
   }
 
+  const domainXray = analyzeDomainXray({ rawText: evidence.rawText, tactics: Array.from(tacticsSet) });
+  if (domainXray.hasSuspicious) {
+    const suspUrls = domainXray.items.filter((i) => i.verdict === 'suspicious' && (i.kind === 'url' || i.kind === 'domain'));
+    if (suspUrls.length > 0 && !tacticsSet.has('malicious_link_app')) {
+      tacticsSet.add('malicious_link_app');
+      matches.push({
+        tactic: 'malicious_link_app',
+        weight: weightOverrides?.malicious_link_app ?? 22,
+        matchedTerms: suspUrls.map((s) => s.target),
+        label: 'Suspicious link or app file',
+      });
+    }
+    const suspEmails = domainXray.items.filter((i) => i.verdict === 'suspicious' && i.kind === 'email');
+    if (suspEmails.length > 0 && !tacticsSet.has('authority_impersonation')) {
+      tacticsSet.add('authority_impersonation');
+      matches.push({
+        tactic: 'authority_impersonation',
+        weight: weightOverrides?.authority_impersonation ?? 22,
+        matchedTerms: suspEmails.map((s) => s.target),
+        label: 'Authority or official claim',
+      });
+    }
+  }
+
   const counterSignals: CounterSignalMatch[] = [];
   for (const cr of COUNTER_RULES) {
     const matchedTerms: string[] = [];
@@ -334,6 +373,29 @@ export function analyzeSignals(
         matchedTerms,
       });
     }
+  }
+
+  // Ensure official_domain_only is ONLY awarded if every detected URL/domain is official and none are suspicious
+  const rawUrls = canonical.match(/https?:\/\/[^\s)>,;"']+/gi) || [];
+  const allUrlsOfficial =
+    rawUrls.length > 0 &&
+    !domainXray.hasSuspicious &&
+    rawUrls.every((u) => {
+      try {
+        return isOfficialHost(new URL(u).hostname);
+      } catch {
+        return false;
+      }
+    });
+  if (domainXray.hasSuspicious || (rawUrls.length > 0 && !allUrlsOfficial)) {
+    const odIdx = counterSignals.findIndex((c) => c.id === 'official_domain_only');
+    if (odIdx >= 0) counterSignals.splice(odIdx, 1);
+  } else if (allUrlsOfficial && !counterSignals.some((c) => c.id === 'official_domain_only')) {
+    counterSignals.push({
+      id: 'official_domain_only',
+      weight: 12,
+      matchedTerms: rawUrls.slice(0, 2),
+    });
   }
 
   const alreadyPaid = ALREADY_PAID_PATTERNS.some((rx) => rx.test(canonical));
@@ -384,6 +446,66 @@ export function analyzeSignals(
   // Non-Latin scripts (Bengali/Tamil/Telugu/Kannada/Malayalam/Gujarati/Gurmukhi/Odia):
   // never silently return "safe" if we couldn't parse any counter-signal in offline mode.
   const hasNonLatinScript = /[\u0980-\u0DFF]/.test(canonical);
+
+  const hasPromoOffer = counterSignals.some((c) => c.id === 'legit_promotion_offer');
+  const hasPromoFooter = counterSignals.some((c) => c.id === 'promo_footer_signoff');
+  const hasPromoIndicators = hasPromoOffer || hasPromoFooter;
+  const hasFreeWebmailBrand = domainXray.items.some((i) => i.kind === 'email' && i.verdict === 'suspicious');
+  const hasLookalikeOrPunycode = domainXray.items.some(
+    (i) =>
+      (i.kind === 'url' || i.kind === 'domain') &&
+      i.verdict === 'suspicious' &&
+      !/Shortened link/i.test(i.reason),
+  );
+  const hasShortenerOnly =
+    tacticsSet.has('malicious_link_app') &&
+    !hasLookalikeOrPunycode &&
+    !/\.apk\b/i.test(canonical) &&
+    domainXray.items.some((i) => i.verdict === 'suspicious' && /Shortened link/i.test(i.reason));
+
+  // Ordinary marketing deadlines ("expires today", "offer valid till Sunday") in a clean promotion
+  // with NO hard scam triggers, NO threat/blocking language, and NO suspicious links are NOT scam urgency.
+  const hasHardThreatOrBlockWord =
+    /\b(arrest|warrant|blocked|suspended|deactivated|frozen|disconnected|legal action|police|cbi|court|last warning|within \d+ ?(min|mins|minutes))\b/i.test(
+      canonical,
+    );
+  const hasAnyHardScamTacticPrePromo =
+    tacticsSet.has('credential_harvest') ||
+    tacticsSet.has('money_demand') ||
+    tacticsSet.has('remote_access') ||
+    tacticsSet.has('digital_arrest') ||
+    tacticsSet.has('isolation_secrecy') ||
+    tacticsSet.has('authority_impersonation') ||
+    tacticsSet.has('callback_refusal') ||
+    tacticsSet.has('family_emergency') ||
+    tacticsSet.has('malicious_link_app') ||
+    tacticsSet.has('too_good_to_be_true') ||
+    tacticsSet.has('channel_switch') ||
+    hasFreeWebmailBrand ||
+    alreadyPaid ||
+    alreadyShared ||
+    physicalThreat ||
+    evidence.injectionSuspected;
+
+  if (
+    hasPromoIndicators &&
+    !hasAnyHardScamTacticPrePromo &&
+    !hasHardThreatOrBlockWord &&
+    tacticsSet.has('urgency_pressure')
+  ) {
+    tacticsSet.delete('urgency_pressure');
+    const uIdx = matches.findIndex((m) => m.tactic === 'urgency_pressure');
+    if (uIdx >= 0) matches.splice(uIdx, 1);
+  }
+
+  // Strip promotion counter-signals whenever ANY hard scam trigger is present so scams in promo clothing never get discounted
+  if (hasAnyHardScamTacticPrePromo) {
+    for (let i = counterSignals.length - 1; i >= 0; i--) {
+      if (counterSignals[i].id === 'legit_promotion_offer' || counterSignals[i].id === 'promo_footer_signoff') {
+        counterSignals.splice(i, 1);
+      }
+    }
+  }
 
   const rawRiskWeight = matches.reduce((sum, m) => sum + m.weight, 0);
   const counterWeight = counterSignals.reduce((sum, c) => sum + c.weight, 0);
@@ -457,9 +579,48 @@ export function analyzeSignals(
     floorVerdict = maxVerdict(floorVerdict, 'high');
     hardTriggers.push('Suspicious link combined with urgency, credential ask, callback refusal, or authority claim');
   }
-  if (hasPrize && (hasMoney || hasPressure || hasCred)) {
+  if (hasPrize && (hasMoney || hasPressure || hasCred || hasLink || hasChannelSwitch)) {
     floorVerdict = maxVerdict(floorVerdict, 'high');
-    hardTriggers.push('Fake ad or prize lure combined with payment, urgency, or credential ask');
+    hardTriggers.push('Fake ad or prize lure combined with payment, urgency, suspicious link, channel switch, or credential ask');
+  }
+  if (hasLookalikeOrPunycode) {
+    floorVerdict = maxVerdict(floorVerdict, 'high');
+    hardTriggers.push('Lookalike, hyphen-stuffed, or punycode brand domain');
+  }
+  if (hasFreeWebmailBrand) {
+    floorVerdict = maxVerdict(floorVerdict, 'high');
+    hardTriggers.push('Brand or official claim sent from free personal webmail');
+  }
+  // Advance fee / courier / delivery / registration / processing fee to claim prize, loan, job, refund, or parcel
+  const hasAdvanceFeeTrap =
+    hasMoney &&
+    /\b(delivery\s+(?:fee|charge)|courier\s+(?:fee|charge)|registration\s+fee|advance\s+fee|processing\s+fee|joining\s+fee|customs\s+(?:fee|duty)|shipping\s+fee|tax\s+(?:fee|charge)|scan\s+(?:this\s+|the\s+|a\s+)?qr|upi\s+collect)\b/i.test(
+      canonical,
+    );
+  if (hasAdvanceFeeTrap) {
+    floorVerdict = maxVerdict(floorVerdict, 'high');
+    hardTriggers.push('Advance fee, delivery charge, or QR-to-receive payment trap');
+  }
+  // Unclear promotion: promotional text with ONLY a shortened link and NO other hard scam trigger -> caution at most, never high
+  if (
+    hasPromoIndicators &&
+    hasShortenerOnly &&
+    !hasCred &&
+    !hasMoney &&
+    !hasAccess &&
+    !hasDigitalArrest &&
+    !hasSecrecy &&
+    !hasAuthority &&
+    !hasCallbackRefusal &&
+    !hasFamilyEmergency &&
+    !hasPrize &&
+    !hasPressure &&
+    !alreadyPaid &&
+    !alreadyShared &&
+    !physicalThreat
+  ) {
+    floorVerdict = 'caution';
+    ceilingVerdict = 'caution';
   }
 
   // Pressure alone -> at most caution!
@@ -524,8 +685,25 @@ export function analyzeSignals(
     !physicalThreat;
 
   let calibrationSafeOverride = false;
+  let isLegitPromotion = false;
   const hasSevereAuthorityKeyword = /\b(drugs|parcel|warrant|laundering|custody)\b/i.test(canonical);
   if (
+    noDangerousAsk &&
+    !hasSevereAuthorityKeyword &&
+    !hasAuthority &&
+    !hasFamilyEmergency &&
+    !hasPrize &&
+    !hasChannelSwitch &&
+    !evidence.injectionSuspected &&
+    hasPromoIndicators &&
+    matches.length === 0
+  ) {
+    isLegitPromotion = true;
+    calibrationSafeOverride = true;
+    floorVerdict = 'safe';
+    ceilingVerdict = 'safe';
+    tacticsSet.add('safe_transactional');
+  } else if (
     noDangerousAsk &&
     !hasSevereAuthorityKeyword &&
     (hasTransactional || hasAntiFraudWarning || hasKnownContext || hasOfficialDomain) &&
@@ -599,6 +777,13 @@ export function analyzeSignals(
       plainReasons.push(
         'Hang up now, contact your bank (card-back number) and 1930, and never pay any extra fee for a refund.',
       );
+    } else if (isLegitPromotion) {
+      plainReasons.push('Ordinary promotional offer or announcement with no OTP, PIN, advance fee, or threat.');
+      plainReasons.push(
+        allUrlsOfficial
+          ? 'Links match verified official brand domains only; still open the official app directly when shopping.'
+          : 'No suspicious links or high-pressure demands found; open the official app or website directly to verify offers.',
+      );
     } else if (calibrationSafeOverride || score < 25) {
       plainReasons.push('No time-pressure, secrecy demand, or unusual payment/OTP ask was detected.');
       plainReasons.push('Tone appears routine and informational.');
@@ -618,6 +803,7 @@ export function analyzeSignals(
     counterSignals,
     hardTriggers,
     calibrationSafeOverride,
+    isLegitPromotion,
     plainReasons: plainReasons.slice(0, 4),
   };
 }

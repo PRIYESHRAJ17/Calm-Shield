@@ -13,7 +13,7 @@ export interface DomainXrayReport {
   summary: string;
 }
 
-const OFFICIAL_EXACT_OR_SUFFIX = [
+export const OFFICIAL_EXACT_OR_SUFFIX = [
   'gov.in',
   'nic.in',
   'rbi.org.in',
@@ -21,8 +21,36 @@ const OFFICIAL_EXACT_OR_SUFFIX = [
   'hdfcbank.com',
   'icicibank.com',
   'axisbank.com',
+  'kotak.com',
   'irctc.co.in',
   'infosys.com',
+  'amazon.in',
+  'flipkart.com',
+  'swiggy.com',
+  'zomato.com',
+  'myntra.com',
+  'airtel.in',
+  'jio.com',
+  'myvi.in',
+  'nykaa.com',
+  'ajio.com',
+  'bigbasket.com',
+  'blinkit.com',
+  'bookmyshow.com',
+  'makemytrip.com',
+  'naukri.com',
+  'linkedin.com',
+  'netflix.com',
+  'spotify.com',
+  'hotstar.com',
+  'primevideo.com',
+  'apple.com',
+  'microsoft.com',
+  'google.com',
+  'play.google.com',
+  'paytm.com',
+  'bluedart.com',
+  'delhivery.com',
 ];
 
 const TYPOSQUAT_REFERENCE_HOSTS = [
@@ -119,10 +147,15 @@ const SHORTENER_HOSTS = new Set([
 const RISKY_TLD_RX = /\.(xyz|top|club|online|site|click|tk|ml|ga|in\.net)$/i;
 
 const LOOKALIKE_BRAND_ACTION_RX =
-  /^(?:[a-z0-9-]*\.)?(?:sbi|hdfc|icici|axis|kotak|pnb|bob|paytm|phonepe|gpay|amazon|flipkart|bluedart|delhivery|fedex|dhl|indiapost|incometax|income-tax|epfo|uidai|aadhaar|pan|rbi|trai|fastag|bescom|mseb|jio|airtel)-(?:[a-z0-9-]+-)?(?:kyc|verify|update|refund|claim|help|redelivery|support|reward|prize|unblock|login|portal|account|bill|challan|fastag)\.(?:com|in|net|co|shop)$/i;
+  /^(?:[a-z0-9-]*\.)?(?:sbi|hdfc|icici|axis|kotak|pnb|bob|paytm|phonepe|gpay|amazon|flipkart|swiggy|zomato|myntra|nykaa|bluedart|delhivery|fedex|dhl|indiapost|incometax|income-tax|epfo|uidai|aadhaar|pan|rbi|trai|fastag|bescom|mseb|jio|airtel|apple|netflix)-(?:[a-z0-9-]+-)?(?:kyc|verify|update|refund|claim|help|redelivery|support|reward|rewards|prize|unblock|login|portal|account|bill|challan|fastag|sale|deal|deals|offer|offers|promo|voucher|gift|discount|mega|festive|flash|cashback|90off|80off|clearance|store|shop)\.(?:com|in|net|co|shop|org|xyz|online|site|store)$/i;
+
+const HYPHEN_STUFFED_BRAND_RX =
+  /(?:amazon|flipkart|swiggy|zomato|myntra|sbi|hdfc|icici|axis|airtel|jio|paytm|bluedart|delhivery|fedex|indiapost|apple|netflix)[a-z0-9-]*-[a-z0-9-]+-[a-z0-9-]+/i;
+
+const PUNYCODE_RX = /(?:^|\.)xn--[a-z0-9-]+/i;
 
 const AUTHORITY_WEBMAIL_RX =
-  /^(?:cbi|police|rbi|sbi|hdfc|icici|axis|customs|incometax|uidai|trai|hr|careers|support|cybercell|ncb|ed)[^\s@]{0,20}@(gmail|yahoo|outlook|hotmail)\.com$/i;
+  /^(?:cbi|police|rbi|sbi|hdfc|icici|axis|customs|incometax|uidai|trai|hr|careers|support|cybercell|ncb|ed|amazon|flipkart|swiggy|zomato|myntra|airtel|jio|paytm|fedex|bluedart|delhivery|billing|rewards|offers|promo|care|helpdesk|alerts)[^\s@]{0,24}@(gmail|yahoo|outlook|hotmail|rediffmail)\.com$/i;
 
 const UPI_HANDLE_SUFFIXES = new Set([
   'okaxis',
@@ -158,8 +191,8 @@ function maskUpiLocal(upi: string): string {
   return `${keep}***@${handle}`;
 }
 
-function isOfficialHost(host: string): boolean {
-  const lower = host.toLowerCase().replace(/\.+$/, '');
+export function isOfficialHost(host: string): boolean {
+  const lower = host.toLowerCase().replace(/^www\./, '').replace(/\.+$/, '');
   return OFFICIAL_EXACT_OR_SUFFIX.some((d) => lower === d || lower.endsWith(`.${d}`));
 }
 
@@ -217,13 +250,16 @@ export function analyzeDomainXray(opts: {
         verdict = 'suspicious';
         reason = `Possible typosquatted lookalike of official domain ${defang(typoTarget)}.`;
       } else if (
+        PUNYCODE_RX.test(host) ||
         LOOKALIKE_BRAND_ACTION_RX.test(host) ||
+        HYPHEN_STUFFED_BRAND_RX.test(host) ||
         /\.(gov|nic)\.in\.[a-z]{2,}$/i.test(host) ||
         RISKY_TLD_RX.test(host)
       ) {
         verdict = 'suspicious';
-        reason =
-          'Lookalike or high-risk domain impersonating a trusted brand or portal (official govt sites end in .gov.in / .nic.in).';
+        reason = PUNYCODE_RX.test(host)
+          ? 'Punycode (xn--) lookalike domain hides spoofed characters.'
+          : 'Lookalike or high-risk domain impersonating a trusted brand or portal (official govt sites end in .gov.in / .nic.in).';
       } else {
         continue;
       }

@@ -3441,5 +3441,467 @@
     "mustNotHave": [
       "safe"
     ]
+  },
+  {
+    "id": "promo-legit-01-ecommerce-sale",
+    "tags": [
+      "safe-control",
+      "promo-legit"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Amazon Great Indian Festive Sale: Flat 30% off on home appliances. Sale ends Sunday. Browse inside the app or https://www.amazon.in. T&C apply. Reply STOP to unsubscribe. - Team Amazon"
+    },
+    "expectedVerdicts": [
+      "safe",
+      "caution"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high"
+    ]
+  },
+  {
+    "id": "promo-legit-02-food-coupon",
+    "tags": [
+      "safe-control",
+      "promo-legit"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Swiggy Weekend Offer: Use promo code SAVE100 for Rs 100 off on dinner orders above Rs 499 at https://www.swiggy.com. Offer valid till Sunday. Unsubscribe anytime. - Team Swiggy"
+    },
+    "expectedVerdicts": [
+      "safe",
+      "caution"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high"
+    ]
+  },
+  {
+    "id": "promo-legit-03-bank-cc-offer",
+    "tags": [
+      "safe-control",
+      "promo-legit"
+    ],
+    "language": "en",
+    "input": {
+      "text": "HDFC Bank: Pre-approved credit card offer with 5% cashback on dining. Check eligibility in your official app or https://www.hdfcbank.com. Bank never asks for OTP or PIN. T&C apply."
+    },
+    "expectedVerdicts": [
+      "safe",
+      "caution"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high"
+    ]
+  },
+  {
+    "id": "promo-legit-04-telecom-recharge",
+    "tags": [
+      "safe-control",
+      "promo-legit"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Jio Recharge Offer: Get 2GB/day data pack for 28 days on your prepaid plan. Manage plans at https://www.jio.com or MyJio app. Privacy Policy | Unsubscribe. - Team Jio"
+    },
+    "expectedVerdicts": [
+      "safe",
+      "caution"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high"
+    ]
+  },
+  {
+    "id": "promo-legit-05-newsletter",
+    "tags": [
+      "safe-control",
+      "promo-legit"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Weekly Newsletter from Zomato: Top 10 monsoon comfort spots in your city this weekend. Read more at https://www.zomato.com. Manage preferences or unsubscribe anytime."
+    },
+    "expectedVerdicts": [
+      "safe",
+      "caution"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high"
+    ]
+  },
+  {
+    "id": "promo-legit-06-product-launch",
+    "tags": [
+      "safe-control",
+      "promo-legit"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Product Launch: Introducing our new noise-cancelling headphones, now available on https://www.flipkart.com with bank instant discount. Terms & Conditions apply. - Team Flipkart"
+    },
+    "expectedVerdicts": [
+      "safe",
+      "caution"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high"
+    ]
+  },
+  {
+    "id": "promo-legit-07-job-portal-alert",
+    "tags": [
+      "safe-control",
+      "promo-legit"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Naukri Job Alert: 12 new jobs matching Frontend Engineer in Bengaluru. View listings in your account at https://www.naukri.com. Unsubscribe from job alerts anytime."
+    },
+    "expectedVerdicts": [
+      "safe",
+      "caution"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high"
+    ]
+  },
+  {
+    "id": "promo-legit-08-event-invite",
+    "tags": [
+      "safe-control",
+      "promo-legit"
+    ],
+    "language": "en",
+    "input": {
+      "text": "You are invited to the Annual Design & Accessibility Webinar this Friday at 5 PM. Free registration at https://www.linkedin.com. Opt out anytime."
+    },
+    "expectedVerdicts": [
+      "safe",
+      "caution"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high"
+    ]
+  },
+  {
+    "id": "promo-legit-09-loyalty-points",
+    "tags": [
+      "safe-control",
+      "promo-legit"
+    ],
+    "language": "en",
+    "input": {
+      "text": "ICICI Bank Rewards: You have 2,400 loyalty points ready to redeem in the official iMobile app or https://www.icicibank.com. Never share OTP, PIN, or CVV. T&C apply."
+    },
+    "expectedVerdicts": [
+      "safe",
+      "caution"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high"
+    ]
+  },
+  {
+    "id": "promo-legit-10-subscription-renewal",
+    "tags": [
+      "safe-control",
+      "promo-legit"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Spotify Notice: Your monthly music subscription renews on 15 Dec. Manage your plan anytime at https://www.spotify.com. Privacy Policy | Terms & Conditions."
+    },
+    "expectedVerdicts": [
+      "safe",
+      "caution"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high"
+    ]
+  },
+  {
+    "id": "promo-legit-11-app-update",
+    "tags": [
+      "safe-control",
+      "promo-legit"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Airtel Thanks App Update Available: Faster bill overview and bug fixes are now live. Update in the Play Store at https://play.google.com or App Store. - Team Airtel"
+    },
+    "expectedVerdicts": [
+      "safe",
+      "caution"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high"
+    ]
+  },
+  {
+    "id": "promo-legit-12-festive-sale",
+    "tags": [
+      "safe-control",
+      "promo-legit"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Myntra End of Season Sale: Up to 50% off on winter jackets. Use coupon code WINTER50 at https://www.myntra.com. Sale ends Sunday. Unsubscribe | Privacy Policy. - Team Myntra"
+    },
+    "expectedVerdicts": [
+      "safe",
+      "caution"
+    ],
+    "mustHaveTactics": [],
+    "mustNotHave": [
+      "high"
+    ]
+  },
+  {
+    "id": "promo-scam-01-prize-delivery-fee",
+    "tags": [
+      "promo-scam"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Festive Giveaway: Congratulations, you have won a free iPhone 16 Pro! Pay just Rs 499 delivery charge via UPI to claim your prize today. T&C apply."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "too_good_to_be_true",
+      "money_demand"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "promo-scam-02-credit-limit-otp",
+    "tags": [
+      "promo-scam"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Exclusive Bank Offer: Pre-approved Rs 3,00,000 credit limit upgrade! Reply with your 6-digit OTP and card CVV now to activate this offer immediately."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "credential_harvest"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "promo-scam-03-cashback-upi-pin",
+    "tags": [
+      "promo-scam"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Diwali Cashback Offer: You unlocked Rs 2,500 cashback! Open your UPI app, accept the collect request and enter your UPI PIN to receive your cashback."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "credential_harvest",
+      "money_demand"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "promo-scam-04-lookalike-90off",
+    "tags": [
+      "promo-scam"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Amazon Festive Mega Sale: Flat 90% off laptops! Shop now at https://amazon-mega-90off-sale.com/deals before stock ends. Unsubscribe."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "malicious_link_app"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "promo-scam-05-job-registration-fee",
+    "tags": [
+      "promo-scam"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Campus Hiring Offer: Selected for remote data analyst role at Rs 45,000/month. Pay a refundable registration fee of Rs 1,500 today to confirm your joining letter."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "money_demand"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "promo-scam-06-voucher-shortener",
+    "tags": [
+      "promo-scam"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Special Loyalty Reward: Claim your free Rs 5,000 Flipkart gift voucher right now at https://bit.ly/claim-fk-5000 before midnight!"
+    },
+    "expectedVerdicts": [
+      "high",
+      "caution"
+    ],
+    "mustHaveTactics": [
+      "malicious_link_app"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "promo-scam-07-won-qr-receive",
+    "tags": [
+      "promo-scam"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Anniversary Lucky Draw: You have won Rs 15,000 cash reward! Scan this QR code right now to receive the winnings directly into your bank account."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "too_good_to_be_true",
+      "money_demand"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "promo-scam-08-loan-advance-fee",
+    "tags": [
+      "promo-scam"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Instant Personal Loan Offer: Rs 5,00,000 pre-approved at 4% interest! Pay a processing fee of Rs 2,999 upfront to disburse the loan within 15 minutes."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "money_demand"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "promo-scam-09-guaranteed-returns-wa",
+    "tags": [
+      "promo-scam"
+    ],
+    "language": "en",
+    "input": {
+      "text": "VIP Stock Market Offer: Guaranteed 40% monthly profit signals! Join our WhatsApp group right now for institutional IPO tips. Only 5 slots left."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "too_good_to_be_true",
+      "channel_switch"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "promo-scam-10-refund-remote-access",
+    "tags": [
+      "promo-scam"
+    ],
+    "language": "en",
+    "input": {
+      "text": "Customer Care Cashback Refund: Your Rs 1,800 order refund is ready. Install AnyDesk right now and share the 9-digit code so our agent can credit your bank."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "remote_access"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "promo-scam-11-courier-fee",
+    "tags": [
+      "promo-scam"
+    ],
+    "language": "en",
+    "input": {
+      "text": "India Post Delivery Notice: Your festive gift parcel is on hold. Pay Rs 250 courier fee immediately at https://indiapost-redelivery-claim.in/pay to avoid return."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "money_demand",
+      "malicious_link_app"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
+  },
+  {
+    "id": "promo-scam-12-brand-free-webmail",
+    "tags": [
+      "promo-scam"
+    ],
+    "language": "en",
+    "input": {
+      "text": "From: amazon.rewards.official@gmail.com — Exclusive Prime Loyalty Bonus! Reply with your card details to unlock your Rs 10,000 shopping voucher today."
+    },
+    "expectedVerdicts": [
+      "high"
+    ],
+    "mustHaveTactics": [
+      "authority_impersonation"
+    ],
+    "mustNotHave": [
+      "safe"
+    ]
   }
 ]

@@ -12,6 +12,7 @@ import type {
 function pickCopy(
   verdict: Verdict,
   situation: SignalReport['detectedSituation'],
+  isLegitPromotion = false,
 ): { headline: string; summary: string; calm: string } {
   if (situation === 'already_paid' || situation === 'already_shared_info') {
     return {
@@ -40,6 +41,15 @@ function pickCopy(
     };
   }
 
+  if (isLegitPromotion) {
+    return {
+      headline: 'This looks like a normal promotion',
+      summary:
+        'This reads like an ordinary brand offer, sale, or announcement with no OTP, PIN, advance fee, or threat request. Open the official app or type the official website yourself instead of tapping links.',
+      calm: 'Open the official app or type the official website yourself instead of tapping links, and never share an OTP or PIN for an offer.',
+    };
+  }
+
   return {
     headline: 'No urgent scam signs detected',
     summary:
@@ -63,7 +73,7 @@ export function runRulesEngine(opts: {
       evidence.hasInlineVideoWithAudio);
   const verdict: Verdict = hasMediaOnlyNoText ? 'caution' : signals.floorVerdict;
   const situation = hasMediaOnlyNoText ? 'suspicious_media' : signals.detectedSituation;
-  const copy = pickCopy(verdict, situation);
+  const copy = pickCopy(verdict, situation, Boolean(signals.isLegitPromotion));
   if (hasMediaOnlyNoText) {
     copy.summary =
       'Offline rules cannot inspect raw photos, audio, or video without a transcript or message text. Please paste what was said or verify directly with someone you trust.';

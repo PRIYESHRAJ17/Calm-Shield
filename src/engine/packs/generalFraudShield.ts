@@ -19,9 +19,12 @@ const SHARED_CALIBRATION = `CALIBRATION & HONESTY RULES:
   1) Bank debit alert ("INR 450 debited from A/c XX4821... Never share OTP"): verdict "safe".
   2) Saved contact urgent non-money message ("Dad: Call me right now, I forgot my house keys"): verdict "safe".
   3) Official awareness alert with .gov.in/.org.in link and zero ask ("RBI Advisory: Never share OTP, visit https://rbi.org.in"): verdict "safe".
-  4) Ambiguous KYC/account pause SMS with unknown link or callback ("Your bank KYC pending, update at link"): verdict "caution".
-  5) "Digital arrest" / police/CBI/customs video call demanding secrecy or transfer: verdict "high".
-  6) QR scan to receive money, OTP/PIN/CVV/AnyDesk ask, or "safe account" transfer: verdict "high".
+  4) Legitimate brand promotion, sale, coupon, newsletter, loyalty points reminder, or pre-approved offer from an official domain (amazon.in, flipkart.com, swiggy.com, zomato.com, myntra.com, sbi.co.in, hdfcbank.com, icicibank.com, airtel.in, jio.com) with NO OTP/PIN/CVV/password ask, NO advance fee, NO secrecy/threat, and ordinary marketing dates ("sale ends Sunday"): verdict "safe" (low-band score 0-24) with headline like "This looks like a normal promotion" and calm advice to open the official app/website directly and never share OTP/PIN.
+  5) Unclear promotion (for example a brand offer with only a shortened link and no hard scam trigger): verdict "caution" at most, NEVER "high".
+  6) Scam dressed as a promotion (prize needing delivery/tax/processing fee, credit-limit offer asking for OTP, cashback needing UPI PIN or QR scan, lookalike/hyphen-stuffed/punycode brand domain, job offer with registration fee, guaranteed returns on WhatsApp, brand email from free @gmail/@yahoo/@outlook, refund asking for AnyDesk/remote access): verdict "high" (hard scam triggers ALWAYS override promotional styling).
+  7) Ambiguous KYC/account pause SMS with unknown link or callback ("Your bank KYC pending, update at link"): verdict "caution".
+  8) "Digital arrest" / police/CBI/customs video call demanding secrecy or transfer: verdict "high".
+  9) QR scan to receive money, OTP/PIN/CVV/AnyDesk ask, or "safe account" transfer: verdict "high".
 - Do NOT claim "this is fake" or "this is real" and NEVER output a probability/percentage for deepfakes. Use enum deepfakeAssessment.level: no_evidence | some_cues | strong_cues | cannot_assess.
 - Always state that compressed calls/videos cause similar artifacts and behavioral red flags (pressure, secrecy, money ask) outweigh acoustic/visual cues.
 - If audio is missing (for example silent video frames or text only), set deepfakeAssessment.level to "cannot_assess" for voice and never infer voice authenticity from silent frames or text.
