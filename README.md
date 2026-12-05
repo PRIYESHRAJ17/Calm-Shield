@@ -20,6 +20,62 @@ Calm, accessible multimodal scam-interception workspace built for someone who is
 3. **Scam 3 — Suspicious Link / Fake Brand Hook (Paste or Screenshot):** Paste `SBI KYC blocked today. Update immediately at http://sbi-kyc-update.com/verify or call 98XXXXXX12` (or upload a suspicious webpage/SMS screenshot) -> observe Domain & Link X-Ray warnings, Hook Anatomy breakdown, Visual Checklist cues, and Forward-Safe family warning.
 4. **Safe Control — Routine Bank Debit Alert:** Click **Safe Bank Alert** (`INR 450.00 debited ... Never share OTP or PIN`) -> observe `SAFE` verdict, `0s` pause, zero false-alarm panic, and calm confirmation.
 
+## Step-by-Step Setup & Usage Guide
+
+> Both the **React 19 + Vite frontend** (`src/components/`, `src/App.tsx`, `index.html`) and the **backend engine & serverless endpoints** (`src/engine/`, `api/`) live in this single repository and run together locally or on Vercel.
+
+### Prerequisites
+- **Node.js 20+** (verified on Node `v24`) and **npm**
+- Optional **Gemini API Key** from Google AI Studio (without a key, the app runs deterministically using its local rules engine and never crashes)
+
+### Step 1 — Clone the Repository
+```bash
+git clone https://github.com/PRIYESHRAJ17/Calm-Shield.git
+cd Calm-Shield
+```
+
+### Step 2 — Install Dependencies
+```bash
+npm install
+```
+
+### Step 3 — Configure Environment Variables
+Copy `.env.example` to `.env` and add your Gemini API key:
+```bash
+cp .env.example .env
+```
+Edit `.env`:
+```env
+GEMINI_API_KEY=your_google_ai_studio_key_here
+```
+*(Never commit `.env` to Git.)*
+
+### Step 4 — Start Locally (Frontend + API Together)
+```bash
+npm run dev
+```
+Open **`http://localhost:5173`** in your browser. The Vite dev server launches the full React UI and automatically mounts the `/api/analyze` and `/api/health` middleware endpoints.
+
+### Step 5 — Run Checks & Production Build
+```bash
+npm run typecheck
+npm test
+npm run eval -- --modes=rules,simulated-failure
+npm run build
+npm run preview
+```
+- `npm run build` outputs the compiled frontend into `dist/`.
+- `npm run preview` serves the compiled production build locally at `http://localhost:5173`.
+
+### Step 6 — Deploy to Vercel
+1. Open the Vercel Dashboard -> **Add New Project** -> Import **`PRIYESHRAJ17/Calm-Shield`**.
+2. Set Framework Preset to **`Vite`** (root directory `.`, build command `npm run build`, output directory `dist`).
+3. Under **Environment Variables**, add **`GEMINI_API_KEY`** for **Production** with your Google AI Studio key.
+4. Click **Deploy**, then smoke-test your live URL:
+```bash
+curl https://<your-vercel-domain>/api/health
+```
+
 ## All 15 Capabilities & UI Visibility
 
 1. **Scam Playbook Tracker (`hookIntelligence.ts` -> `LiveVerdictCard` & `ActionDrawer`):** Matches active scripts (Digital Arrest, KYC Freeze, Courier/Customs, Electricity Cut, Loan App, Job/Task, Investment Group, Voice Clone Relative, Prize/Lottery/OTP Claim) as `Script match: <Name> — Step X of N. What they ask NEXT: <next move>`.
@@ -37,6 +93,29 @@ Calm, accessible multimodal scam-interception workspace built for someone who is
 13. **Forward-Safe Warning Banner (`hookIntelligence.ts` -> `ActionDrawer` & `Copy Summary`):** Concise `<280`-character warning ready to paste back into WhatsApp or family groups before forwarding.
 14. **Enforced Privacy Scope Controls (`ScopedPrivacyCard` -> `App.tsx` -> `apiClient.ts` -> `ingest.ts`):** Toggleable `Current Check Input` scope strips attachments/transcripts locally before dispatch when paused and enforces `privacyScopes` on the server; background device files and external model training stay locked off.
 15. **Fake Website/Ad Visual Checklist & Isomorphic Rules Engine (`geminiProvider.ts` / `hookIntelligence.ts` / `rulesProvider.ts`):** Surfaces `visualChecklist` verification cues on image/video checks and runs identical safety rules locally (`rules-local`) and server-side whenever Gemini is unreachable.
+
+## Project Structure (Frontend & Backend)
+
+```text
+Calm-Shield/
+├── index.html                  # Document entry (<html lang="en">, Instrument Sans/Serif/Geist Mono fonts)
+├── vite.config.ts              # Vite 6 frontend build + /api dev middleware + manual vendor chunks
+├── vercel.json                 # Serverless /api functions, security headers, and SPA rewrites
+├── api/
+│   ├── analyze.ts              # POST /api/analyze Vercel handler + input validation
+│   └── health.ts               # GET /api/health endpoint (key/SDK presence check)
+├── src/
+│   ├── main.tsx & App.tsx      # React 19 application root & state orchestration
+│   ├── index.css               # Tailwind CSS v4 styles, theme tokens, focus & reduced-motion rules
+│   ├── components/             # 19 UI components (MultimodalComposer, LiveVerdictCard, ActionDrawer,
+│   │                           # ScopedPrivacyCard, Header, EditorialHero, ChannelShowcase, GuidanceAccordion, etc.)
+│   ├── config/                 # domain.ts (presets & domain config) & i18n.ts (plain-English UI copy)
+│   ├── lib/                    # apiClient.ts, mediaUtils.ts (WAV/keyframe prep), readAloud.ts, hoverTicks.ts
+│   ├── types/analysis.ts       # Shared frontend/backend AnalysisResult types
+│   └── engine/                 # 7-stage scam-interception pipeline (ingest, signals, domainXray,
+│                               # hookIntelligence, merge, actions, present, providers/, packs/)
+└── tests/                      # Unit tests, offline eval runner, holdout & tuning suites, handler checks
+```
 
 ## Architecture
 
