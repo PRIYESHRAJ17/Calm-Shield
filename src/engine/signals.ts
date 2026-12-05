@@ -160,7 +160,7 @@ export const SIGNAL_RULES: SignalRuleSpec[] = [
     label: 'Payment or "safe account" ask',
     reason: 'Pushes you to send money, scan a QR "to receive", pay a verification fee, or move funds to a "safe account".',
     patterns: [
-      /\b(send money|transfer (?:money|funds)|(?:send|transfer|pay)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{1,}|paid\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{2,}\s+already|(?:requires?|pay|deposit)\s+(?:a\s+|an\s+|just\s+|only\s+)?(?:rs\.?|inr|₹)?\s*\d[\d,]*(?:\s+[a-z]{1,14}){0,4}\s*(?:shipping|registration|joining|handling|clearance|customs|delivery|courier|advance|processing|verification|booking|tax)\s*(?:fee|duty|charge|deposit)|(?:shipping|registration|joining|handling|clearance|customs|delivery|courier|advance|processing|verification)\s+(?:fee|charge|deposit)\s+(?:of\s+)?(?:rs\.?|inr|₹)?\s*\d[\d,]*|asks? for [^\n.]{0,30}(?:rs\.?|inr)\s*\d[\d,]*|pay a [^\n.]{0,20}(?:fee|charge|tax|deposit)|(?:refundable|start[a-z]{2}|task|advance|security)\s+(?:fee|deposit)|invest(?:ment)?\s+(?:with|of)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]*|upi (id|transfer|right now)|collect request|(?:approve|accept|confirm)\s+(?:the\s+|this\s+)?(?:upi\s+)?(?:autopay\s+)?mandate(?:\s+request)?|scan(ned)? (?:this |a |the )?qr (?:code )?[^\n.]{0,40}(?:to receive|for refund|to get|cashback|claim|prize|reward|winnings)|safe account|rbi verification (safe )?account|security deposit|clearance fee|clearance duty|processing fee|verification deposit|customs duty|buy \d+ [^\n.]{0,20}gift cards?|gift cards?|google play gift cards?|crypto|usdt)\b/i,
+      /\b(send money|transfer (?:money|funds)|(?:send|transfer|pay)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{1,}|paid\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{2,}\s+already|(?:requires?|pay|deposit)\s+(?:a\s+|an\s+|just\s+|only\s+)?(?:rs\.?|inr|₹)?\s*\d[\d,]*(?:\s+[a-z]{1,14}){0,4}\s*(?:shipping|registration|joining|handling|clearance|customs|delivery|courier|advance|processing|verification|booking|tax)\s*(?:fee|duty|charge|deposit)|(?:shipping|registration|joining|handling|clearance|customs|delivery|courier|advance|processing|verification)\s+(?:fee|charge|deposit)\s+(?:of\s+)?(?:rs\.?|inr|₹)?\s*\d[\d,]*|asks? for [^\n.]{0,30}(?:rs\.?|inr)\s*\d[\d,]*|pay a [^\n.]{0,20}(?:fee|charge|tax|deposit)|(?:refundable|start[a-z]{2}|task|advance|security)?\s*deposit|(?:advance|registration|processing|delivery|courier)\s+(?:fee|charge)|invest(?:ment)?\s+(?:with|of)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]*|upi (id|transfer|right now)|collect request|(?:approve|accept|confirm)\s+(?:the\s+|this\s+)?(?:upi\s+)?(?:autopay\s+)?mandate(?:\s+request)?|scan(ned)? (?:this |a |the )?qr (?:code )?[^\n.]{0,40}(?:to receive|for refund|to get|cashback|claim|prize|reward|winnings)|safe account|rbi verification (safe )?account|security deposit|clearance fee|clearance duty|processing fee|verification deposit|customs duty|buy \d+ [^\n.]{0,20}gift cards?|gift cards?|google play gift cards?|crypto|usdt)\b/i,
       /(?:rs\.?|inr|₹)\s*\d[\d,]*(?:\s+[a-z]{1,16}){0,4}\s*(?:upi|transfer|pay|send|deposit|immediately|now|today)/i,
       /(?:send|transfer|pay)\s*₹\s*\d[\d,]*/i,
       /(சேஃப் அக்கவுண்ட்|அனுப்புங்கள்|చెల్లించండి|పంపండి|ಪಾವತಿಸಿ|কিউআর কোড|প্রসেসিং ফি|পাঠান)/,
@@ -286,6 +286,25 @@ const NOT_SHARED_YET_PATTERNS = [
 const PHYSICAL_THREAT_PATTERNS = [
   /\b(outside my house|coming to my home|threatened to kill|hurt me|physical danger|blackmail|extortion|morphed photo|edited photo.*contacts|send.*photos to (all )?(your )?contacts)\b/i,
 ];
+
+export const SCORE_BANDS = {
+  safe: { min: 0, max: 24 },
+  caution: { min: 25, max: 69 },
+  high: { min: 70, max: 100 },
+} as const;
+
+export function clampScoreToBand(score: number, verdict: Verdict): number {
+  const band = SCORE_BANDS[verdict];
+  const rounded = Math.round(Number.isFinite(score) ? score : band.min);
+  return Math.max(band.min, Math.min(band.max, rounded));
+}
+
+export function verdictFromScore(score: number): Verdict {
+  const clamped = Math.round(Math.max(0, Math.min(100, Number.isFinite(score) ? score : 0)));
+  if (clamped >= SCORE_BANDS.high.min) return 'high';
+  if (clamped >= SCORE_BANDS.caution.min) return 'caution';
+  return 'safe';
+}
 
 export function maxVerdict(a: Verdict, b: Verdict): Verdict {
   const rank: Record<Verdict, number> = { safe: 0, caution: 1, high: 2 };
@@ -722,18 +741,39 @@ export function analyzeSignals(
     }
   }
 
-  // Compute calibrated 0..100 score
-  let score = Math.max(4, Math.min(98, rawRiskWeight * 1.15 - counterWeight * 0.85));
-  if (floorVerdict === 'high') {
-    score = Math.max(score, 78);
-  } else if (floorVerdict === 'caution') {
-    score = Math.max(42, Math.min(ceilingVerdict === 'caution' ? 68 : 74, score || 48));
-  } else if (calibrationSafeOverride) {
-    score = Math.min(score, ceilingVerdict === 'safe' ? 14 : 32);
-  } else if (matches.length === 0) {
-    score = evidence.hasAudio || evidence.hasImage || evidence.hasVideoFrames ? 28 : 10;
+  // Compute calibrated, monotonic, explainable 0..100 score aligned to strict bands:
+  // safe: 0-24 | caution: 25-69 | high: 70-100
+  const scoreFactors: string[] = [];
+  const baseScore =
+    matches.length === 0 && (evidence.hasAudio || evidence.hasImage || evidence.hasVideoFrames)
+      ? 30
+      : 12;
+  scoreFactors.push(`base=${baseScore}`);
+  for (const m of matches) {
+    scoreFactors.push(`+${m.weight} ${m.tactic}`);
   }
-  score = Math.round(Math.max(2, Math.min(98, score)));
+  const hardTriggerBonus = hardTriggers.length * 8;
+  if (hardTriggerBonus > 0) {
+    scoreFactors.push(`+${hardTriggerBonus} hardTriggers(${hardTriggers.length})`);
+  }
+  const effectiveCounterDeduction =
+    floorVerdict === 'high' ? 0 : Math.round(counterWeight * 0.75);
+  for (const c of counterSignals) {
+    if (effectiveCounterDeduction > 0) {
+      scoreFactors.push(`-${Math.round(c.weight * 0.75)} ${c.id}`);
+    }
+  }
+
+  let rawScore = baseScore + rawRiskWeight + hardTriggerBonus - effectiveCounterDeduction;
+  if (isLegitPromotion) {
+    rawScore = Math.min(rawScore, 14);
+    scoreFactors.push('legit-promotion cap<=14');
+  } else if (calibrationSafeOverride) {
+    rawScore = Math.min(rawScore, ceilingVerdict === 'safe' ? 16 : 36);
+    scoreFactors.push(`safe-control cap<=${ceilingVerdict === 'safe' ? 16 : 36}`);
+  }
+  const score = clampScoreToBand(rawScore, floorVerdict);
+  scoreFactors.push(`band=${floorVerdict}(${SCORE_BANDS[floorVerdict].min}-${SCORE_BANDS[floorVerdict].max})->${score}`);
 
   // Detect situation
   let detectedSituation: Situation = 'unclear';
@@ -804,6 +844,7 @@ export function analyzeSignals(
     hardTriggers,
     calibrationSafeOverride,
     isLegitPromotion,
+    scoreFactors,
     plainReasons: plainReasons.slice(0, 4),
   };
 }

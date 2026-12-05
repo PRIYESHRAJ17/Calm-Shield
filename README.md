@@ -71,23 +71,23 @@ Vite production build (`npm run build`, `2.15s`) splits vendor bundles cleanly w
 
 | Asset | Raw Size | Gzip Size |
 |---|---:|---:|
-| `dist/index.html` | 1.21 kB | 0.60 kB |
-| `dist/assets/index-*.css` | 55.61 kB | 10.63 kB |
+| `dist/index.html` | 1.14 kB | 0.58 kB |
+| `dist/assets/index-*.css` | 55.39 kB | 10.61 kB |
 | `dist/assets/motion-vendor-*.js` (`framer-motion`) | 139.75 kB | 46.24 kB |
 | `dist/assets/react-vendor-*.js` (`react`, `react-dom`, `scheduler`) | 223.09 kB | 69.19 kB |
-| `dist/assets/index-*.js` (app + isomorphic rules engine) | 383.34 kB | 114.44 kB |
+| `dist/assets/index-*.js` (app + isomorphic rules engine) | 268.76 kB | 83.16 kB |
 
 ## Testing & Verification
 
 | Check | Command | Result |
 |---|---|---|
 | TypeScript | `npm run typecheck` | **PASS** (`0` errors) |
-| Unit Tests | `npm test` | **33/33** pass (8 suites: Features 1–15, circuit breakers, 9 fault modes, HTTP parity, `privacyScopes`) |
-| Offline Eval (Tuning) | `npm run eval -- --modes=rules,simulated-failure` | **158/158** pass (`100%` SchemaValid / LangOK / WhitelistOK, `0%` SafeFalseHigh / SafeCaution / ScamMiss) |
+| Unit Tests | `npm test` | **43/43** pass (11 suites: Features 1–15, Read Aloud reliability, score bands & monotonicity, circuit breakers, 9 fault modes, HTTP parity, `privacyScopes`) |
+| Offline Eval (Tuning) | `npm run eval -- --modes=rules,simulated-failure` | **182/182** pass (`100%` SchemaValid / LangOK / WhitelistOK, `0%` SafeFalseHigh / ScamMiss; includes 24 English promotion-vs-scam cases) |
 | Offline Eval (Sealed Holdout) | `npm run eval -- --holdout --modes=rules,simulated-failure` | **22/22** pass (`0%` SafeFalseHigh / SafeCaution / ScamMiss) |
 | Vercel Handler Parity | `node tests/verify_handlers.ts` | **8/8** pass (`esbuild` Node ESM bundle + mock `req`/`res` for `/api/health`, `/api/analyze`, `OPTIONS`, `405`, `400`, `>4 MB` `413`, headers, no-leak checks) |
-| UI Visual Regression | `npm run verify:ui` (port `5174`, `FORCE_RULES=true`) | **PASS** (`0px` overflow across `1280x800`, `1720x1080`, `390x844`; `0.0%` pixel diff; `9` verdict states; `0` console/page/network errors) |
-| Live Gemini Probes | `npm run health` + 7-scenario live gate (`8/15` calls used) | `gemini-3.5-flash-lite` responded live in `10580ms` on initial health probe; `gemini-3.8-flash` timed out (`6503ms`); Free-Tier daily RPD `429` limits hit during Iteration 3 live gate (`368ms`), cleanly triggering circuit-breaker fallback (`1–9 ms`) |
+| UI Visual Regression | `npm run verify:ui` (`FORCE_RULES=true`) | **PASS** (`0px` overflow across `1280x800`, `1720x1080`, `390x844`; `0.0%` pixel diff; `3` English verdict states; `0` console/page/network errors) |
+| Live Gemini Probes | 6 live promo-vs-scam checks (`gemini-3.1-flash-lite`) | **6/6** live `source="model"` (`3/3` legit promotions -> `safe`, `3/3` promotion-style scams -> `high`) |
 
 ## Accessibility
 

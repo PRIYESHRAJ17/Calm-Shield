@@ -1,7 +1,7 @@
 import { buildActionPlan, buildReportDraft } from './actions.ts';
 import { buildHookIntelligence } from './hookIntelligence.ts';
 import { runRulesEngine } from './providers/rulesProvider.ts';
-import { maxVerdict, minVerdict } from './signals.ts';
+import { clampScoreToBand, maxVerdict, minVerdict } from './signals.ts';
 import { detectEchoedInjectionInText, isSafeCallerTestQuestion } from './validate.ts';
 import type {
   DeepfakeAssessment,
@@ -17,9 +17,7 @@ import type {
 } from './types.ts';
 
 function alignScoreToVerdict(score: number, verdict: Verdict): number {
-  if (verdict === 'high') return Math.max(76, Math.min(99, score));
-  if (verdict === 'caution') return Math.max(40, Math.min(72, score));
-  return Math.max(2, Math.min(28, score));
+  return clampScoreToBand(score, verdict);
 }
 
 function enforceDeepfakeHonesty(
@@ -303,6 +301,9 @@ export function mergeAnalysis(opts: {
     `source=${source} | model=${modelUsed} | pack=${pack.id} | degraded=${String(degraded)}`,
     degradedReason ? `degradedReason=${degradedReason}` : '',
     `situation=${finalSituation} | floor=${signals.floorVerdict} | modelVerdict=${modelResult.verdict} -> final=${finalVerdict} (score=${mergedScore})`,
+    signals.scoreFactors && signals.scoreFactors.length > 0
+      ? `scoreFactors=[${signals.scoreFactors.join(', ')}]`
+      : '',
     `tactics=[${Array.from(tacticsSet).join(', ')}]`,
     `inputsPresent=[${evidence.inputsPresent.join(', ')}]`,
     missingInfo.length > 0 ? `missingOrNotices=[${missingInfo.join(' ; ')}]` : '',

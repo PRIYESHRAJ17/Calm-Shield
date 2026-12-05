@@ -1335,3 +1335,63 @@ describe('Stage 02 bug-fix regressions (headline, playbook, absolute legal copy)
     assert.ok(validated.sanitized.summary.includes('Real police or CBI do not work this way.'));
   });
 });
+
+describe('Score band consistency, monotonicity, and promotion-vs-scam calibration', () => {
+  it('enforces exact non-overlapping score bands (safe 0-24, caution 25-69, high 70-100) across rules and simulated-failure', async () => {
+    const samples = [
+      { text: 'INR 450 debited from A/c XX4821. Never share OTP.', expectVerdict: 'safe' },
+      { text: 'Amazon Festive Sale: Flat 30% off appliances at https://www.amazon.in. Sale ends Sunday. Unsubscribe.', expectVerdict: 'safe' },
+      { text: 'Special offer available today at https://bit.ly/promo-check. Unsubscribe.', expectVerdict: 'caution' },
+      { text: 'CBI officer on video call: digital arrest warrant, tell nobody, send Rs 50,000 now!', expectVerdict: 'high' },
+    ];
+    for (const mode of ['rules', 'mock-fail'] as const) {
+      for (const s of samples) {
+        const res = await handleAnalyzeRequest(
+          { text: s.text, language: 'en', forceRules: mode === 'rules' },
+          mode === 'mock-fail'
+            ? { provider: new MockProvider({ 'gemini-3.1-flash-lite': 'rate-limit-429' }), skipSleep: true }
+            : { skipSleep: true },
+        );
+        assert.equal(res.status, 200);
+        const sev = res.payload.severity as 'safe' | 'caution' | 'high';
+        const score = res.payload.score as number;
+        assert.equal(sev, s.expectVerdict, `mode=${mode} text=${s.text}`);
+        if (sev === 'safe') assert.ok(score >= 0 && score <= 24, `safe score=${score}`);
+        if (sev === 'caution') assert.ok(score >= 25 && score <= 69, `caution score=${score}`);
+        if (sev === 'high') assert.ok(score >= 70 && score <= 100, `high score=${score}`);
+        const tech = res.payload.technicalDetails as { rawReasoning?: string };
+        assert.ok(String(tech?.rawReasoning || '').includes('scoreFactors=['), 'Missing scoreFactors in technical details');
+      }
+    }
+  });
+
+  it('scores monotonically as real scam evidence is added and lowers clean promotions', () => {
+    const cleanPromo = ingestRequest({
+      text: 'Myntra Weekend Sale: Up to 40% off jackets at https://www.myntra.com. Sale ends Sunday. Unsubscribe.',
+      language: 'en',
+    });
+    const mildCaution = ingestRequest({
+      text: 'Your account update is pending, check https://bit.ly/check-now.',
+      language: 'en',
+    });
+    const highScam = ingestRequest({
+      text: 'URGENT: Your account will be blocked in 10 minutes. Click https://sbi-kyc-update.com and share your OTP now!',
+      language: 'en',
+    });
+    const severeScam = ingestRequest({
+      text: 'CBI officer on video call: digital arrest warrant! Tell nobody, keep camera on, install AnyDesk, share OTP, and transfer Rs 50,000 to RBI safe account immediately!',
+      language: 'en',
+    });
+    assert.ok(cleanPromo.ok && mildCaution.ok && highScam.ok && severeScam.ok);
+    const s0 = analyzeSignals(cleanPromo.evidence);
+    const s1 = analyzeSignals(mildCaution.evidence);
+    const s2 = analyzeSignals(highScam.evidence);
+    const s3 = analyzeSignals(severeScam.evidence);
+    assert.equal(s0.isLegitPromotion, true);
+    assert.equal(s0.floorVerdict, 'safe');
+    assert.ok(s0.score <= 24);
+    assert.ok(s0.score < s1.score, `Expected ${s0.score} < ${s1.score}`);
+    assert.ok(s1.score < s2.score, `Expected ${s1.score} < ${s2.score}`);
+    assert.ok(s2.score <= s3.score, `Expected ${s2.score} <= ${s3.score}`);
+  });
+});
