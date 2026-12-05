@@ -2,25 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { APP_CONFIG } from '../config/domain';
 import { COPY } from '../config/i18n';
-import type { LanguageCode } from '../types/analysis';
 
-interface HeaderProps {
-  language: LanguageCode;
-  onLanguageChange: (lang: LanguageCode) => void;
-}
-
-const LANGUAGES: Array<{ code: LanguageCode; label: string }> = [
-  { code: 'en', label: 'EN' },
-  { code: 'hinglish', label: 'Hinglish' },
-  { code: 'hi', label: 'हिंदी' },
-];
-
-export function Header({ language, onLanguageChange }: HeaderProps) {
+export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [hiddenOnScroll, setHiddenOnScroll] = useState(false);
   const [focusInside, setFocusInside] = useState(false);
   const lastYRef = useRef(0);
-  const t = COPY[language];
+  const t = COPY;
 
   useEffect(() => {
     let ticking = false;
@@ -82,30 +70,6 @@ export function Header({ language, onLanguageChange }: HeaderProps) {
         </a>
 
         <div className="flex items-center gap-2">
-          <div
-            role="group"
-            aria-label="Language switcher"
-            className="flex items-center rounded-[8px] border border-black/10 bg-white/80 p-0.5"
-          >
-            {LANGUAGES.map((item) => {
-              const active = language === item.code;
-              return (
-                <button
-                  key={item.code}
-                  type="button"
-                  data-tick-hover="arcade"
-                  onClick={() => onLanguageChange(item.code)}
-                  aria-pressed={active}
-                  className={`cursor-pointer rounded-[6px] px-2 py-1 text-xs font-medium transition-colors duration-200 ${
-                    active ? 'bg-[#418B5C] text-white' : 'text-[#364153] hover:bg-[#E2F78C] hover:text-[#418B5C]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-
           <a
             href="#check"
             data-tick-hover="arcade"

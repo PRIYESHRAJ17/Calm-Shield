@@ -1,4 +1,4 @@
-import type { LanguageCode, TacticTag } from './types.ts';
+import type { TacticTag } from './types.ts';
 
 export interface DomainXrayItem {
   target: string;
@@ -174,10 +174,10 @@ function extractHost(raw: string): string {
 
 export function analyzeDomainXray(opts: {
   rawText: string;
-  language: LanguageCode;
+  language?: string;
   tactics?: TacticTag[];
 }): DomainXrayReport {
-  const { rawText, language, tactics = [] } = opts;
+  const { rawText, tactics = [] } = opts;
   const text = rawText || '';
   const items: DomainXrayItem[] = [];
   const seenTargets = new Set<string>();
@@ -207,30 +207,15 @@ export function analyzeDomainXray(opts: {
 
     if (SHORTENER_HOSTS.has(host)) {
       verdict = 'suspicious';
-      reason =
-        language === 'hi'
-          ? 'छोटा (shortened) लिंक असली वेबसाइट को छिपाता है।'
-          : language === 'hinglish'
-            ? 'Shortened link asli website ka address chhupata hai.'
-            : 'Shortened link hides the real destination website.';
+      reason = 'Shortened link hides the real destination website.';
     } else if (isOfficialHost(host)) {
       verdict = 'official';
-      reason =
-        language === 'hi'
-          ? 'यह आधिकारिक सरकारी या सत्यापित बैंक डोमेन से मेल खाता है।'
-          : language === 'hinglish'
-            ? 'Yeh official government ya verified bank domain se match karta hai.'
-            : 'Matches an official Indian government or verified bank domain.';
+      reason = 'Matches an official Indian government or verified bank domain.';
     } else {
       const typoTarget = findTyposquatTarget(host);
       if (typoTarget) {
         verdict = 'suspicious';
-        reason =
-          language === 'hi'
-            ? `यह पता आधिकारिक डोमेन (${defang(typoTarget)}) की नकल जैसा दिखता है।`
-            : language === 'hinglish'
-              ? `Yeh address official domain (${defang(typoTarget)}) ki spelling copy lagta hai.`
-              : `Possible typosquatted lookalike of official domain ${defang(typoTarget)}.`;
+        reason = `Possible typosquatted lookalike of official domain ${defang(typoTarget)}.`;
       } else if (
         LOOKALIKE_BRAND_ACTION_RX.test(host) ||
         /\.(gov|nic)\.in\.[a-z]{2,}$/i.test(host) ||
@@ -238,11 +223,7 @@ export function analyzeDomainXray(opts: {
       ) {
         verdict = 'suspicious';
         reason =
-          language === 'hi'
-            ? 'यह नकली या संदिग्ध डोमेन है—असली भारतीय सरकारी साइट .gov.in/.nic.in पर होती हैं।'
-            : language === 'hinglish'
-              ? 'Yeh lookalike ya risky domain hai—asli sarkari sites .gov.in/.nic.in par hoti hain.'
-              : 'Lookalike or high-risk domain impersonating a trusted brand or portal (official govt sites end in .gov.in / .nic.in).';
+          'Lookalike or high-risk domain impersonating a trusted brand or portal (official govt sites end in .gov.in / .nic.in).';
       } else {
         continue;
       }
@@ -271,12 +252,7 @@ export function analyzeDomainXray(opts: {
         target: masked,
         kind: 'email',
         verdict: 'suspicious',
-        reason:
-          language === 'hi'
-            ? 'मुफ़्त वेबमेल (Gmail/Yahoo/Outlook) का उपयोग करके सरकारी या बैंक अधिकारी बनने का दावा संदिग्ध है।'
-            : language === 'hinglish'
-              ? 'Free webmail (Gmail/Yahoo/Outlook) se police, bank ya HR ban kar email bhejna scam ka sanket hai.'
-              : 'Free webmail address claiming to represent an official agency, bank, or HR team.',
+        reason: 'Free webmail address claiming to represent an official agency, bank, or HR team.',
       });
     } else if (UPI_HANDLE_SUFFIXES.has(domainPart) && hasAuthorityOrArrest) {
       const masked = maskUpiLocal(lower);
@@ -287,11 +263,7 @@ export function analyzeDomainXray(opts: {
         kind: 'upi',
         verdict: 'suspicious',
         reason:
-          language === 'hi'
-            ? 'व्यक्तिगत यूपीआई आईडी कभी भी पुलिस, सीबीआई या आरबीआई का "वेरिफिकेशन खाता" नहीं हो सकती।'
-            : language === 'hinglish'
-              ? 'Personal UPI ID kabhi bhi police, CBI ya RBI ka "verification account" nahi ho sakta.'
-              : 'A personal/merchant UPI handle is never an official RBI, police, CBI, or court verification account.',
+          'A personal/merchant UPI handle is never an official RBI, police, CBI, or court verification account.',
       });
     }
   }
@@ -301,12 +273,7 @@ export function analyzeDomainXray(opts: {
 
   let summary = '';
   if (trimmedItems.length === 0) {
-    summary =
-      language === 'hi'
-        ? 'इनपुट में कोई स्पष्ट लिंक या ईमेल हैंडल नहीं मिला।'
-        : language === 'hinglish'
-          ? 'Input mein koi link ya email handle nahi mila.'
-          : 'No links, domains, or suspicious handles found in this text.';
+    summary = 'No links, domains, or suspicious handles found in this text.';
   } else if (hasSuspicious) {
     summary = trimmedItems
       .filter((i) => i.verdict === 'suspicious')

@@ -127,7 +127,7 @@ export const FRAUD_SHIELD_RESPONSE_SCHEMA: Schema = {
     },
     language: {
       type: Type.STRING,
-      enum: ['en', 'hinglish', 'hi'],
+      enum: ['en'],
     },
   },
   required: [

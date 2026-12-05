@@ -3,22 +3,19 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Lock } from 'lucide-react';
 import { PRIVACY_SCOPES } from '../config/domain';
 import { COPY } from '../config/i18n';
-import type { LanguageCode } from '../types/analysis';
 import { PatternCylinder, PatternSplit } from './InteractivePatterns';
 import { PopCard, RevealLine } from './MotionPrimitives';
 
 interface ScopedPrivacyCardProps {
-  language: LanguageCode;
   scopeStates?: Record<string, boolean>;
   onToggleScope?: (id: string, locked?: boolean) => void;
 }
 
 export function ScopedPrivacyCard({
-  language,
   scopeStates,
   onToggleScope,
 }: ScopedPrivacyCardProps) {
-  const t = COPY[language];
+  const t = COPY;
   const [localStates, setLocalStates] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(PRIVACY_SCOPES.map((s) => [s.id, s.defaultEnabled])),
   );
@@ -118,7 +115,7 @@ export function ScopedPrivacyCard({
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             {PRIVACY_SCOPES.map((item) => {
               const enabled = Boolean(states[item.id]);
-              const badge = enabled ? item.badgeActive[language] : item.badgeOff[language];
+              const badge = enabled ? item.badgeActive : item.badgeOff;
 
               return (
                 <div
@@ -127,7 +124,7 @@ export function ScopedPrivacyCard({
                 >
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-[#2A3241]">{item.title[language]}</p>
+                      <p className="text-sm font-semibold text-[#2A3241]">{item.title}</p>
                       <span
                         className={`font-mono-meta rounded-[6px] px-2 py-0.5 text-[10px] uppercase ${
                           enabled
@@ -139,7 +136,7 @@ export function ScopedPrivacyCard({
                       </span>
                     </div>
                     <p className="text-xs leading-relaxed text-[#757A85]">
-                      {item.description[language]}
+                      {item.description}
                     </p>
                   </div>
 
@@ -160,7 +157,7 @@ export function ScopedPrivacyCard({
                       role="switch"
                       data-tick-hover="arcade"
                       aria-checked={enabled}
-                      aria-label={item.title[language]}
+                      aria-label={item.title}
                       disabled={item.locked}
                       onClick={() => toggleScope(item.id, item.locked)}
                       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border p-0.5 transition-colors ${

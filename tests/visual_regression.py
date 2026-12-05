@@ -20,13 +20,7 @@ VIEWPORTS = [
     ("390x844", 390, 844),
 ]
 
-LANGUAGES = [
-    ("en", "EN"),
-    ("hinglish", "Hinglish"),
-    ("hi", "हिंदी"),
-]
-
-# Preset button index order in SCENARIO_PRESETS: 0=high, 1=caution, 2=safe
+# English-only UI: verify all 3 severities (high, caution, safe) at 1280x800
 SEVERITIES = [
     ("high", 0),
     ("caution", 1),
@@ -182,7 +176,7 @@ def run_capture(mode: str, url: str) -> int:
                 }
                 context.close()
 
-            # Test all 3 languages x 3 severities at 1280x800
+            # Test all 3 severities in English at 1280x800
             context = browser.new_context(
                 viewport={"width": 1280, "height": 800},
                 reduced_motion="reduce",
@@ -213,40 +207,33 @@ def run_capture(mode: str, url: str) -> int:
             page.evaluate("document.fonts && document.fonts.ready")
             page.wait_for_timeout(300)
 
-            for lang_code, lang_label in LANGUAGES:
-                lang_btn = page.locator(
-                    f'div[aria-label="Language switcher"] button:has-text("{lang_label}")'
+            for sev_name, preset_idx in SEVERITIES:
+                # Preset buttons inside #check
+                preset_btns = page.locator("#check form > div:last-child button")
+                preset_btns.nth(preset_idx).scroll_into_view_if_needed()
+                preset_btns.nth(preset_idx).click()
+
+                # Wait for result card to settle (950ms min spinner + live API / 25s client fallback)
+                page.wait_for_timeout(1100)
+                page.wait_for_selector(
+                    'button:has-text("Inspect Technical Details")',
+                    timeout=28000,
                 )
-                lang_btn.click()
-                page.wait_for_timeout(200)
+                page.wait_for_timeout(350)
 
-                for sev_name, preset_idx in SEVERITIES:
-                    # Preset buttons inside #check
-                    preset_btns = page.locator("#check form > div:last-child button")
-                    preset_btns.nth(preset_idx).scroll_into_view_if_needed()
-                    preset_btns.nth(preset_idx).click()
+                verdict_snap = collect_verdict_snapshot(page)
+                verdict_col = page.locator("#check").locator("..").locator("xpath=following-sibling::div[1]")
+                shot_path = out_dir / f"verdict_en_{sev_name}.png"
+                verdict_col.screenshot(path=str(shot_path), animations="disabled")
 
-                    # Wait for result card to settle (950ms min spinner + live API / 25s client fallback)
-                    page.wait_for_timeout(1100)
-                    page.wait_for_selector(
-                        'button:has-text("Inspect Technical Details"), button:has-text("Technical Details Dekhein"), button:has-text("तकनीकी विवरण देखें")',
-                        timeout=28000,
+                if verdict_snap.get("overflowPx", 1) > 0:
+                    failures.append(
+                        f"Overflow in verdict en/{sev_name}: {verdict_snap['overflowPx']}px"
                     )
-                    page.wait_for_timeout(350)
+                if not verdict_snap.get("found"):
+                    failures.append(f"Verdict card missing in en/{sev_name}")
 
-                    verdict_snap = collect_verdict_snapshot(page)
-                    verdict_col = page.locator("#check").locator("..").locator("xpath=following-sibling::div[1]")
-                    shot_path = out_dir / f"verdict_{lang_code}_{sev_name}.png"
-                    verdict_col.screenshot(path=str(shot_path), animations="disabled")
-
-                    if verdict_snap.get("overflowPx", 1) > 0:
-                        failures.append(
-                            f"Overflow in verdict {lang_code}/{sev_name}: {verdict_snap['overflowPx']}px"
-                        )
-                    if not verdict_snap.get("found"):
-                        failures.append(f"Verdict card missing in {lang_code}/{sev_name}")
-
-                    report["verdicts"][f"{lang_code}_{sev_name}"] = verdict_snap
+                report["verdicts"][f"en_{sev_name}"] = verdict_snap
 
             if console_errors:
                 failures.append(f"Verdict flow console errors: {console_errors}")
@@ -293,19 +280,18 @@ def run_capture(mode: str, url: str) -> int:
             if diff_pct > 2.0:
                 failures.append(f"Landing pixel diff too high at {vp_name}: {diff_pct}%")
 
-        for lang_code, _ in LANGUAGES:
-            for sev_name, _ in SEVERITIES:
-                key = f"{lang_code}_{sev_name}"
-                b_v = base_report["verdicts"][key]
-                c_v = report["verdicts"][key]
-                if b_v["width"] != c_v["width"]:
-                    failures.append(f"Verdict card width changed for {key}: {b_v['width']} -> {c_v['width']}")
-                if b_v["headingTag"] != c_v["headingTag"]:
-                    failures.append(f"Verdict heading tag changed for {key}")
-                if b_v["tileCount"] != c_v["tileCount"]:
-                    failures.append(f"Verdict tile count changed for {key}: {b_v['tileCount']} -> {c_v['tileCount']}")
-                if not c_v["hasRing"]:
-                    failures.append(f"Verdict risk ring missing for {key}")
+        for sev_name, _ in SEVERITIES:
+            key = f"en_{sev_name}"
+            b_v = base_report["verdicts"][key]
+            c_v = report["verdicts"][key]
+            if b_v["width"] != c_v["width"]:
+                failures.append(f"Verdict card width changed for {key}: {b_v['width']} -> {c_v['width']}")
+            if b_v["headingTag"] != c_v["headingTag"]:
+                failures.append(f"Verdict heading tag changed for {key}")
+            if b_v["tileCount"] != c_v["tileCount"]:
+                failures.append(f"Verdict tile count changed for {key}: {b_v['tileCount']} -> {c_v['tileCount']}")
+            if not c_v["hasRing"]:
+                failures.append(f"Verdict risk ring missing for {key}")
 
         snap_file.write_text(json.dumps(report, indent=2), encoding="utf-8")
 

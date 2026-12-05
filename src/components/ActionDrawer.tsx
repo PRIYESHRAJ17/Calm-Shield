@@ -4,10 +4,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, ShieldAlert, X } from 'lucide-react';
 import { COPY } from '../config/i18n';
 import { formatTimer } from '../lib/mediaUtils';
-import type { AnalysisResult, LanguageCode } from '../types/analysis';
+import type { AnalysisResult } from '../types/analysis';
 
 interface ActionDrawerProps {
-  language: LanguageCode;
   result: AnalysisResult | null;
   drawerOpen: boolean;
   onCloseDrawer: () => void;
@@ -17,7 +16,6 @@ interface ActionDrawerProps {
 }
 
 export function ActionDrawer({
-  language,
   result,
   drawerOpen,
   onCloseDrawer,
@@ -25,7 +23,7 @@ export function ActionDrawer({
   onCloseFocus,
   cooldownLeft,
 }: ActionDrawerProps) {
-  const t = COPY[language];
+  const t = COPY;
   const [stepIndex, setStepIndex] = useState(0);
   const [completed, setCompleted] = useState(false);
 

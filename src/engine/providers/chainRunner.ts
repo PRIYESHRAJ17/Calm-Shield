@@ -114,15 +114,15 @@ export async function runProviderChain(opts: {
       if (resp.ok) {
         const fallbackQuestions =
           pack.id === 'generalFraudShield'
-            ? SITUATION_QUESTION_BANK[signals.detectedSituation][evidence.language]
-            : pack.questionStrategy[evidence.language];
+            ? SITUATION_QUESTION_BANK[signals.detectedSituation]
+            : pack.questionStrategy;
         const hasMedia = Boolean(
           evidence.hasAudio ||
             evidence.hasImage ||
             evidence.hasVideoFrames ||
             evidence.hasInlineVideoWithAudio,
         );
-        const validation = validateModelOutput(resp.raw, evidence.language, {
+        const validation = validateModelOutput(resp.raw, 'en', {
           fallbackTestQuestions: fallbackQuestions,
           hasMedia,
         });

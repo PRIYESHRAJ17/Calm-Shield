@@ -1,4 +1,4 @@
-export type LanguageCode = 'en' | 'hinglish' | 'hi';
+export type LanguageCode = 'en';
 
 export type Verdict = 'safe' | 'caution' | 'high';
 
@@ -81,7 +81,7 @@ export interface EvidenceAttachment {
 
 export interface AnalyzeRequestInput {
   text?: string;
-  language?: LanguageCode;
+  language?: string;
   packId?: PackId;
   transcript?: string;
   attachments?: EvidenceAttachment[];
@@ -116,7 +116,7 @@ export interface SignalMatch {
   tactic: TacticTag;
   weight: number;
   matchedTerms: string[];
-  label: Record<LanguageCode, string>;
+  label: string;
 }
 
 export interface CounterSignalMatch {
@@ -135,7 +135,7 @@ export interface SignalReport {
   counterSignals: CounterSignalMatch[];
   hardTriggers: string[];
   calibrationSafeOverride: boolean;
-  plainReasons: Record<LanguageCode, string[]>;
+  plainReasons: string[];
 }
 
 export interface ObservationItem {
@@ -151,9 +151,9 @@ export interface DeepfakeAssessment {
 
 export interface OfficialContact {
   id: ContactId;
-  name: Record<LanguageCode, string>;
+  name: string;
   channel: string;
-  whenToUse: Record<LanguageCode, string>;
+  whenToUse: string;
   href?: string;
 }
 
@@ -228,22 +228,22 @@ export interface PackPromptBlocks {
 export interface PackPreset {
   id: string;
   severityHint: Verdict;
-  label: Record<LanguageCode, string>;
-  text: Record<LanguageCode, string>;
+  label: string;
+  text: string;
 }
 
 export interface Pack {
   id: PackId;
-  title: Record<LanguageCode, string>;
+  title: string;
   userPersona: string;
   allowedSituations: Situation[];
   signalWeightOverrides?: Partial<Record<TacticTag, number>>;
   promptBlocks: PackPromptBlocks;
   schemaExtrasHint?: string;
-  questionStrategy: Record<LanguageCode, [string, string]>;
+  questionStrategy: [string, string];
   presets: PackPreset[];
   uiCopy: {
-    idleSubtitle: Record<LanguageCode, string>;
+    idleSubtitle: string;
   };
 }
 

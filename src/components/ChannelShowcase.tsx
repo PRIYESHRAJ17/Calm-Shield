@@ -2,41 +2,32 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { COPY } from '../config/i18n';
-import type { LanguageCode } from '../types/analysis';
 import { PopCard, RevealLine } from './MotionPrimitives';
 
 interface ChannelTabItem {
   id: string;
-  label: Record<LanguageCode, string>;
+  label: string;
   bgOuter: string;
   bgArc: string;
   badgeColor: string;
-  promptQuote: Record<LanguageCode, string>;
-  verdictTitle: Record<LanguageCode, string>;
+  promptQuote: string;
+  verdictTitle: string;
   metrics: Array<{ label: string; value: string }>;
   subFeatures: Array<{
-    title: Record<LanguageCode, string>;
-    desc: Record<LanguageCode, string>;
+    title: string;
+    desc: string;
   }>;
 }
 
 const CHANNEL_TABS: ChannelTabItem[] = [
   {
     id: 'messages',
-    label: { en: 'Messages & Links', hinglish: 'Messages & Links', hi: 'संदेश और लिंक' },
+    label: 'Messages & Links',
     bgOuter: '#FFC3DF',
     bgArc: '#E9786B',
     badgeColor: '#418B5C',
-    promptQuote: {
-      en: '“Confirm within 10 minutes or access closes permanently.”',
-      hinglish: '“10 minute mein confirm karo warna band ho jayega.”',
-      hi: '“10 मिनट में पुष्टि करें वरना हमेशा के लिए बंद हो जाएगा।”',
-    },
-    verdictTitle: {
-      en: 'Calm verdict ready for review',
-      hinglish: 'Saaf verdict review ke liye ready',
-      hi: 'समीक्षा के लिए स्पष्ट परिणाम तैयार',
-    },
+    promptQuote: '“Confirm within 10 minutes or access closes permanently.”',
+    verdictTitle: 'Calm verdict ready for review',
     metrics: [
       { label: 'PACE', value: 'Pause 90s' },
       { label: 'TONE', value: 'Rushed' },
@@ -44,171 +35,79 @@ const CHANNEL_TABS: ChannelTabItem[] = [
     ],
     subFeatures: [
       {
-        title: {
-          en: 'Spot artificial urgency instantly',
-          hinglish: 'Nakli jaldbaazi turant pakdein',
-          hi: 'कृत्रिम जल्दबाज़ी तुरंत पहचानें',
-        },
-        desc: {
-          en: 'Separates real deadlines from high-pressure phrasing before anyone clicks or replies.',
-          hinglish: 'Click ya reply karne se pehle sach aur pressure tactics ko alag karke dikhata hai.',
-          hi: 'क्लिक या जवाब देने से पहले वास्तविक समय-सीमा और दबाव वाली भाषा को अलग करता है।',
-        },
+        title: 'Spot artificial urgency instantly',
+        desc: 'Separates real deadlines from high-pressure phrasing before anyone clicks or replies.',
       },
       {
-        title: {
-          en: 'Plain-language summaries',
-          hinglish: 'Aasan bhasha mein summary',
-          hi: 'सरल भाषा में सारांश',
-        },
-        desc: {
-          en: 'Explains why something looks unusual without confusing technical terms.',
-          hinglish: 'Bina mushkil technical terms ke saaf wajah batata hai.',
-          hi: 'बिना कठिन तकनीकी शब्दों के सरल भाषा में कारण समझाता है।',
-        },
+        title: 'Plain-language summaries',
+        desc: 'Explains why something looks unusual without confusing technical terms.',
       },
       {
-        title: {
-          en: 'Safe control calibration',
-          hinglish: 'Safe control balance',
-          hi: 'संतुलित सुरक्षित पहचान',
-        },
-        desc: {
-          en: 'Routine messages stay green so everyday notifications never cause false panic.',
-          hinglish: 'Normal messages green rehte hain taaki har alert par ghabrahat na ho.',
-          hi: 'सामान्य संदेश हरे रहते हैं ताकि रोज़ाना की सूचनाओं पर अनावश्यक घबराहट न हो।',
-        },
+        title: 'Safe control calibration',
+        desc: 'Routine messages stay green so everyday notifications never cause false panic.',
       },
     ],
   },
   {
     id: 'voice',
-    label: { en: 'Voice & Calls', hinglish: 'Voice & Calls', hi: 'आवाज़ और कॉल' },
+    label: 'Voice & Calls',
     bgOuter: '#E9F7FF',
     bgArc: '#9FDBFF',
     badgeColor: '#1C91FF',
-    promptQuote: {
-      en: 'Live speakerphone audio · 00:18s captured',
-      hinglish: 'Live speakerphone audio · 00:18s record hua',
-      hi: 'लाइव स्पीकरफ़ोन ऑडियो · 00:18s रिकॉर्ड',
-    },
-    verdictTitle: {
-      en: 'Read aloud in English or Hindi',
-      hinglish: 'English ya Hindi mein bolkar sunayein',
-      hi: 'अंग्रेज़ी या हिंदी में सुनें',
-    },
+    promptQuote: 'Live speakerphone audio · 00:18s captured',
+    verdictTitle: 'Read aloud in plain English',
     metrics: [
       { label: 'AUDIO', value: 'Live Mic' },
-      { label: 'READOUT', value: 'EN / HI' },
+      { label: 'READOUT', value: 'English' },
       { label: 'GATE', value: 'Hold 1.2s' },
     ],
     subFeatures: [
       {
-        title: {
-          en: 'Hands-free speaker capture',
-          hinglish: 'Bina typing ke speaker capture',
-          hi: 'बिना टाइपिंग के स्पीकर रिकॉर्डिंग',
-        },
-        desc: {
-          en: 'Built for people who cannot type while on a stressful call—just tap Record Voice.',
-          hinglish: 'Call ke beech typing ki zaroorat nahi—bas Record Voice dabaein.',
-          hi: 'कॉल के दौरान टाइप करने की ज़रूरत नहीं—बस रिकॉर्ड बटन दबाएं।',
-        },
+        title: 'Hands-free speaker capture',
+        desc: 'Built for people who cannot type while on a stressful call—just tap Record Voice.',
       },
       {
-        title: {
-          en: 'Spoken guidance back to you',
-          hinglish: 'Bolkar wapas salah sunayein',
-          hi: 'बोलकर स्पष्ट मार्गदर्शन सुनें',
-        },
-        desc: {
-          en: 'Reads the calm next instruction aloud so elders do not need to squint at small screens.',
-          hinglish: 'Buzurgon ke liye saaf awaaz mein agla kadam padhkar sunata hai.',
-          hi: 'बुज़ुर्गों के लिए शांत आवाज़ में अगला सही कदम पढ़कर सुनाता है।',
-        },
+        title: 'Spoken guidance back to you',
+        desc: 'Reads the calm next instruction aloud so elders do not need to squint at small screens.',
       },
       {
-        title: {
-          en: 'Audio file fallback',
-          hinglish: 'Audio file upload support',
-          hi: 'ऑडियो फ़ाइल अपलोड विकल्प',
-        },
-        desc: {
-          en: 'Supports MP3, WAV, OGG, and voice notes directly if microphone access is unavailable.',
-          hinglish: 'Mic band ho toh seedha MP3, WAV ya voice note upload karein.',
-          hi: 'माइक उपलब्ध न होने पर सीधे ऑडियो फ़ाइल या वॉइस नोट अपलोड करें।',
-        },
+        title: 'Audio file fallback',
+        desc: 'Supports MP3, WAV, OGG, and voice notes directly if microphone access is unavailable.',
       },
     ],
   },
   {
     id: 'visuals',
-    label: { en: 'Images & Video', hinglish: 'Images & Video', hi: 'फ़ोटो और वीडियो' },
+    label: 'Images & Video',
     bgOuter: '#F0FBBD',
     bgArc: '#418B5C',
     badgeColor: '#418B5C',
-    promptQuote: {
-      en: '4 video keyframes sampled + screenshot OCR ready',
-      hinglish: '4 video frames + screenshot check ready',
-      hi: '4 वीडियो फ़्रेम + स्क्रीनशॉट जांच तैयार',
-    },
-    verdictTitle: {
-      en: 'Inspects text and visual cues together',
-      hinglish: 'Text aur visual sanket saath check honge',
-      hi: 'टेक्स्ट और दृश्य संकेतों की एक साथ जांच',
-    },
+    promptQuote: '4 video keyframes sampled + screenshot OCR ready',
+    verdictTitle: 'Inspects text and visual cues together',
     metrics: [
       { label: 'FRAMES', value: '4 Keyframes' },
-      { label: 'OCR', value: 'Multilingual' },
+      { label: 'OCR', value: 'Text + Visual' },
       { label: 'HASH', value: 'SHA-256' },
     ],
     subFeatures: [
       {
-        title: {
-          en: 'Client-side video frame sampler',
-          hinglish: 'Browser mein video frame extraction',
-          hi: 'ब्राउज़र में वीडियो फ़्रेम जांच',
-        },
-        desc: {
-          en: 'Automatically extracts sharp JPEG keyframes from MP4/WebM/MOV clips for multimodal review.',
-          hinglish: 'MP4/MOV video se seedha keyframes nikal kar multimodal AI ko bhejta hai.',
-          hi: 'वीडियो क्लिप से स्वतः मुख्य फ़्रेम निकालकर मल्टीमॉडल जांच के लिए भेजता है।',
-        },
+        title: 'Client-side video frame sampler',
+        desc: 'Automatically extracts sharp JPEG keyframes from MP4/WebM/MOV clips for multimodal review.',
       },
       {
-        title: {
-          en: 'Drag-and-drop screenshot intake',
-          hinglish: 'Screenshot drag-and-drop check',
-          hi: 'स्क्रीनशॉट ड्रैग-एंड-ड्रॉप जांच',
-        },
-        desc: {
-          en: 'Drop any PNG/JPG/WEBP screenshot without cropping or copying text manually.',
-          hinglish: 'Bina text copy kiye seedha screenshot drop karke check karein.',
-          hi: 'टेक्स्ट कॉपी किए बिना सीधे स्क्रीनशॉट जोड़कर जांच करें।',
-        },
+        title: 'Drag-and-drop screenshot intake',
+        desc: 'Drop any PNG/JPG/WEBP screenshot without cropping or copying text manually.',
       },
       {
-        title: {
-          en: 'Cryptographic payload verification',
-          hinglish: 'Real SHA-256 verification hash',
-          hi: 'वास्तविक SHA-256 सत्यापन हैश',
-        },
-        desc: {
-          en: 'Computes a real SHA-256 digest of your shared input inside the browser.',
-          hinglish: 'Aapke shared input ka real SHA-256 hash browser mein generate hota hai.',
-          hi: 'साझा की गई सामग्री का वास्तविक SHA-256 हैश ब्राउज़र में तैयार होता है।',
-        },
+        title: 'Cryptographic payload verification',
+        desc: 'Computes a real SHA-256 digest of your shared input inside the browser.',
       },
     ],
   },
 ];
 
-interface ChannelShowcaseProps {
-  language: LanguageCode;
-}
-
-export function ChannelShowcase({ language }: ChannelShowcaseProps) {
-  const t = COPY[language];
+export function ChannelShowcase() {
+  const t = COPY;
   const prefersReduced = useReducedMotion();
   const [activeTabId, setActiveTabId] = useState<string>(CHANNEL_TABS[0].id);
   const [hoveredTabId, setHoveredTabId] = useState<string | null>(null);
@@ -294,7 +193,7 @@ export function ChannelShowcase({ language }: ChannelShowcaseProps) {
                     }`}
                   />
                 )}
-                <span className="relative z-10">{tab.label[language]}</span>
+                <span className="relative z-10">{tab.label}</span>
               </button>
             );
           })}
@@ -341,11 +240,11 @@ export function ChannelShowcase({ language }: ChannelShowcaseProps) {
                           className="h-2.5 w-2.5 rounded-full"
                         />
                         <span className="font-mono-meta text-[11px] uppercase text-[#757A85]">
-                          {currentTab.label[language]}
+                          {currentTab.label}
                         </span>
                       </div>
                       <p className="mt-2 text-sm font-medium text-[#2A3241]">
-                        {currentTab.promptQuote[language]}
+                        {currentTab.promptQuote}
                       </p>
                     </motion.div>
 
@@ -356,7 +255,7 @@ export function ChannelShowcase({ language }: ChannelShowcaseProps) {
                       className="relative rounded-[14px] border border-black/8 bg-white p-4"
                     >
                       <p className="text-xs font-semibold text-[#418B5C]">
-                        {currentTab.verdictTitle[language]}
+                        {currentTab.verdictTitle}
                       </p>
                       <div className="mt-3 grid grid-cols-3 gap-2">
                         {currentTab.metrics.map((m) => (
@@ -416,7 +315,7 @@ export function ChannelShowcase({ language }: ChannelShowcaseProps) {
                         active ? 'text-[#2A3241]' : 'text-black/35 hover:text-[#364153]'
                       }`}
                     >
-                      {feat.title[language]}
+                      {feat.title}
                     </span>
                     <ArrowRight
                       className={`h-4 w-4 shrink-0 transition-opacity ${
@@ -437,7 +336,7 @@ export function ChannelShowcase({ language }: ChannelShowcaseProps) {
                       >
                         <div className="mt-2.5 pr-6">
                           <p className="text-sm leading-relaxed text-[#364153] sm:text-base">
-                            {feat.desc[language]}
+                            {feat.desc}
                           </p>
                           <div className="mt-4 h-[2px] w-full overflow-hidden bg-black/8">
                             {!isHovering && !prefersReduced ? (

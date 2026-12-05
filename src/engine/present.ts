@@ -1,5 +1,5 @@
 import type { AnalysisResult, GuidedActionStep, SignalTile } from '../types/analysis.ts';
-import type { Evidence, FinalResult, LanguageCode } from './types.ts';
+import type { Evidence, FinalResult } from './types.ts';
 
 function verdictTone(verdict: FinalResult['verdict']): SignalTile['tone'] {
   if (verdict === 'high') return 'danger';
@@ -8,54 +8,36 @@ function verdictTone(verdict: FinalResult['verdict']): SignalTile['tone'] {
 }
 
 function buildSignalTiles(final: FinalResult, evidence: Evidence): SignalTile[] {
-  const lang: LanguageCode = final.language;
-
   const urgencyTile: SignalTile =
     final.verdict === 'high'
       ? {
-          label: lang === 'hi' ? 'जोखिम स्तर' : lang === 'hinglish' ? 'Risk Level' : 'Risk Level',
-          value: lang === 'hi' ? 'उच्च · तुरंत रुकें' : lang === 'hinglish' ? 'High · Abhi Rukein' : 'High · Pause Now',
+          label: 'Risk Level',
+          value: 'High · Pause Now',
           tone: 'danger',
         }
       : final.verdict === 'caution'
         ? {
-            label: lang === 'hi' ? 'जोखिम स्तर' : lang === 'hinglish' ? 'Risk Level' : 'Risk Level',
-            value: lang === 'hi' ? 'संदिग्ध · जांचें' : lang === 'hinglish' ? 'Verify Karein' : 'Needs Review',
+            label: 'Risk Level',
+            value: 'Needs Review',
             tone: 'caution',
           }
         : {
-            label: lang === 'hi' ? 'जोखिम स्तर' : lang === 'hinglish' ? 'Risk Level' : 'Risk Level',
-            value: lang === 'hi' ? 'सामान्य / शांत' : lang === 'hinglish' ? 'Normal / Shant' : 'Calm / Routine',
+            label: 'Risk Level',
+            value: 'Calm / Routine',
             tone: 'safe',
           };
 
   const mediaValue =
     final.deepfakeAssessment.level === 'cannot_assess'
-      ? lang === 'hi'
-        ? 'केवल टेक्स्ट/फ़ोटो'
-        : lang === 'hinglish'
-          ? 'Media limits hain'
-          : 'Cannot assess media'
+      ? 'Cannot assess media'
       : final.deepfakeAssessment.level === 'strong_cues'
-        ? lang === 'hi'
-          ? 'मज़बूत संकेत (निश्चित नहीं)'
-          : lang === 'hinglish'
-            ? 'Strong cues (not proof)'
-            : 'Strong cues (not proof)'
+        ? 'Strong cues (not proof)'
         : final.deepfakeAssessment.level === 'some_cues'
-          ? lang === 'hi'
-            ? 'कुछ संकेत मिले'
-            : lang === 'hinglish'
-              ? 'Kuch cues mile'
-              : 'Some cues noted'
-          : lang === 'hi'
-            ? 'कोई स्पष्ट नकल संकेत नहीं'
-            : lang === 'hinglish'
-              ? 'No clear cues'
-              : 'No strong cues';
+          ? 'Some cues noted'
+          : 'No strong cues';
 
   const mediaTile: SignalTile = {
-    label: lang === 'hi' ? 'मीडिया जांच' : lang === 'hinglish' ? 'Media Check' : 'Media Cues',
+    label: 'Media Cues',
     value: mediaValue,
     tone:
       final.deepfakeAssessment.level === 'strong_cues'
@@ -66,7 +48,7 @@ function buildSignalTiles(final: FinalResult, evidence: Evidence): SignalTile[] 
   };
 
   const sourceTile: SignalTile = {
-    label: lang === 'hi' ? 'माध्यम / स्रोत' : lang === 'hinglish' ? 'Channel / Source' : 'Input & Engine',
+    label: 'Input & Engine',
     value: `${evidence.inputModeLabel} · ${final.source}`,
     tone: 'neutral',
   };
@@ -82,7 +64,6 @@ export function presentToUI(opts: {
   id?: string;
 }): AnalysisResult & { engineMeta: FinalResult } {
   const { final, evidence, latencyMs, payloadSha256, id } = opts;
-  const lang = final.language;
 
   const extras = (final.extras || {}) as Record<string, unknown>;
   const playbook = extras.playbook as { summaryLine?: string } | undefined;
@@ -130,23 +111,13 @@ export function presentToUI(opts: {
       detail: step.detail,
     })),
     {
-      title:
-        lang === 'hi'
-          ? 'कॉलर को जांचने के 2 प्रश्न'
-          : lang === 'hinglish'
-            ? 'Caller ko test karne ke 2 sawaal'
-            : '2 questions to test the caller',
+      title: '2 questions to test the caller',
       detail: `Q1: ${final.testQuestions[0]}\nQ2: ${final.testQuestions[1]}`,
     },
     ...(exitLines.length > 0
       ? [
           {
-            title:
-              lang === 'hi'
-                ? 'कॉल काटने के विनम्र वाक्य (Exit Lines)'
-                : lang === 'hinglish'
-                  ? 'Call kaatne ke polite sentences (Exit Lines)'
-                  : 'Copyable exit lines (say this & hang up)',
+            title: 'Copyable exit lines (say this & hang up)',
             detail: exitLines.map((l, i) => `${i + 1}. "${l}"`).join('\n'),
           },
         ]
@@ -154,12 +125,7 @@ export function presentToUI(opts: {
     ...(playbook?.summaryLine
       ? [
           {
-            title:
-              lang === 'hi'
-                ? 'धोखाधड़ी स्क्रिप्ट ट्रैकर (Playbook)'
-                : lang === 'hinglish'
-                  ? 'Scam Script Match (Playbook)'
-                  : 'Scam playbook tracker',
+            title: 'Scam playbook tracker',
             detail: playbook.summaryLine,
           },
         ]
@@ -175,12 +141,7 @@ export function presentToUI(opts: {
     ...(identityMismatch?.detected && identityMismatch.explanation
       ? [
           {
-            title:
-              lang === 'hi'
-                ? 'पहचान बनाम माध्यम बेमेल'
-                : lang === 'hinglish'
-                  ? 'Identity vs Channel Mismatch'
-                  : 'Identity vs channel mismatch',
+            title: 'Identity vs channel mismatch',
             detail: identityMismatch.explanation,
           },
         ]
@@ -188,12 +149,7 @@ export function presentToUI(opts: {
     ...(domainXray?.items && domainXray.items.length > 0
       ? [
           {
-            title:
-              lang === 'hi'
-                ? 'लिंक और हैंडल एक्स-रे (Domain X-Ray)'
-                : lang === 'hinglish'
-                  ? 'Link & Handle X-Ray'
-                  : 'Domain & handle X-Ray',
+            title: 'Domain & handle X-Ray',
             detail: domainXray.items
               .map((item) => `[${item.verdict.toUpperCase()}] ${item.target} — ${item.reason}`)
               .join('\n'),
@@ -203,12 +159,7 @@ export function presentToUI(opts: {
     ...(authorityCheck?.howTheyContact && authorityCheck?.neverAsk
       ? [
           {
-            title:
-              lang === 'hi'
-                ? `असली प्रक्रिया जांच (${authorityCheck.claimedLabel})`
-                : lang === 'hinglish'
-                  ? `Asli Authority Check (${authorityCheck.claimedLabel})`
-                  : `Authority reality check (${authorityCheck.claimedLabel})`,
+            title: `Authority reality check (${authorityCheck.claimedLabel})`,
             detail: `${authorityCheck.howTheyContact} ${authorityCheck.neverAsk}`,
           },
         ]
@@ -216,12 +167,7 @@ export function presentToUI(opts: {
     ...(hookAnatomy.length > 0
       ? [
           {
-            title:
-              lang === 'hi'
-                ? 'यह दबाव क्यों बनाया जाता है (Hook Anatomy)'
-                : lang === 'hinglish'
-                  ? 'Scammers yeh panic hook kyun use karte hain'
-                  : 'Hook anatomy — why they use these tactics',
+            title: 'Hook anatomy — why they use these tactics',
             detail: hookAnatomy.map((h) => `• ${h.label}: ${h.whyUsed}`).join('\n'),
           },
         ]
@@ -229,12 +175,7 @@ export function presentToUI(opts: {
     ...(escalationTimeline?.detected && escalationTimeline.turns?.length
       ? [
           {
-            title:
-              lang === 'hi'
-                ? 'मैसेज बढ़ने का क्रम (Escalation Timeline)'
-                : lang === 'hinglish'
-                  ? 'Message Escalation Timeline'
-                  : 'Escalation timeline',
+            title: 'Escalation timeline',
             detail: escalationTimeline.turns
               .map((turn) => `Step ${turn.step} (${turn.summary}): "${turn.excerpt}"`)
               .join('\n'),
@@ -244,45 +185,25 @@ export function presentToUI(opts: {
     ...(visualChecklist.length > 0
       ? [
           {
-            title:
-              lang === 'hi'
-                ? 'स्क्रीनशॉट / वीडियो जांच सूची'
-                : lang === 'hinglish'
-                  ? 'Screenshot / Video Visual Checklist'
-                  : 'Visual inspection checklist',
+            title: 'Visual inspection checklist',
             detail: visualChecklist.map((v, i) => `${i + 1}. ${v}`).join('\n'),
           },
         ]
       : []),
     {
-      title:
-        lang === 'hi'
-          ? 'आधिकारिक सहायता संपर्क'
-          : lang === 'hinglish'
-            ? 'Official Madad Contacts'
-            : 'Verified official channels',
+      title: 'Verified official channels',
       detail: final.contacts
-        .map((c) => `${c.name[lang]}: ${c.channel} — ${c.whenToUse[lang]}`)
+        .map((c) => `${c.name}: ${c.channel} — ${c.whenToUse}`)
         .join(' | '),
     },
     {
-      title:
-        lang === 'hi'
-          ? 'परिवार को भेजने वाला संदेश'
-          : lang === 'hinglish'
-            ? 'Family ko bhejne wala message'
-            : 'Ready-to-send family message',
+      title: 'Ready-to-send family message',
       detail: final.familyShareText,
     },
     ...(forwardSafeWarning
       ? [
           {
-            title:
-              lang === 'hi'
-                ? 'फ़ॉरवर्ड-सुरक्षित चेतावनी (<280 अक्षर)'
-                : lang === 'hinglish'
-                  ? 'Forward-Safe Family Warning (<280 chars)'
-                  : 'Forward-safe group warning (<280 chars)',
+            title: 'Forward-safe group warning (<280 chars)',
             detail: forwardSafeWarning,
           },
         ]
@@ -290,12 +211,7 @@ export function presentToUI(opts: {
     ...(final.verdict !== 'safe' && reportDraft
       ? [
           {
-            title:
-              lang === 'hi'
-                ? '1930 / cybercrime.gov.in रिपोर्ट ड्राफ़्ट (PII सुरक्षित)'
-                : lang === 'hinglish'
-                  ? '1930 / cybercrime.gov.in Report Draft (PII Masked)'
-                  : '1930 / cybercrime.gov.in report draft (PII-masked)',
+            title: '1930 / cybercrime.gov.in report draft (PII-masked)',
             detail: [
               `What: ${reportDraft.whatHappened}`,
               `When: ${reportDraft.when}`,

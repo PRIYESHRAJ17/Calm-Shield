@@ -46,7 +46,7 @@ const DRILLS: DrillSpec[] = [
     drillName: '3. Elderly Panic-Call Co-Pilot',
     packId: 'elderCopilot',
     psContext:
-      'Problem Statement: Build an ultra-calm Grade-6 co-pilot for elderly non-tech-savvy users under live phone pressure in EN/Hinglish/Hindi.',
+      'Problem Statement: Build an ultra-calm Grade-6 co-pilot for elderly non-tech-savvy users under live phone pressure in plain English.',
     tagFilter: 'elder',
   },
   {
@@ -60,7 +60,7 @@ const DRILLS: DrillSpec[] = [
     drillName: '5. Hybrid Link / KYC / UPI QR Scam Shield',
     packId: 'generalFraudShield',
     psContext:
-      'Problem Statement: Detect fake FASTag, electricity, KYC, APK, and QR-to-receive links in Hinglish/Hindi/English with zero false alarms on real bank alerts.',
+      'Problem Statement: Detect fake FASTag, electricity, KYC, APK, and QR-to-receive links in plain English with zero false alarms on real bank alerts.',
     tagFilter: 'link',
   },
   {

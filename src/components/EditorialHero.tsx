@@ -1,12 +1,10 @@
 import { type ReactNode, useRef, useState } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { COPY } from '../config/i18n';
-import type { LanguageCode } from '../types/analysis';
 import { PatternBar, PatternBowl, PatternDots, PatternTrack } from './InteractivePatterns';
 import { RevealLine, ScrollScrubSentence, TypewriterMono } from './MotionPrimitives';
 
 interface EditorialHeroProps {
-  language: LanguageCode;
   onTriggerSample: () => void;
 }
 
@@ -167,8 +165,8 @@ function BauhausShapesBlock() {
   );
 }
 
-export function EditorialHero({ language, onTriggerSample }: EditorialHeroProps) {
-  const t = COPY[language];
+export function EditorialHero({ onTriggerSample }: EditorialHeroProps) {
+  const t = COPY;
   const prefersReduced = useReducedMotion();
   const ribbonRef = useRef<HTMLDivElement>(null);
 

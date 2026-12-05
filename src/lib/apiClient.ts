@@ -120,7 +120,6 @@ function applyPrivacyScopes(
 }
 
 function buildPrivacyPausedResult(
-  language: LanguageCode,
   payloadSha256: string,
   latencyMs: number,
   scopes: Required<PrivacyScopeFlags>,
@@ -129,37 +128,15 @@ function buildPrivacyPausedResult(
   const notice = `Privacy scope enforced: Current Check Input is paused (sessionOnly=false). Stripped ${strippedParts.length ? strippedParts.join(', ') : 'all session inputs'} locally before any network request.`;
 
   const copy = {
-    en: {
-      headline: 'Current Check Input is paused',
-      plainSummary:
-        'Your Privacy control is set to Paused, so your text, voice, images, and transcripts were stripped and never sent or inspected.',
-      calmingInstruction:
-        'To check this call or message, switch "Current Check Input" back to Session Only in Privacy controls below—or verify independently using a saved family contact.',
-      stepTitle: 'Re-enable Session Only in Privacy controls to check',
-      stepDetail:
-        'Scroll to Privacy controls and turn on Current Check Input when you want Calm Shield to inspect what you paste or upload.',
-    },
-    hinglish: {
-      headline: 'Privacy control se check abhi ruka hai',
-      plainSummary:
-        'Aapka "Current Check Input" switch Paused par hai, isliye text, audio, photo aur transcript hata diye gaye aur kahin nahi bheje gaye.',
-      calmingInstruction:
-        'Check chalane ke liye neeche Privacy controls mein "Session Only" dobara chalu karein—ya apne saved family number par call karke verify karein.',
-      stepTitle: 'Check ke liye Privacy controls mein Session Only chalu karein',
-      stepDetail:
-        'Neeche Privacy section mein Current Check Input ko ON karein jab aap apna message ya media check karwana chahein.',
-    },
-    hi: {
-      headline: 'गोपनीयता नियंत्रण से जांच अभी रुकी हुई है',
-      plainSummary:
-        'आपका "वर्तमान जांच सामग्री" स्विच रुका हुआ है, इसलिए आपका टेक्स्ट, आवाज़, फ़ोटो और ट्रांसक्रिप्ट हटा दिए गए और कहीं नहीं भेजे गए।',
-      calmingInstruction:
-        'जांच चलाने के लिए नीचे गोपनीयता नियंत्रण में "केवल इस सत्र में" फिर से चालू करें—या अपने सेव किए गए पारिवारिक नंबर पर कॉल करके पुष्टि करें।',
-      stepTitle: 'जांच के लिए गोपनीयता नियंत्रण में सत्र जांच चालू करें',
-      stepDetail:
-        'जब आप अपना संदेश या मीडिया जांचना चाहें तो नीचे गोपनीयता अनुभाग में वर्तमान जांच सामग्री को चालू करें।',
-    },
-  }[language];
+    headline: 'Current Check Input is paused',
+    plainSummary:
+      'Your Privacy control is set to Paused, so your text, voice, images, and transcripts were stripped and never sent or inspected.',
+    calmingInstruction:
+      'To check this call or message, switch "Current Check Input" back to Session Only in Privacy controls below—or verify independently using a saved family contact.',
+    stepTitle: 'Re-enable Session Only in Privacy controls to check',
+    stepDetail:
+      'Scroll to Privacy controls and turn on Current Check Input when you want Calm Shield to inspect what you paste or upload.',
+  };
 
   return {
     id: `res-${Date.now()}`,
@@ -238,19 +215,19 @@ function buildLocalRulesResult(
       id: `res-${Date.now()}`,
       severity: 'caution',
       score: 40,
-      headline: ingest.userMessage[payload.language],
-      plainSummary: ingest.userMessage[payload.language],
-      calmingInstruction: ingest.userMessage[payload.language],
+      headline: ingest.userMessage,
+      plainSummary: ingest.userMessage,
+      calmingInstruction: ingest.userMessage,
       signals: [
         { label: 'Input Status', value: 'Needs readable input', tone: 'caution' },
         { label: 'Engine', value: 'rules-local', tone: 'neutral' },
         { label: 'Next Step', value: 'Paste or upload', tone: 'caution' },
       ],
       detectedReasons: privacyNote
-        ? [privacyNote, ingest.userMessage[payload.language]]
-        : [ingest.userMessage[payload.language]],
+        ? [privacyNote, ingest.userMessage]
+        : [ingest.userMessage],
       recommendedActions: [
-        { title: 'Share a readable message or media', detail: ingest.userMessage[payload.language] },
+        { title: 'Share a readable message or media', detail: ingest.userMessage },
       ],
       cooldownSeconds: 0,
       technicalDetails: {
@@ -332,7 +309,6 @@ export async function runAnalysis(payload: AnalyzePayload): Promise<AnalysisResu
   if (!scopes.sessionOnly) {
     const latencyMs = Math.max(12, Math.round(performance.now() - startedAt));
     return buildPrivacyPausedResult(
-      payload.language,
       payloadSha256,
       latencyMs,
       scopes,

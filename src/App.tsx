@@ -18,10 +18,9 @@ import { PRIVACY_SCOPES, SCENARIO_PRESETS } from './config/domain';
 import { COPY } from './config/i18n';
 import { runAnalysis } from './lib/apiClient';
 import { initHoverTicks } from './lib/hoverTicks';
-import type { AnalysisResult, LanguageCode, MediaAttachment } from './types/analysis';
+import type { AnalysisResult, MediaAttachment } from './types/analysis';
 
 export default function App() {
-  const [language, setLanguage] = useState<LanguageCode>('en');
   const [text, setText] = useState('');
   const [attachments, setAttachments] = useState<MediaAttachment[]>([]);
 
@@ -42,12 +41,7 @@ export default function App() {
     Object.fromEntries(PRIVACY_SCOPES.map((s) => [s.id, s.defaultEnabled])),
   );
 
-  const t = COPY[language];
-
-  useEffect(() => {
-    document.documentElement.lang =
-      language === 'hi' ? 'hi' : language === 'hinglish' ? 'en-IN' : 'en';
-  }, [language]);
+  const t = COPY;
 
   useEffect(() => {
     const cleanup = initHoverTicks();
@@ -83,7 +77,7 @@ export default function App() {
       const [analysis] = await Promise.all([
         runAnalysis({
           text: activeText,
-          language,
+          language: 'en',
           attachments,
           privacyScopes,
         }),
@@ -103,7 +97,7 @@ export default function App() {
   };
 
   const handleTriggerHeroSample = () => {
-    const sample = SCENARIO_PRESETS[0].text[language];
+    const sample = SCENARIO_PRESETS[0].text;
     setText(sample);
     document.getElementById('check')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     handleSubmit(sample);
@@ -124,13 +118,12 @@ export default function App() {
       <div className="min-h-screen bg-white text-[#2A3241]">
         <ScrollProgressBar />
 
-        <Header language={language} onLanguageChange={setLanguage} />
+        <Header />
 
         <main>
-          <EditorialHero language={language} onTriggerSample={handleTriggerHeroSample} />
+          <EditorialHero onTriggerSample={handleTriggerHeroSample} />
 
           <DarkPodChapter
-            language={language}
             text={text}
             onTextChange={setText}
             attachments={attachments}
@@ -162,16 +155,14 @@ export default function App() {
           />
 
           <StickyShowcaseSection
-            language={language}
             onTriggerSample={handleTriggerHeroSample}
           />
 
-          <ChannelShowcase language={language} />
+          <ChannelShowcase />
 
-          <GuidanceAccordion language={language} />
+          <GuidanceAccordion />
 
           <ScopedPrivacyCard
-            language={language}
             scopeStates={privacyScopes}
             onToggleScope={(id, locked) => {
               if (locked) return;
@@ -179,9 +170,9 @@ export default function App() {
             }}
           />
 
-          <OrbitalGalaxy language={language} />
+          <OrbitalGalaxy />
 
-          <StoryCarousel language={language} />
+          <StoryCarousel />
 
           {/* Pre-Footer Flanked Interactive Bauhaus Pattern Tiles */}
           <section className="overflow-x-clip border-t border-black/10 bg-white py-16 sm:py-24">
@@ -324,7 +315,6 @@ export default function App() {
         </footer>
 
         <ActionDrawer
-          language={language}
           result={result}
           drawerOpen={drawerOpen}
           onCloseDrawer={() => setDrawerOpen(false)}

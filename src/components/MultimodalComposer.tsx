@@ -26,12 +26,11 @@ import {
   formatTimer,
   useVoiceRecorder,
 } from '../lib/mediaUtils';
-import type { AttachmentKind, LanguageCode, MediaAttachment } from '../types/analysis';
+import type { AttachmentKind, MediaAttachment } from '../types/analysis';
 
 type InputTab = 'write' | 'voice' | 'media';
 
 interface MultimodalComposerProps {
-  language: LanguageCode;
   text: string;
   onTextChange: (val: string) => void;
   attachments: MediaAttachment[];
@@ -44,7 +43,6 @@ interface MultimodalComposerProps {
 }
 
 export function MultimodalComposer({
-  language,
   text,
   onTextChange,
   attachments,
@@ -55,7 +53,7 @@ export function MultimodalComposer({
   isChecking,
   onRecordingStateChange,
 }: MultimodalComposerProps) {
-  const t = COPY[language];
+  const t = COPY;
   const [activeTab, setActiveTab] = useState<InputTab>('write');
   const [isDragging, setIsDragging] = useState(false);
   const [isExtractingVideo, setIsExtractingVideo] = useState(false);
@@ -69,7 +67,7 @@ export function MultimodalComposer({
   const recorder = useVoiceRecorder((att) => {
     onAddAttachment(att);
     onRecordingStateChange(false, 0);
-  }, language);
+  });
 
   const activeRecordingSec = recorder.elapsedSec;
   if (recorder.isRecording) {
@@ -588,7 +586,7 @@ export function MultimodalComposer({
                 disabled={isChecking}
                 whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.97 }}
-                onClick={() => handlePresetClick(preset.text[language])}
+                onClick={() => handlePresetClick(preset.text)}
                 className="inline-flex cursor-pointer items-center gap-2 rounded-[8px] border border-white/15 bg-[#282828] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:border-white/35 hover:bg-[#333333] disabled:opacity-50"
               >
                 <span
@@ -596,7 +594,7 @@ export function MultimodalComposer({
                   style={{ backgroundColor: presetDotColor(preset.severityHint) }}
                   className="h-2 w-2 rounded-full"
                 />
-                <span>{preset.label[language]}</span>
+                <span>{preset.label}</span>
               </motion.button>
             ))}
           </div>

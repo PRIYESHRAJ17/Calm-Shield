@@ -3,10 +3,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Activity, AlertTriangle, CheckCircle2, ChevronDown, Clock, Mic, Shield } from 'lucide-react';
 import { COPY } from '../config/i18n';
 import { formatTimer } from '../lib/mediaUtils';
-import type { LanguageCode, SeverityLevel } from '../types/analysis';
+import type { SeverityLevel } from '../types/analysis';
 
 interface DynamicStatusIslandProps {
-  language: LanguageCode;
   isRecording: boolean;
   recordingSec: number;
   isChecking: boolean;
@@ -15,7 +14,6 @@ interface DynamicStatusIslandProps {
 }
 
 export function DynamicStatusIsland({
-  language,
   isRecording,
   recordingSec,
   isChecking,
@@ -23,7 +21,7 @@ export function DynamicStatusIsland({
   cooldownLeft,
 }: DynamicStatusIslandProps) {
   const [expanded, setExpanded] = useState(false);
-  const t = COPY[language];
+  const t = COPY;
 
   let label = t.islandReady;
   let dotColor = '#418B5C';

@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { COPY } from '../config/i18n';
-import type { LanguageCode } from '../types/analysis';
 import { RevealLine } from './MotionPrimitives';
 
 interface StickyShowcaseSectionProps {
-  language: LanguageCode;
   onTriggerSample: () => void;
 }
 
@@ -15,8 +13,8 @@ const STAGE_ACCENTS = [
   { bg: '#F0FBBD', blob: '#E2F78C', pillBg: '#2A3241', pillFg: '#FFFFFF', chips: ['90s Pause', 'Hold 1.2s', 'SHA-256 Proof'] },
 ];
 
-export function StickyShowcaseSection({ language, onTriggerSample }: StickyShowcaseSectionProps) {
-  const t = COPY[language];
+export function StickyShowcaseSection({ onTriggerSample }: StickyShowcaseSectionProps) {
+  const t = COPY;
   const [activeIdx, setActiveIdx] = useState(0);
   const current = t.stickyItems[activeIdx] || t.stickyItems[0];
 

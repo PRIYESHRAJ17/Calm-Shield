@@ -72,7 +72,7 @@ export type IngestResult =
   | {
       ok: false;
       errorCode: 'EMPTY_INPUT' | 'INVALID_BODY' | 'UNSUPPORTED_ONLY';
-      userMessage: Record<LanguageCode, string>;
+      userMessage: string;
       detail: string;
     };
 
@@ -85,8 +85,7 @@ function estimateBase64Bytes(b64: string | undefined): number {
   return Math.floor((b64.length * 3) / 4);
 }
 
-export function normalizeLanguage(lang: unknown): LanguageCode {
-  if (lang === 'hi' || lang === 'hinglish' || lang === 'en') return lang;
+export function normalizeLanguage(_lang: unknown): LanguageCode {
   return 'en';
 }
 
@@ -109,11 +108,8 @@ export function ingestRequest(
       ok: false,
       errorCode: 'INVALID_BODY',
       detail: 'Request body must be a JSON object.',
-      userMessage: {
-        en: 'Could not read what you sent. Please paste the message or attach a supported photo, audio, or video.',
-        hinglish: 'Jo bheja gaya woh padha nahi ja saka. Kripya message paste karein ya photo/audio/video lagayein.',
-        hi: 'जो भेजा गया वह पढ़ा नहीं जा सका। कृपया संदेश पेस्ट करें या फ़ोटो, ऑडियो या वीडियो जोड़ें।',
-      },
+      userMessage:
+        'Could not read what you sent. Please paste the message or attach a supported photo, audio, or video.',
     };
   }
 
@@ -457,11 +453,8 @@ export function ingestRequest(
         ok: false,
         errorCode: 'UNSUPPORTED_ONLY',
         detail: notices.join(' '),
-        userMessage: {
-          en: 'This file type is not supported yet. Please paste the text, record the call on speaker, or attach a PNG/JPG screenshot, MP3/WAV audio, or MP4/WebM video.',
-          hinglish: 'Yeh file format abhi support nahi karta. Kripya message paste karein, speaker par audio record karein, ya screenshot/audio/video lagayein.',
-          hi: 'यह फ़ाइल प्रकार अभी समर्थित नहीं है। कृपया संदेश पेस्ट करें, स्पीकर पर आवाज़ रिकॉर्ड करें, या स्क्रीनशॉट, ऑडियो या वीडियो जोड़ें।',
-        },
+        userMessage:
+          'This file type is not supported yet. Please paste the text, record the call on speaker, or attach a PNG/JPG screenshot, MP3/WAV audio, or MP4/WebM video.',
       };
     }
 
@@ -469,11 +462,8 @@ export function ingestRequest(
       ok: false,
       errorCode: 'EMPTY_INPUT',
       detail: 'No text, transcript, or supported media attachment provided.',
-      userMessage: {
-        en: 'Please share a message, voice clip, screenshot, or short video so I can check it calmly with you.',
-        hinglish: 'Kripya koi message, voice clip, screenshot ya chhota video share karein taaki hum saath check kar sakein.',
-        hi: 'कृपया कोई संदेश, आवाज़, स्क्रीनशॉट या छोटा वीडियो साझा करें ताकि हम शांति से जांच कर सकें।',
-      },
+      userMessage:
+        'Please share a message, voice clip, screenshot, or short video so I can check it calmly with you.',
     };
   }
 

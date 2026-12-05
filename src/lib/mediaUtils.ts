@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { LanguageCode, MediaAttachment } from '../types/analysis.ts';
+import type { MediaAttachment } from '../types/analysis.ts';
 
 export const CLIENT_MAX_INLINE_BYTES = Math.floor(2.8 * 1024 * 1024);
 export const CLIENT_MAX_RAW_VIDEO_INLINE_BYTES = Math.floor(2.5 * 1024 * 1024);
@@ -235,7 +235,7 @@ interface SpeechRecognitionLike {
   stop: () => void;
 }
 
-export function useSpeechTranscript(language: LanguageCode) {
+export function useSpeechTranscript() {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const activeRef = useRef(false);
   const finalTextRef = useRef('');
@@ -268,7 +268,7 @@ export function useSpeechTranscript(language: LanguageCode) {
 
     try {
       const rec = new Ctor();
-      rec.lang = language === 'hi' ? 'hi-IN' : 'en-IN';
+      rec.lang = 'en-US';
       rec.continuous = true;
       rec.interimResults = true;
       activeRef.current = true;
@@ -317,7 +317,7 @@ export function useSpeechTranscript(language: LanguageCode) {
       activeRef.current = false;
       return false;
     }
-  }, [language]);
+  }, []);
 
   useEffect(() => () => {
     stop();
@@ -328,14 +328,13 @@ export function useSpeechTranscript(language: LanguageCode) {
 
 export function useVoiceRecorder(
   onRecorded: (attachment: MediaAttachment) => void,
-  language: LanguageCode = 'en',
 ) {
   const [isRecording, setIsRecording] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [bars, setBars] = useState<number[]>(() => Array(16).fill(18));
   const [micError, setMicError] = useState<string | null>(null);
 
-  const speech = useSpeechTranscript(language);
+  const speech = useSpeechTranscript();
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -498,14 +497,14 @@ export function useVoiceReader() {
   useEffect(() => stop, [stop]);
 
   const speak = useCallback(
-    (text: string, language: LanguageCode): boolean => {
+    (text: string): boolean => {
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
         return false;
       }
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = language === 'hi' ? 'hi-IN' : 'en-IN';
-      utterance.rate = 0.96;
+      utterance.lang = 'en-US';
+      utterance.rate = 0.9;
       utterance.onstart = () => setIsSpeaking(true);
       utterance.onend = () => setIsSpeaking(false);
       utterance.onerror = () => setIsSpeaking(false);

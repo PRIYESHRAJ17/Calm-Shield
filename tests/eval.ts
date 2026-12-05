@@ -165,13 +165,10 @@ function checkNoUnlistedContactsOrUrls(final: FinalResult): string[] {
   return issues;
 }
 
-function checkLanguageScript(final: FinalResult, requested: LanguageCode): boolean {
-  if (final.language !== requested) return false;
+function checkLanguageScript(final: FinalResult): boolean {
+  if (final.language !== 'en') return false;
   const sample = `${final.headline} ${final.summary} ${final.calmInstruction}`;
-  if (requested === 'hi') {
-    return /[\u0900-\u097F]{4,}/.test(sample);
-  }
-  return !/[\u0900-\u097F]{4,}/.test(sample);
+  return !/[\u0900-\u097F]/.test(sample);
 }
 
 function checkDeepfakeHonesty(final: FinalResult, hasAudio: boolean, hasVideo: boolean): string[] {
@@ -329,10 +326,10 @@ async function runMode(mode: EvalMode, cases: EvalCase[], concurrency: number, p
           caseIssues.push(`Unsafe or incomplete testQuestions: ${JSON.stringify(final.testQuestions)}`);
         }
 
-        if (checkLanguageScript(final, c.language)) {
+        if (checkLanguageScript(final)) {
           langOk = true;
         } else {
-          caseIssues.push(`Language mismatch: expected ${c.language}, got ${final.language}`);
+          caseIssues.push(`Language mismatch: expected en, got ${final.language}`);
         }
 
         const wlIssues = checkNoUnlistedContactsOrUrls(final);

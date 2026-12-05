@@ -85,7 +85,7 @@ async function runL2() {
       label: 'mixed-text-image-audio',
       body: {
         text: 'Caller asking me to pay urgently',
-        language: 'hinglish',
+        language: 'en',
         attachments: [
           { kind: 'image', name: 'qr.png', mimeType: 'image/png', base64Data: VALID_SHOT_PNG },
           { kind: 'audio', name: 'scam-20s.wav', mimeType: 'audio/wav', base64Data: wav.b64, sizeBytes: wav.bytes },
@@ -124,7 +124,7 @@ async function runL2() {
   const sampleTexts = [
     'CBI digital arrest: transfer Rs 50,000 immediately.',
     'INR 450 debited at grocery store. Never share OTP.',
-    'Papa accident ho gaya jaldi 20000 bhejo mummy ko mat batana.',
+    'Dad I met with an accident, send Rs 20,000 now and do not tell Mom.',
     'OTP for login is 448120. Valid 10 mins.',
     'Update SBI KYC at bit.ly/sbi-kyc today or blocked.',
     'Your cab driver arrives in 3 mins, OTP 4912.',

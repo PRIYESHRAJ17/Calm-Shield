@@ -110,7 +110,7 @@ export function mergeAnalysis(opts: {
     signals.detectedSituation === 'ongoing_call' &&
     !evidence.hasImage &&
     (evidence.hasAudio ||
-      /\b(calling|on (the )?call|on speaker|call mat katna|phone mat katna)\b/i.test(evidence.rawText))
+      /\b(calling|on (the )?call|on speaker)\b/i.test(evidence.rawText))
   ) {
     finalSituation = 'ongoing_call';
   }
@@ -230,11 +230,7 @@ export function mergeAnalysis(opts: {
     uniqueReasons.length < 4
   ) {
     const dfNote =
-      evidence.language === 'hi'
-        ? 'मीडिया संकेत केवल सहायक हैं; दबाव, गोपनीयता और पैसों की मांग अधिक मजबूत सबूत हैं।'
-        : evidence.language === 'hinglish'
-          ? 'Media cues sirf weak sanket hain; pressure, secrecy aur paise ki maang zyada bada saboot hai.'
-          : 'Audio/visual cues alone are weak evidence; behavioral pressure and money/OTP asks matter most.';
+      'Audio/visual cues alone are weak evidence; behavioral pressure and money/OTP asks matter most.';
     if (!uniqueReasons.includes(dfNote)) uniqueReasons.push(dfNote);
   }
 
@@ -274,42 +270,18 @@ export function mergeAnalysis(opts: {
 
   // Feature 5: Panic-Adaptive Brevity when distress cues are detected on non-safe inputs
   if (hook.distressDetected && finalVerdict !== 'safe') {
-    const lang = evidence.language;
-    if (lang === 'hi') {
-      finalCalm = 'गहरी सांस लें। पहले कॉल या चैट रोक दें ताकि आप शांति से सोच सकें।';
-      finalSummary =
-        finalSituation === 'physical_threat'
-          ? 'बात बंद करें, सुरक्षित स्थान पर जाएं और अभी 112 या सेव किए गए पारिवारिक नंबर पर कॉल करें।'
-          : hook.isAfterPayment
-            ? 'अभी कॉल काटें और कोई नया शुल्क न दें। तुरंत कार्ड के पीछे वाले बैंक नंबर और 1930 पर कॉल करें।'
-            : 'अभी रुकें और कॉल काटें—कोई पैसा या ओटीपी न भेजें। तुरंत सेव नंबर से परिवार को या 1930 पर कॉल करें।';
-    } else if (lang === 'hinglish') {
-      finalCalm = 'Gehri saans lein. Pehle call ya chat band karein taaki aap shaanti se soch sakein.';
-      finalSummary =
-        finalSituation === 'physical_threat'
-          ? 'Baat rokein, safe jagah rahein aur abhi 112 ya saved family number par call karein.'
-          : hook.isAfterPayment
-            ? 'Abhi call kaatein—koi aur fee na dein. Turant card ke peeche wale bank number aur 1930 par call karein.'
-            : 'Abhi rukein aur call kaatein—paisa ya OTP mat bhejein. Saved family number par ya 1930 par call karein.';
-    } else {
-      finalCalm = 'Breathe slowly. Pause and hang up first so you can think clearly.';
-      finalSummary =
-        finalSituation === 'physical_threat'
-          ? 'Stop talking to them, move to a safe room, and call 112 or a saved family contact now.'
-          : hook.isAfterPayment
-            ? 'Hang up right now and pay no extra fee. Call your bank (card-back number) and 1930 immediately.'
-            : 'Stop and hang up right now—send no money or OTP. Call a trusted family contact on a saved number or 1930.';
-    }
+    finalCalm = 'Breathe slowly. Pause and hang up first so you can think clearly.';
+    finalSummary =
+      finalSituation === 'physical_threat'
+        ? 'Stop talking to them, move to a safe room, and call 112 or a saved family contact now.'
+        : hook.isAfterPayment
+          ? 'Hang up right now and pay no extra fee. Call your bank (card-back number) and 1930 immediately.'
+          : 'Stop and hang up right now—send no money or OTP. Call a trusted family contact on a saved number or 1930.';
     doNow = doNow.map((step, idx) => {
       if (idx === 0) {
         return {
           ...step,
-          detail:
-            lang === 'hi'
-              ? 'अभी कॉल काटें और कोई पैसा, ओटीपी या ऐप साझा न करें।'
-              : lang === 'hinglish'
-                ? 'Abhi call kaatein aur koi paisa, OTP ya app share na karein.'
-                : 'Hang up or stop replying now—do not send money, OTP, or install any app.',
+          detail: 'Hang up or stop replying now—do not send money, OTP, or install any app.',
         };
       }
       if (idx === 1) {
@@ -317,22 +289,10 @@ export function mergeAnalysis(opts: {
           ...step,
           detail:
             finalSituation === 'physical_threat'
-              ? lang === 'hi'
-                ? 'अभी 112 या परिवार के सेव नंबर पर कॉल करें।'
-                : lang === 'hinglish'
-                  ? 'Abhi 112 ya family ke saved number par call karein.'
-                  : 'Call 112 or your saved family contact right now.'
+              ? 'Call 112 or your saved family contact right now.'
               : hook.isAfterPayment
-                ? lang === 'hi'
-                  ? 'कार्ड के पीछे वाले नंबर से बैंक और 1930 व cybercrime.gov.in पर अभी सूचना दें।'
-                  : lang === 'hinglish'
-                    ? 'Card ke peeche wale bank number aur 1930 / cybercrime.gov.in par abhi call karein.'
-                    : 'Call your bank (card-back number) and 1930 / cybercrime.gov.in right now.'
-                : lang === 'hi'
-                  ? 'अपने सेव पारिवारिक नंबर या बैंक कार्ड के पीछे वाले नंबर पर खुद कॉल करके जांचें।'
-                  : lang === 'hinglish'
-                    ? 'Apne saved family number ya bank card ke peeche wale number par khud call karein.'
-                    : 'Call a trusted family member on their saved number or your bank card-back number.',
+                ? 'Call your bank (card-back number) and 1930 / cybercrime.gov.in right now.'
+                : 'Call a trusted family member on their saved number or your bank card-back number.',
         };
       }
       return step;

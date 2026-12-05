@@ -21,10 +21,9 @@ import {
 } from 'lucide-react';
 import { COPY } from '../config/i18n';
 import { formatTimer, useVoiceReader } from '../lib/mediaUtils';
-import type { AnalysisResult, LanguageCode } from '../types/analysis';
+import type { AnalysisResult } from '../types/analysis';
 
 interface LiveVerdictCardProps {
-  language: LanguageCode;
   isChecking: boolean;
   checkingStep: number;
   result: AnalysisResult | null;
@@ -276,7 +275,7 @@ function buildCopySummaryText(result: AnalysisResult, severityLabel: string): st
   };
 
   const exitLinesMeta = formatUnknownMeta(pickMeta('exitLines', 'exitScripts'));
-  const exitActions = pickAction(/exit lines|polite sentences|कॉल काटने/i);
+  const exitActions = pickAction(/exit lines|polite sentences/i);
   if (exitLinesMeta || exitActions.length > 0) {
     const lines = exitLinesMeta
       ? [`- ${exitLinesMeta}`]
@@ -307,7 +306,7 @@ function buildCopySummaryText(result: AnalysisResult, severityLabel: string): st
   const hookActions =
     hookTakeaways.length > 0
       ? []
-      : pickAction(/x-?ray|playbook|hook|authority|mismatch|timeline|money-direction|स्क्रिप्ट|दबाव/i);
+      : pickAction(/x-?ray|playbook|hook|authority|mismatch|timeline|money-direction/i);
 
   if (hookTakeaways.length > 0 || hookActions.length > 0) {
     const lines = [
@@ -318,14 +317,14 @@ function buildCopySummaryText(result: AnalysisResult, severityLabel: string): st
   }
 
   const forwardMeta = formatUnknownMeta(pickMeta('forwardSafeWarning', 'forwardWarning'));
-  const forwardActions = pickAction(/forward-?safe|फ़ॉरवर्ड-सुरक्षित/i);
+  const forwardActions = pickAction(/forward-?safe/i);
   if (forwardMeta || forwardActions.length > 0) {
     const lines = forwardMeta ? [forwardMeta] : forwardActions.map((a) => a.detail);
     sections.push(`Forward-Safe Warning:\n${lines.join('\n')}`);
   }
 
   const reportMeta = result.severity !== 'safe' ? formatUnknownMeta(pickMeta('reportDraft')) : '';
-  const reportActions = pickAction(/report draft|रिपोर्ट ड्राफ़्ट/i);
+  const reportActions = pickAction(/report draft/i);
   if (reportMeta || reportActions.length > 0) {
     const lines = reportMeta ? [reportMeta] : reportActions.map((a) => a.detail);
     sections.push(`PII-Masked Report Draft:\n${lines.join('\n')}`);
@@ -336,7 +335,6 @@ function buildCopySummaryText(result: AnalysisResult, severityLabel: string): st
 }
 
 export function LiveVerdictCard({
-  language,
   isChecking,
   checkingStep,
   result,
@@ -348,7 +346,7 @@ export function LiveVerdictCard({
   onOpenDrawer,
   onOpenFocus,
 }: LiveVerdictCardProps) {
-  const t = COPY[language];
+  const t = COPY;
   const prefersReduced = useReducedMotion();
   const voice = useVoiceReader();
   const [ttsNotice, setTtsNotice] = useState<string | null>(null);
@@ -383,7 +381,6 @@ export function LiveVerdictCard({
     }
     const ok = voice.speak(
       `${result.headline}. ${result.plainSummary} ${result.calmingInstruction}`,
-      language,
     );
     if (!ok) {
       setTtsNotice(t.ttsUnsupported);

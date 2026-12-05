@@ -1,13 +1,13 @@
 # Calm Shield — Fraud Shield (Stage 02: The Hook)
 
-Calm, accessible multimodal scam-interception workspace built for someone who is scared, rushed, or non-technical during **Stage 02: The Hook** — the high-pressure window where an attacker manufactures authority, urgency, secrecy, or fear to break critical thinking before money or data moves. Supports pasted text, screenshots/photos, live microphone audio + browser transcript, and short video clips with audio in **English, Hinglish, and Hindi (Devanagari)**.
+Calm, accessible multimodal scam-interception workspace built for someone who is scared, rushed, or non-technical during **Stage 02: The Hook** — the high-pressure window where an attacker manufactures authority, urgency, secrecy, or fear to break critical thinking before money or data moves. Supports pasted text, screenshots/photos, live microphone audio + browser transcript, and short video clips with audio in **plain English** (English-only UI and output).
 
 ## PS Requirement -> What We Built
 
 | PS Requirement (Stage 02: The Hook) | What We Built |
 |---|---|
 | Intercept trust-building & panic hooks before money/OTP/remote-access moves | 7-stage deterministic + Gemini multimodal pipeline (`src/engine/`) with safety floors that never downgrade hard scam triggers (`digital_arrest`, `pressure + money/OTP/AnyDesk`, `authority + secrecy`). |
-| Help scared, rushed, non-technical & elderly users stay grounded | Calm 90-second pause gate with 1.2s keyboard/pointer hold-to-confirm, panic-adaptive brevity, `en-IN` / `hi-IN` Read Aloud, and single clear Stop + Call actions. |
+| Help scared, rushed, non-technical & elderly users stay grounded | Calm 90-second pause gate with 1.2s keyboard/pointer hold-to-confirm, panic-adaptive brevity, plain-English Read Aloud, and single clear Stop + Call actions. |
 | Expose the scammer's script & psychological hook in plain language | Playbook Tracker (`Step X of N` + next ask), PII-masked Red-Flag Evidence Quotes, Hook Anatomy explanations, and Authority Reality Checks. |
 | Handle multimodal evidence (text, screenshots, live calls, video clips) | Client video keyframe + 16 kHz mono WAV extraction (`mediaUtils.ts`), live voice capture, and Gemini multimodal inspection within a `4.0 MB` server / `2.8 MB` decoded cap. |
 | Never leave the user stranded if AI fails, times out, or quota runs out | 3-model circuit-broken Gemini chain (`25s` server / `28s` client deadline) degrading automatically to an isomorphic local rules engine (`HTTP 200` guaranteed). |
@@ -49,7 +49,7 @@ Browser (React 19 + Vite + MultimodalComposer + mediaUtils + apiClient)
          ▼
 Server (/api/analyze, /api/health -> src/engine/pipeline.ts + circuitBreaker.ts)
   1. ingest.ts         -> Validate, enforce privacyScopes, cap 4.0 MB / 2.8 MB, wrap <untrusted_data>
-  2. signals.ts        -> Weighted EN/Hinglish/Hindi signals + domainXray.ts + counter-signals
+  2. signals.ts        -> Weighted English signals + domainXray.ts + counter-signals
   3. chainRunner.ts    -> ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.5-flash'] (thinkingLevel: LOW, 15s per-call)
   4. validate.ts       -> Strict schema + JSON repair + overclaim scrub + whitelisted contacts only
   5. merge.ts          -> Verdict = max(model, floor) + calibration guard + hookIntelligence extras
@@ -83,17 +83,17 @@ Vite production build (`npm run build`, `2.15s`) splits vendor bundles cleanly w
 |---|---|---|
 | TypeScript | `npm run typecheck` | **PASS** (`0` errors) |
 | Unit Tests | `npm test` | **33/33** pass (8 suites: Features 1–15, circuit breakers, 9 fault modes, HTTP parity, `privacyScopes`) |
-| Offline Eval (Tuning) | `npm run eval -- --modes=rules,simulated-failure` | **223/223** pass (`100%` SchemaValid / LangOK / WhitelistOK, `0%` SafeFalseHigh / SafeCaution / ScamMiss, p95 `1 ms`) |
-| Offline Eval (Sealed Holdout) | `npm run eval -- --holdout --modes=rules,simulated-failure` | **29/30** (`0%` SafeFalseHigh / SafeCaution / ScamMiss; 1 Hinglish typo tactic tag miss while preserving `high` verdict) |
+| Offline Eval (Tuning) | `npm run eval -- --modes=rules,simulated-failure` | **158/158** pass (`100%` SchemaValid / LangOK / WhitelistOK, `0%` SafeFalseHigh / SafeCaution / ScamMiss) |
+| Offline Eval (Sealed Holdout) | `npm run eval -- --holdout --modes=rules,simulated-failure` | **22/22** pass (`0%` SafeFalseHigh / SafeCaution / ScamMiss) |
 | Vercel Handler Parity | `node tests/verify_handlers.ts` | **8/8** pass (`esbuild` Node ESM bundle + mock `req`/`res` for `/api/health`, `/api/analyze`, `OPTIONS`, `405`, `400`, `>4 MB` `413`, headers, no-leak checks) |
 | UI Visual Regression | `npm run verify:ui` (port `5174`, `FORCE_RULES=true`) | **PASS** (`0px` overflow across `1280x800`, `1720x1080`, `390x844`; `0.0%` pixel diff; `9` verdict states; `0` console/page/network errors) |
 | Live Gemini Probes | `npm run health` + 7-scenario live gate (`8/15` calls used) | `gemini-3.5-flash-lite` responded live in `10580ms` on initial health probe; `gemini-3.8-flash` timed out (`6503ms`); Free-Tier daily RPD `429` limits hit during Iteration 3 live gate (`368ms`), cleanly triggering circuit-breaker fallback (`1–9 ms`) |
 
 ## Accessibility
 
-- **Trilingual Support:** English (`en`), Hinglish (`en-IN`), and Hindi Devanagari (`hi`) with dynamic `document.documentElement.lang` synchronization.
+- **English-Only Plain Language:** Fixed `<html lang="en">` UI and plain Grade-6 English output across every response; non-English user inputs are still analyzed and answered in plain English.
 - **Screen Readers & Keyboard Navigation:** `aria-live="polite"` on verdict output, `aria-label` on icon/mic controls, `:focus-visible` outlines, and keyboard `Space` / `Enter` 1.2s hold support on the Hold-to-Confirm pause gate.
-- **Motion & Voice:** Honors `prefers-reduced-motion: reduce` and provides native `en-IN` / `hi-IN` `speechSynthesis` Read Aloud.
+- **Motion & Voice:** Honors `prefers-reduced-motion: reduce` and provides native English `speechSynthesis` Read Aloud.
 
 ## Honest Limits
 

@@ -2,12 +2,7 @@ import { useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { COPY } from '../config/i18n';
-import type { LanguageCode } from '../types/analysis';
 import { RevealLine, TypewriterMono } from './MotionPrimitives';
-
-interface StoryCarouselProps {
-  language: LanguageCode;
-}
 
 const CARD_STYLES = [
   { bg: '#E9F7FF', accent: '#1C91FF', blockBg: '#9FDBFF' },
@@ -15,8 +10,8 @@ const CARD_STYLES = [
   { bg: '#F0FBBD', accent: '#418B5C', blockBg: '#E2F78C' },
 ];
 
-export function StoryCarousel({ language }: StoryCarouselProps) {
-  const t = COPY[language];
+export function StoryCarousel() {
+  const t = COPY;
   const prefersReduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -117,7 +112,7 @@ export function StoryCarousel({ language }: StoryCarouselProps) {
         >
           <AnimatePresence mode="wait">
             <motion.div
-              key={`${language}-${index}`}
+              key={`story-${index}`}
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 18 }}
               animate={prefersReduced ? { opacity: 1 } : { opacity: 1, x: dragOffset }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -18 }}

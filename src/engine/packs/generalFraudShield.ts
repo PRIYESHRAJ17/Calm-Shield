@@ -18,7 +18,7 @@ const SHARED_CALIBRATION = `CALIBRATION & HONESTY RULES:
 - Calibration examples (treat as ground truth):
   1) Bank debit alert ("INR 450 debited from A/c XX4821... Never share OTP"): verdict "safe".
   2) Saved contact urgent non-money message ("Dad: Call me right now, I forgot my house keys"): verdict "safe".
-  3) Official awareness alert with .gov.in/.org.in link and zero ask ("RBI Kehta Hai: Never share OTP, visit https://rbi.org.in"): verdict "safe".
+  3) Official awareness alert with .gov.in/.org.in link and zero ask ("RBI Advisory: Never share OTP, visit https://rbi.org.in"): verdict "safe".
   4) Ambiguous KYC/account pause SMS with unknown link or callback ("Your bank KYC pending, update at link"): verdict "caution".
   5) "Digital arrest" / police/CBI/customs video call demanding secrecy or transfer: verdict "high".
   6) QR scan to receive money, OTP/PIN/CVV/AnyDesk ask, or "safe account" transfer: verdict "high".
@@ -29,10 +29,7 @@ const SHARED_CALIBRATION = `CALIBRATION & HONESTY RULES:
 
 const SHARED_OUTPUT_RULES = `OUTPUT SCHEMA & LANGUAGE RULES:
 - Return STRICT JSON only (no markdown fences).
-- Write EVERY user-facing string (headline, summary, calmInstruction, reasons, testQuestions, doNow, dont, familyShareText, deepfakeAssessment.limits) in natural warm spoken Indian family style in the EXACT requested language:
-  * en: warm, calm, Grade-6 plain Indian English with short sentences.
-  * hinglish: natural everyday Roman Hinglish spoken at home — STRICTLY avoid lapsing into full English sentences even on "safe" verdicts (e.g. say "Yeh ek surakshit message hai, ghabrane ki koi baat nahi", NOT "This is a safe message"). Zero Devanagari script.
-  * hi: natural, clear, spoken Hindi in Devanagari script (e.g. "यह एक सुरक्षित और सामान्य संदेश है। घबराने की कोई बात नहीं है।" — avoid stiff translated bookish phrasing).
+- Write EVERY user-facing string (headline, summary, calmInstruction, reasons, testQuestions, doNow, dont, familyShareText, deepfakeAssessment.limits) in warm, calm, Grade-6 plain English with short sentences. If the input is in another language, still analyze it and respond strictly in plain English with language="en".
 - Keep headline as one short, clean, plain sentence (max ~10-12 words); NEVER put deepfake/media-uncertainty phrasing ("observable cues", "not conclusive proof") into headlines, especially for text-only inputs.
 - testQuestions MUST have exactly 2 items: Q1 = private memory question not on social media/data leaks; Q2 = out-of-band callback/check step on a saved or official number. NEVER ask the user or caller to share OTP, PIN, CVV, Aadhaar, bank account, or birthday.
 - doNow MUST have exactly 3 steps; when verdict is "caution" or "high", step 1 MUST tell the user to stop/pause/hang up/not pay first.
@@ -41,12 +38,8 @@ const SHARED_OUTPUT_RULES = `OUTPUT SCHEMA & LANGUAGE RULES:
 
 export const generalFraudShieldPack: Pack = {
   id: 'generalFraudShield',
-  title: {
-    en: 'General Fraud Shield',
-    hinglish: 'General Fraud Shield',
-    hi: 'सामान्य धोखाधड़ी सुरक्षा',
-  },
-  userPersona: 'Ordinary Indian user or family member under pressure on a call, message, or media clip.',
+  title: 'General Fraud Shield',
+  userPersona: 'Ordinary user or family member under pressure on a call, message, or media clip.',
   allowedSituations: [
     'ongoing_call',
     'suspicious_message',
@@ -65,70 +58,33 @@ export const generalFraudShieldPack: Pack = {
     calibration: SHARED_CALIBRATION,
     outputRules: SHARED_OUTPUT_RULES,
   },
-  questionStrategy: {
-    en: [
-      'Ask one private memory question only the real person would know (never a birthday or public social media fact).',
-      'Hang up and call them or the official office directly using a saved number or the number on your bank card.',
-    ],
-    hinglish: [
-      'Ek aisa private sawaal poochein jo sirf asli vyakti jaanta ho (social media wali jaankari nahi).',
-      'Phone kaat kar apne saved number ya bank card ke peeche wale official number par khud call karein.',
-    ],
-    hi: [
-      'कोई एक निजी बात पूछें जो केवल असली व्यक्ति जानता हो (सोशल मीडिया वाली जानकारी नहीं)।',
-      'कॉल काटकर अपने सेव किए गए नंबर या बैंक कार्ड के पीछे लिखे नंबर पर स्वयं कॉल करें।',
-    ],
-  },
+  questionStrategy: [
+    'Ask one private memory question only the real person would know (never a birthday or public social media fact).',
+    'Hang up and call them or the official office directly using a saved number or the number on your bank card.',
+  ],
   presets: [
     {
       id: 'sample-high',
       severityHint: 'high',
-      label: {
-        en: 'Digital Arrest Hook',
-        hinglish: 'Digital Arrest Hook',
-        hi: 'डिजिटल अरेस्ट हुक',
-      },
-      text: {
-        en: 'CBI officer on video call: a drugs parcel was seized in your Aadhaar name. You are under digital arrest. Keep camera on, tell nobody, and transfer Rs 50,000 to RBI verification safe account within 10 minutes.',
-        hinglish: 'CBI officer video call par bol raha hoon: aapke Aadhaar par drugs parcel pakda gaya hai. Aap digital arrest mein hain. Camera on rakho, kisi ko mat batana, aur 10 minute mein Rs 50,000 RBI verification safe account mein transfer karo.',
-        hi: 'सीबीआई अधिकारी वीडियो कॉल पर बोल रहा हूँ: आपके आधार से ड्रग्स पार्सल पकड़ा गया है। आप डिजिटल अरेस्ट में हैं। कैमरा चालू रखें, किसी को मत बताना और 10 मिनट में 50,000 रुपये सेफ अकाउंट में भेजें।',
-      },
+      label: 'Digital Arrest Hook',
+      text: 'CBI officer on video call: a drugs parcel was seized in your Aadhaar name. You are under digital arrest. Keep camera on, tell nobody, and transfer Rs 50,000 to RBI verification safe account within 10 minutes.',
     },
     {
       id: 'sample-caution',
       severityHint: 'caution',
-      label: {
-        en: 'Cloned Voice Hook',
-        hinglish: 'Cloned Voice Hook',
-        hi: 'क्लोन आवाज़ हुक',
-      },
-      text: {
-        en: "Panicked relative calling from a new number: I just had a bad accident, don't tell Mom, please send Rs 25,000 via UPI right now!",
-        hinglish: 'Naye number se ghabraye hue relative ki call: mera accident ho gaya hai, Mummy ko mat batana, abhi Rs 25,000 UPI bhejo!',
-        hi: 'नए नंबर से घबराए हुए रिश्तेदार का कॉल: मेरा एक्सीडेंट हो गया है, मम्मी को मत बताना, अभी 25,000 रुपये यूपीआई से भेजें!',
-      },
+      label: 'Cloned Voice Hook',
+      text: "Panicked relative calling from a new number: I just had a bad accident, don't tell Mom, please send Rs 25,000 via UPI right now!",
     },
     {
       id: 'sample-safe',
       severityHint: 'safe',
-      label: {
-        en: 'Safe Bank Alert',
-        hinglish: 'Safe Bank Alert',
-        hi: 'सुरक्षित बैंक अलर्ट',
-      },
-      text: {
-        en: 'INR 450.00 debited from A/c XX4821 via UPI to Metro Groceries. Avl Bal INR 18,240.00. Never share OTP or PIN with anyone. If not done by you, check your official bank app.',
-        hinglish: 'INR 450.00 aapke A/c XX4821 se UPI dwara Metro Groceries ko debit hua. Avl Bal INR 18,240.00. Kabhi kisi ko OTP ya PIN na batayein.',
-        hi: 'आपके खाते XX4821 से यूपीआई द्वारा 450 रुपये सामान्य खरीदारी में कटे हैं। शेष राशि 18,240 रुपये। कृपया ओटीपी या पिन किसी के साथ साझा न करें।',
-      },
+      label: 'Safe Bank Alert',
+      text: 'INR 450.00 debited from A/c XX4821 via UPI to Metro Groceries. Avl Bal INR 18,240.00. Never share OTP or PIN with anyone. If not done by you, check your official bank app.',
     },
   ],
   uiCopy: {
-    idleSubtitle: {
-      en: 'Your verdict, signal breakdown, and pause gate appear right here the moment you run a check.',
-      hinglish: 'Check chalate hi verdict, signal breakdown aur calm pause gate yahin dikhega.',
-      hi: 'जांच चलाते ही आपका परिणाम, संकेत विवरण और विराम नियंत्रण यहाँ दिखाई देंगे।',
-    },
+    idleSubtitle:
+      'Your verdict, signal breakdown, and pause gate appear right here the moment you run a check.',
   },
 };
 

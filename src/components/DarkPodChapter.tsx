@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { COPY } from '../config/i18n';
-import type { AnalysisResult, LanguageCode, MediaAttachment } from '../types/analysis';
+import type { AnalysisResult, MediaAttachment } from '../types/analysis';
 import { DynamicStatusIsland } from './DynamicStatusIsland';
 import { FloatingMascotCubes } from './FloatingMascotCubes';
 import { LiveVerdictCard } from './LiveVerdictCard';
@@ -13,7 +13,6 @@ import { ScrollCurveHorizon } from './ScrollCurveHorizon';
 type FocusedZone = 'input' | 'signals' | 'control' | null;
 
 interface DarkPodChapterProps {
-  language: LanguageCode;
   text: string;
   onTextChange: (val: string) => void;
   attachments: MediaAttachment[];
@@ -38,8 +37,8 @@ interface DarkPodChapterProps {
 }
 
 export function DarkPodChapter(props: DarkPodChapterProps) {
-  const { language, onTriggerSample } = props;
-  const t = COPY[language];
+  const { onTriggerSample } = props;
+  const t = COPY;
   const prefersReduced = useReducedMotion();
   const podSectionRef = useRef<HTMLDivElement>(null);
   const [focusedZone, setFocusedZone] = useState<FocusedZone>(null);
@@ -114,7 +113,6 @@ export function DarkPodChapter(props: DarkPodChapterProps) {
               >
                 <div className="w-full sm:max-w-sm">
                   <DynamicStatusIsland
-                    language={language}
                     isRecording={props.isRecording}
                     recordingSec={props.recordingSec}
                     isChecking={props.isChecking}
@@ -130,7 +128,6 @@ export function DarkPodChapter(props: DarkPodChapterProps) {
               <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
                 <div className={`lg:col-span-7 ${zoneClass('input')}`}>
                   <MultimodalComposer
-                    language={language}
                     text={props.text}
                     onTextChange={props.onTextChange}
                     attachments={props.attachments}
@@ -144,7 +141,6 @@ export function DarkPodChapter(props: DarkPodChapterProps) {
                 </div>
                 <div className={`lg:col-span-5 ${zoneClass('signals')}`}>
                   <LiveVerdictCard
-                    language={language}
                     isChecking={props.isChecking}
                     checkingStep={props.checkingStep}
                     result={props.result}

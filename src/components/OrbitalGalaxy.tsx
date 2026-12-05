@@ -19,7 +19,6 @@ import {
   Volume2,
 } from 'lucide-react';
 import { COPY } from '../config/i18n';
-import type { LanguageCode } from '../types/analysis';
 import { TypewriterMono } from './MotionPrimitives';
 
 const INNER_ORBS = [
@@ -35,7 +34,7 @@ const INNER_ORBS = [
 
 const OUTER_ORBS = [
   { Icon: ShieldCheck, bg: '#0EA5E9', fg: '#FFFFFF', label: 'Shield' },
-  { Icon: Languages, bg: '#7C3AED', fg: '#FFFFFF', label: 'Hindi' },
+  { Icon: Languages, bg: '#7C3AED', fg: '#FFFFFF', label: 'Plain English' },
   { Icon: Globe, bg: '#059669', fg: '#FFFFFF', label: 'Web' },
   { Icon: CheckCircle2, bg: '#1E3A8A', fg: '#FFFFFF', label: 'Safe' },
   { Icon: Link2, bg: '#881337', fg: '#FFFFFF', label: 'Links' },
@@ -143,12 +142,8 @@ function ScrubGalaxyWord({
   );
 }
 
-interface OrbitalGalaxyProps {
-  language: LanguageCode;
-}
-
-export function OrbitalGalaxy({ language }: OrbitalGalaxyProps) {
-  const t = COPY[language];
+export function OrbitalGalaxy() {
+  const t = COPY;
   const runwayRef = useRef<HTMLDivElement>(null);
   const magneticSlotsRef = useRef<OrbMagneticSlot[]>([]);
   const pointerRef = useRef<{ x: number; y: number; active: boolean }>({

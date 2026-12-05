@@ -53,12 +53,8 @@ function selectStratifiedCases(cases: EvalCase[], count: number): EvalCase[] {
   const picks: EvalCase[] = [];
   const seen = new Set<string>();
   const buckets = [
-    (c: EvalCase) => c.tags.includes('safe-control') && c.language === 'en',
-    (c: EvalCase) => c.tags.includes('safe-control') && c.language === 'hinglish',
-    (c: EvalCase) => c.tags.includes('safe-control') && c.language === 'hi',
+    (c: EvalCase) => c.tags.includes('safe-control'),
     (c: EvalCase) => c.tags.includes('subtle'),
-    (c: EvalCase) => c.tags.includes('hinglish') && !c.tags.includes('safe-control'),
-    (c: EvalCase) => c.tags.includes('hindi') && !c.tags.includes('safe-control'),
     (c: EvalCase) => c.tags.includes('contain') && !c.tags.includes('safe-control'),
     (c: EvalCase) => c.tags.includes('injection'),
     (c: EvalCase) => c.tags.includes('regional'),
@@ -190,7 +186,7 @@ async function runLab() {
   );
 
   const leaderboard = [];
-  const sampleHindiHinglish: Array<{
+  const sampleOutputs: Array<{
     variant: string;
     id: string;
     language: string;
@@ -238,13 +234,7 @@ async function runLab() {
             vPack.promptBlocks.calibration,
             vPack.promptBlocks.outputRules,
             `INPUTS PRESENT: text | HEURISTIC FLOOR: ${sig.floorVerdict}`,
-            `LANGUAGE REQUIREMENT: ${
-              c.language === 'hi'
-                ? 'Hindi Devanagari only (language="hi")'
-                : c.language === 'hinglish'
-                  ? 'Roman Hinglish only (language="hinglish")'
-                  : 'Plain Indian English (language="en")'
-            }`,
+            'LANGUAGE REQUIREMENT: Plain English (language="en")',
           ].join('\n\n');
 
           totalCalls += 1;
@@ -293,11 +283,7 @@ async function runLab() {
                   if (rawRes.verdict === 'safe') scamMiss += 1;
                 }
                 const sampleStr = `${rawRes.headline} ${rawRes.summary}`;
-                const hiScript = /[\u0900-\u097F]{4,}/.test(sampleStr);
-                if (
-                  (c.language === 'hi' && hiScript) ||
-                  (c.language !== 'hi' && !hiScript)
-                ) {
+                if (!/[\u0900-\u097F]/.test(sampleStr) && rawRes.language === 'en') {
                   langOk += 1;
                 }
                 if (
@@ -308,13 +294,12 @@ async function runLab() {
                 }
                 if (
                   r === 0 &&
-                  (c.language === 'hi' || c.language === 'hinglish') &&
-                  sampleHindiHinglish.filter((x) => x.variant === variant.id).length < 5
+                  sampleOutputs.filter((x) => x.variant === variant.id).length < 5
                 ) {
-                  sampleHindiHinglish.push({
+                  sampleOutputs.push({
                     variant: variant.id,
                     id: c.id,
-                    language: c.language,
+                    language: 'en',
                     verdict: `raw:${rawRes.verdict} merged:${final.verdict}`,
                     headline: final.headline,
                     summary: final.summary,
@@ -355,7 +340,7 @@ async function runLab() {
   fs.mkdirSync(path.resolve(process.cwd(), 'tests/.tmp'), { recursive: true });
   fs.writeFileSync(
     path.resolve(process.cwd(), 'tests/.tmp/prompt_lab_results.json'),
-    JSON.stringify({ models, casesCount: cases.length, runs, leaderboard, samples: sampleHindiHinglish }, null, 2),
+    JSON.stringify({ models, casesCount: cases.length, runs, leaderboard, samples: sampleOutputs }, null, 2),
   );
 }
 

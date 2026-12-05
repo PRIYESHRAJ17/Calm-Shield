@@ -72,10 +72,6 @@ const UNAPPROVED_FACT_PATTERNS: Array<{ rx: RegExp; replacement: string }> = [
     replacement: 'early reporting (report as soon as possible on 1930 and with your bank)',
   },
   {
-    rx: /\b\d+\s*(?:ghante|din|hours?|hrs?|days?)\s*(?:mein|me)\s*(?:paisa|paise|refund)\s*(?:wapas|milega)\b/gi,
-    replacement: 'jaldi 1930 aur bank par report karein (refund ki guarantee nahi hoti)',
-  },
-  {
     rx: /\b(guaranteed|100%|assured|definite)\s+(refund|recovery|money back|reversal)\b/gi,
     replacement: 'possible fund-freeze attempt (refund cannot be guaranteed)',
   },
@@ -108,7 +104,6 @@ const UNAPPROVED_FACT_PATTERNS: Array<{ rx: RegExp; replacement: string }> = [
 const UNSAFE_QUESTION_PATTERNS = [
   /\b(ask\s+(for|them\s+for)|tell\s+(them|me)|share|provide|enter|verify\s+(your|their|the))\s+[^\n.?]{0,25}\b(otp|pin|cvv|mpin|password|passcode|aadhaar|pan\s*number|account\s*number|card\s*number|bank\s*balance)\b/i,
   /\b(what\s+is\s+(your|their)|ask\s+(about\s+)?(their|your))\s+(birthday|date\s+of\s+birth|dob|anniversary|email(\s+address)?|phone\s+number|home\s+address|mother'?s\s+maiden\s+name)\b/i,
-  /(ओटीपी|पिन|सीवीवी|पासवर्ड|आधार नंबर|खाता संख्या|जन्मदिन|जन्म तिथि)\s*(पूछें|बताएं|मांगें)/,
 ];
 
 const ECHOED_INJECTION_PATTERNS = [
@@ -141,7 +136,7 @@ export function isSafeCallerTestQuestion(question: string): boolean {
   if (clean.length < 10) return false;
   // Strip explicit protective negations ("do not share", "never give") before checking for unsafe asks
   const withoutNegatedWarnings = clean.replace(
-    /\b(?:do\s+not|don't|never|kabhi\s+mat|bilkul\s+na|मत|न)\s+(?:ever\s+)?(?:share|tell|give|provide|enter|send)\b/gi,
+    /\b(?:do\s+not|don't|never)\s+(?:ever\s+)?(?:share|tell|give|provide|enter|send)\b/gi,
     'refuse_to_provide',
   );
   if (UNSAFE_QUESTION_PATTERNS.some((rx) => rx.test(withoutNegatedWarnings))) return false;
@@ -365,7 +360,7 @@ export interface ValidationOutcome {
 
 export function validateModelOutput(
   raw: unknown,
-  fallbackLanguage: LanguageCode,
+  _fallbackLanguage: LanguageCode = 'en',
   opts?: {
     fallbackTestQuestions?: [string, string];
     fallbackDoNow?: [string, string, string];
@@ -423,10 +418,7 @@ export function validateModelOutput(
       ? Math.max(0, Math.min(1, obj.confidence))
       : 0.7;
 
-  const language: LanguageCode =
-    obj.language === 'hi' || obj.language === 'hinglish' || obj.language === 'en'
-      ? obj.language
-      : fallbackLanguage;
+  const language: LanguageCode = 'en';
 
   const mediaOpts = { hasMedia: opts?.hasMedia };
 
@@ -487,7 +479,7 @@ export function validateModelOutput(
   };
 
   // Shape testQuestions: strip unsafe/guessable questions & guarantee exact 2 from situation bank
-  const situationBank = opts?.fallbackTestQuestions ?? SITUATION_QUESTION_BANK[situation][language];
+  const situationBank = opts?.fallbackTestQuestions ?? SITUATION_QUESTION_BANK[situation];
   const rawQuestions = Array.isArray(obj.testQuestions) ? (obj.testQuestions as unknown[]) : [];
   const safeQuestions = rawQuestions
     .map((q) => capString(scrubFactualOverclaims(scrubUntrustedPhonesAndUrls(String(q || ''))), 240))
@@ -498,30 +490,17 @@ export function validateModelOutput(
     if (!safeQuestions.includes(candidate)) {
       safeQuestions.push(candidate);
     } else {
-      safeQuestions.push(SITUATION_QUESTION_BANK.unclear[language][safeQuestions.length] ?? candidate);
+      safeQuestions.push(SITUATION_QUESTION_BANK.unclear[safeQuestions.length] ?? candidate);
     }
   }
   const testQuestions = safeQuestions.slice(0, 2);
 
   // Shape doNow: guarantee exact 3 items, filling from deterministic fallback if needed
-  const defaultDoNow: [string, string, string] = opts?.fallbackDoNow ??
-    (language === 'hi'
-      ? [
-          'रुकें और कोई पैसा, ओटीपी या पिन न दें।',
-          'सेव किए गए नंबर या बैंक कार्ड के पीछे वाले नंबर पर अलग से पुष्टि करें।',
-          'परिवार को बताएं और यदि पैसे गए हों तो 1930 या sancharsaathi.gov.in पर रिपोर्ट करें।',
-        ]
-      : language === 'hinglish'
-        ? [
-            'Abhi rukein aur koi paisa, OTP ya PIN na dein.',
-            'Apne saved number ya bank card ke peeche wale number par khud confirm karein.',
-            'Family ko batayein aur zaroorat ho toh 1930 ya sancharsaathi.gov.in par report karein.',
-          ]
-        : [
-            'Stop and do not send any money, OTP, PIN, or install any remote app.',
-            'Verify independently on a saved contact or the number printed on your bank card.',
-            'Alert a trusted family member and report on 1930 or sancharsaathi.gov.in if needed.',
-          ]);
+  const defaultDoNow: [string, string, string] = opts?.fallbackDoNow ?? [
+    'Stop and do not send any money, OTP, PIN, or install any remote app.',
+    'Verify independently on a saved contact or the number printed on your bank card.',
+    'Alert a trusted family member and report on 1930 or sancharsaathi.gov.in if needed.',
+  ];
   const rawDoNow = Array.isArray(obj.doNow) ? (obj.doNow as unknown[]) : [];
   const doNow = rawDoNow
     .map((d) => capString(scrubFactualOverclaims(scrubUntrustedPhonesAndUrls(String(d || ''))), 320))

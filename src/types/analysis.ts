@@ -1,4 +1,4 @@
-export type LanguageCode = 'en' | 'hinglish' | 'hi';
+export type LanguageCode = 'en';
 
 export type SeverityLevel = 'safe' | 'caution' | 'high';
 
@@ -60,22 +60,22 @@ export interface AnalysisResult {
 export interface PresetSample {
   id: string;
   severityHint: SeverityLevel;
-  label: Record<LanguageCode, string>;
-  text: Record<LanguageCode, string>;
+  label: string;
+  text: string;
 }
 
 export interface PrivacyScopeItem {
   id: string;
-  title: Record<LanguageCode, string>;
-  description: Record<LanguageCode, string>;
-  badgeActive: Record<LanguageCode, string>;
-  badgeOff: Record<LanguageCode, string>;
+  title: string;
+  description: string;
+  badgeActive: string;
+  badgeOff: string;
   defaultEnabled: boolean;
   locked?: boolean;
 }
 
 export interface GuidanceItem {
   index: string;
-  question: Record<LanguageCode, string>;
-  answer: Record<LanguageCode, string>;
+  question: string;
+  answer: string;
 }

@@ -3,11 +3,7 @@ import { SHARED_CALIBRATION, SHARED_FACTS, SHARED_OUTPUT_RULES } from './general
 
 export const videoImpersonationPack: Pack = {
   id: 'videoImpersonation',
-  title: {
-    en: 'AI Face / Video Impersonation',
-    hinglish: 'AI Video / Chehra Nakal Jaanch',
-    hi: 'एआई चेहरा / वीडियो नकल जांच',
-  },
+  title: 'AI Face / Video Impersonation',
   userPersona: 'A user facing a suspicious video call (fake police/CBI/boss) or an investment reel featuring a celebrity.',
   allowedSituations: [
     'suspicious_media',
@@ -32,69 +28,32 @@ export const videoImpersonationPack: Pack = {
     outputRules: SHARED_OUTPUT_RULES,
   },
   schemaExtrasHint: 'Optional extras: { "videoActionChallenge": string }',
-  questionStrategy: {
-    en: [
-      'On a live video call, ask them to turn their head sideways and pass a hand slowly across their face (weak signal only, not proof).',
-      'End the call and verify on the official public police/office helpline or your boss\'s saved phone number.',
-    ],
-    hinglish: [
-      'Live video call par unhe chehra side ghumane aur haath chehre ke saamne le jaane ko kahein (sirf ek chhota sanket, saboot nahi).',
-      'Call band karein aur official public office number ya boss ke saved number par khud confirm karein.',
-    ],
-    hi: [
-      'लाइव वीडियो कॉल पर उनसे चेहरा बगल में घुमाने और चेहरे के सामने हाथ ले जाने को कहें (यह केवल हल्का संकेत है, पक्का सबूत नहीं)।',
-      'कॉल बंद करें और आधिकारिक पब्लिक नंबर या अपने बॉस के सेव किए गए नंबर पर स्वयं पुष्टि करें।',
-    ],
-  },
+  questionStrategy: [
+    'On a live video call, ask them to turn their head sideways and pass a hand slowly across their face (weak signal only, not proof).',
+    "End the call and verify on the official public police/office helpline or your boss's saved phone number.",
+  ],
   presets: [
     {
       id: 'sample-high',
       severityHint: 'high',
-      label: {
-        en: 'Fake Officer Video Call',
-        hinglish: 'Nakli Police Video Call',
-        hi: 'नकली अधिकारी वीडियो कॉल',
-      },
-      text: {
-        en: 'Video call in police uniform saying "Supreme Court arrest warrant issued, keep camera on, close your room door, transfer verification deposit now."',
-        hinglish: 'Police uniform mein video call par keh rahe hain ki digital arrest warrant nikla hai, camera on rakho aur verification deposit bhejo.',
-        hi: 'पुलिस वर्दी में वीडियो कॉल पर कह रहे हैं कि गिरफ्तारी वारंट है, कैमरा चालू रखो और वेरिफिकेशन राशि भेजो।',
-      },
+      label: 'Fake Officer Video Call',
+      text: 'Video call in police uniform saying "Supreme Court arrest warrant issued, keep camera on, close your room door, transfer verification deposit now."',
     },
     {
       id: 'sample-caution',
       severityHint: 'caution',
-      label: {
-        en: 'Celebrity Promo Clip',
-        hinglish: 'Celebrity Investment Clip',
-        hi: 'सेलिब्रिटी निवेश क्लिप',
-      },
-      text: {
-        en: 'Short video reel claiming a famous business leader launched a 200% guaranteed daily profit app. Download APK link in bio.',
-        hinglish: 'Ek viral video reel mein famous leader ke naam se 200% guaranteed profit app aur APK download link dikhaya ja raha hai.',
-        hi: 'एक वीडियो रील में प्रसिद्ध व्यक्ति के नाम पर 200% गारंटीड मुनाफे वाले ऐप का एपीके लिंक दिखाया जा रहा है।',
-      },
+      label: 'Celebrity Promo Clip',
+      text: 'Short video reel claiming a famous business leader launched a 200% guaranteed daily profit app. Download APK link in bio.',
     },
     {
       id: 'sample-safe',
       severityHint: 'safe',
-      label: {
-        en: 'Normal Work Video Call',
-        hinglish: 'Normal Office Video Call',
-        hi: 'सामान्य कार्यालय वीडियो कॉल',
-      },
-      text: {
-        en: 'Scheduled team video meeting from our company calendar asking to share the routine slide deck before 4 PM.',
-        hinglish: 'Company calendar ki normal video meeting hai jisme 4 baje se pehle routine presentation file bhejne ko kaha gaya.',
-        hi: 'कंपनी कैलेंडर की नियमित वीडियो मीटिंग है जिसमें शाम 4 बजे से पहले सामान्य प्रेजेंटेशन फ़ाइल साझा करने को कहा गया है।',
-      },
+      label: 'Normal Work Video Call',
+      text: 'Scheduled team video meeting from our company calendar asking to share the routine slide deck before 4 PM.',
     },
   ],
   uiCopy: {
-    idleSubtitle: {
-      en: 'Attach a short video clip or screenshot—we assess visible cues honestly without false certainty.',
-      hinglish: 'Chhota video clip ya screenshot lagayein—hum imaandari se bina galat daave ke check karenge.',
-      hi: 'छोटा वीडियो क्लिप या स्क्रीनशॉट जोड़ें—हम बिना किसी झूठे दावे के ईमानदारी से जांच करेंगे।',
-    },
+    idleSubtitle:
+      'Attach a short video clip or screenshot—we assess visible cues honestly without false certainty.',
   },
 };

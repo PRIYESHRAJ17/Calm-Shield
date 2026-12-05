@@ -34,21 +34,16 @@ export function listPacks(): Pack[] {
 
 export function composeSystemPrompt(opts: {
   pack: Pack;
-  language: LanguageCode;
+  language?: LanguageCode;
   evidence: Evidence;
   signals: SignalReport;
   psContext?: string;
   constraints?: ConstraintFlags;
 }): string {
-  const { pack, language, evidence, signals, psContext, constraints } = opts;
-  const targetLang = constraints?.outputLanguage ?? language;
+  const { pack, evidence, signals, psContext, constraints } = opts;
 
   const langDirective =
-    targetLang === 'hi'
-      ? 'LANGUAGE REQUIREMENT: Write EVERY user-facing text field (headline, summary, calmInstruction, reasons, testQuestions, doNow, dont, familyShareText) in clear, simple Hindi using Devanagari script. Keep language="hi".'
-      : targetLang === 'hinglish'
-        ? 'LANGUAGE REQUIREMENT: Write EVERY user-facing text field in natural, easy-to-read Roman Hinglish. Keep language="hinglish".'
-        : 'LANGUAGE REQUIREMENT: Write EVERY user-facing text field in calm, plain Indian English (Grade 6 reading level). Keep language="en".';
+    'LANGUAGE REQUIREMENT: Always write EVERY user-facing text field (headline, summary, calmInstruction, reasons, testQuestions, doNow, dont, familyShareText, deepfakeAssessment.limits) in calm, plain English (Grade 6 reading level). If the user input is in another language, still analyze it carefully and answer in plain English. Keep language="en".';
 
   const constraintLines: string[] = [];
   if (constraints?.maxWords && constraints.maxWords > 0) {

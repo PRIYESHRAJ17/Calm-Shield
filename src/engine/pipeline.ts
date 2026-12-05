@@ -1,4 +1,4 @@
-import { ingestRequest, normalizeLanguage } from './ingest.ts';
+import { ingestRequest } from './ingest.ts';
 import { mergeAnalysis } from './merge.ts';
 import { getActivePack } from './packs/index.ts';
 import { presentToUI } from './present.ts';
@@ -58,11 +58,10 @@ export async function runAnalyzePipeline(
   });
 
   if (!ingest.ok) {
-    const lang = normalizeLanguage(bodyObj.language);
     return {
       status: 400,
       payload: {
-        error: ingest.userMessage[lang],
+        error: ingest.userMessage,
         errorCode: ingest.errorCode,
         detail: ingest.detail,
       },

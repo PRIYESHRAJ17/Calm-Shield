@@ -3,15 +3,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, Minus, Plus } from 'lucide-react';
 import { GUIDANCE_ITEMS } from '../config/domain';
 import { COPY } from '../config/i18n';
-import type { LanguageCode } from '../types/analysis';
 import { PopCard, RevealLine, TypewriterMono } from './MotionPrimitives';
 
-interface GuidanceAccordionProps {
-  language: LanguageCode;
-}
-
-export function GuidanceAccordion({ language }: GuidanceAccordionProps) {
-  const t = COPY[language];
+export function GuidanceAccordion() {
+  const t = COPY;
   const [openIndex, setOpenIndex] = useState<string | null>(GUIDANCE_ITEMS[0]?.index ?? null);
 
   return (
@@ -57,7 +52,7 @@ export function GuidanceAccordion({ language }: GuidanceAccordionProps) {
                         ({item.index})
                       </span>
                       <span className="font-serif-editorial block text-2xl leading-snug text-[#2A3241]">
-                        {item.question[language]}
+                        {item.question}
                       </span>
                     </div>
                     <motion.span
@@ -79,7 +74,7 @@ export function GuidanceAccordion({ language }: GuidanceAccordionProps) {
                         className="overflow-hidden"
                       >
                         <p className="mt-3 border-t border-black/8 pt-3 text-sm leading-relaxed text-[#364153]">
-                          {item.answer[language]}
+                          {item.answer}
                         </p>
                       </motion.div>
                     )}
