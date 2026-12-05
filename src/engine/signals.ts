@@ -1,3 +1,4 @@
+import { extractTyposquatDomains } from './domainXray.ts';
 import type {
   CounterSignalMatch,
   Evidence,
@@ -97,7 +98,7 @@ export function normalizeScamText(raw: string): {
   return { canonical, deobfuscated: deob };
 }
 
-interface SignalRuleSpec {
+export interface SignalRuleSpec {
   tactic: TacticTag;
   weight: number;
   label: Record<LanguageCode, string>;
@@ -105,7 +106,7 @@ interface SignalRuleSpec {
   patterns: RegExp[];
 }
 
-const SIGNAL_RULES: SignalRuleSpec[] = [
+export const SIGNAL_RULES: SignalRuleSpec[] = [
   {
     tactic: 'urgency_pressure',
     weight: 18,
@@ -140,7 +141,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'परिवार को न बताने, बात छिपाने या कॉल पर बने रहने के लिए कहा जा रहा है।',
     },
     patterns: [
-      /\b(don'?t tell [^\n.]{0,25}(anyone|family|parents|mom|dad|mummy|papa|mother|father|wife|husband|brother|sister|hr|finance|accounts)|do not (tell|ask|call|verify with|check with) [^\n.]{0,25}(anyone|family|parents|mom|dad|hr|finance|accounts|team)|don'?t call or ask (hr|finance|accounts|family|parents)|keep [^\n.]{0,25}(secret|confidential|between us)|just between us|don'?t mention (this )?to anyone|stay on (the )?(call|line|video)|don'?t hang up|do not disconnect|close the door|go to a quiet room|keep camera on|do not inform (family|parents|wife|husband|mom|dad))\b/i,
+      /\b(don'?t tell [^\n.]{0,25}(anyone|family|parents|mom|dad|mummy|papa|mother|father|wife|husband|brother|sister|hr|finance|accounts)|do not (tell|ask|call|verify with|check with) [^\n.]{0,25}(anyone|family|parents|mom|dad|hr|finance|accounts|team)|don'?t call or ask (hr|finance|accounts|family|parents)|tell nobody|tell no one|keep (?:it )?(?:quiet|hidden) from [^\n.]{0,25}(parents|family|anyone|mom|dad)|keep [^\n.]{0,25}(secret|confidential|between us)|just between us|don'?t mention (this )?to anyone|stay on (the )?(call|line|video|camera)|don'?t hang up|do not disconnect|close the door|go to a quiet room|keep camera on|do not inform (family|parents|wife|husband|mom|dad))\b/i,
       /\b((kisi|mummy|papa|dadi|nana|nani|mom|dad|bhai|didi|wife|husband|ghar|family|hr) ko mat (batana|bolna)|family ko mat bolna|aapas mein rakhna|call mat katna|phone mat rakhna|kamre mein band|camera on rakho|chupchaap)\b/i,
       /(किसी को मत बताना|परिवार को न बताएं|(?:पापा|मम्मी|माँ|मां|पिताजी|दादाजी|दादी|भाई|बहन|घर)\s+को\s+(?:मत|न)\s+बताना|फोन मत काटना|कॉल मत काटना|कमरा बंद|कैमरा चालू रखें|चुपचाप|आईला सांगू नकोस|कोणालाही सांगू नकोस)/,
       /(யாரிடமும் சொல்லாதீர்கள்|ఎవరికీ చెప్పకండి|ಯಾರಿಗೂ ಹೇಳಬೇಡಿ|কাউকে বলবেন না)/,
@@ -161,6 +162,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
     },
     patterns: [
       /\b(cbi|police|cyber ?cell|cyber ?crime|rbi|reserve bank|trai|customs|narcotics|ncb|enforcement directorate|\bed\b|supreme court|high court|magistrate|arrest warrant|money laundering|drugs parcel|fedex|dhl parcel|aadhaar (misuse|will be suspended)|uidai|income ?tax|telecom|india post|inspector|sub-?inspector|fake officer|(?:or|warna) arrest)\b/i,
+      /\b(?:cbi|police|rbi|sbi|hdfc|icici|axis|customs|incometax|uidai|trai|hr|careers)[^\s@]{0,20}@(?:gmail|yahoo|outlook|hotmail)\.com\b/i,
       /\b(thana|daroga|adhikari|officer bol raha|cbi se|police se|court se|rbi se|trai se|parcel mein drugs|giraftari warrant)\b/i,
       /(सीबीआई|पुलिस|साइबर सेल|आरबीआई|ट्राई|कस्टम|नारकोटिक्स|ईडी|आयकर|सुप्रीम कोर्ट|गिरफ्तारी वारंट|मनी लॉन्ड्रिंग|अधिकारी बोल|पोलीस स्टेशन|पोलीस)/,
       /(சிபிஐ|போலீஸ்|సిబిఐ|పోలీస్|ಸಿಬಿಐ|ಪೊಲೀಸ್|সিবিআই|পুলিশ)/,
@@ -181,6 +183,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
     },
     patterns: [
       /\b(digital arrest|under arrest on (video|skype|whatsapp)|virtual custody|online interrogation|non-?bailable warrant on video)\b/i,
+      /\b(?:cbi|police|narcotics|customs|ncb|ed)\b[^\n.]{0,80}\b(?:video call|whatsapp video|skype|keep camera on|stay on camera)\b|\b(?:video call|whatsapp video)\b[^\n.]{0,80}\b(?:cbi|police|narcotics|drugs|parcel|warrant|safe account)\b/i,
       /\b(digital arrest|video call par arrest|online giraftari|skype par puchtach)\b/i,
       /(डिजिटल अरेस्ट|डिजिटल गिरफ्तारी|वीडियो कॉल पर गिरफ्तार|ऑनलाइन हिरासत)/,
       /(டிஜிட்டல் அரெஸ்ட|டிஜிட்டல் கைது|డిజిటల్ అరెస్ట్|ಡಿಜಿಟಲ್ ಅರೆಸ್ಟ್|ডিজিটাল অ্যারেস্ট)/,
@@ -200,7 +203,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'किसी अपने के एक्सीडेंट, अस्पताल या पुलिस हिरासत में होने का डर दिखाया जा रहा है।',
     },
     patterns: [
-      /\b(met with an accident|accident occurred|in the hospital|icu|kidnapped|arrested my|(son|daughter|beta|beti|mom|dad|mummy|papa|bhai|friend)[^\n.]{0,65}(accident|hospital|icu|jail|custody|police|arrest|bail|injured|emergency|bachao|operation|bleeding)|son is in (jail|custody)|daughter is in (jail|custody|hospital)|new number lost my phone|broken phone|bail money)\b/i,
+      /\b(met with an accident|accident occurred|in the hospital|icu|kidnapped|arrested my|(son|daughter|beta|beti|mom|dad|mummy|papa|bhai|friend|nephew|niece|uncle|aunt|cousin|grandson|granddaughter|relative)[^\n.]{0,85}(accident|hospital|hospital bill|icu|jail|custody|police|arrest|bail|injured|emergency|bachao|operation|bleeding)|son is in (jail|custody)|daughter is in (jail|custody|hospital)|new number lost my phone|broken phone|bail money|hospital bill)\b/i,
       /\b(accident ho gaya|hospital mein|hospital me|doctor [^\n.]{0,25}(mang|paisa|paise|operation)|thana mein pakda|zamanat|bail ke paise|mera phone kho gaya|mera phone gir|naye number se|bachao)\b/i,
       /(एक्सीडेंट हो गया|अस्पताल में|थाने में|ज़मानत|जमानत|मेरा फोन खो गया|बेटा मुसीबत|बेटी मुसीबत|अपघात झाला|जामिनासाठी|जामीन)/,
     ],
@@ -219,7 +222,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'आपसे ओटीपी, पिन, सीवीवी या पासवर्ड बताने या दर्ज करने को कहा जा रहा है।',
     },
     patterns: [
-      /\b(share (your |the )?(aadhaar |bank |upi )?(otp|pin|cvv|password|passcode|mpin|upi pin)|share (my |your )?screen and (atm |upi )?pin|tell me (your |the )?(otp|pin|cvv|code)|asks? for (an |another |your |the )?(otp|pin|cvv)|asking for (an |another |your |the )?(otp|pin|cvv)|send (the )?(otp|code)|enter [^\n.]{0,25}(upi pin|atm pin|cvv|otp|card number|card details)|verify (with |via )?(otp|cvv|pin)|read (out )?(the )?(\d+-digit code|otp|pin|cvv)|read your (otp|pin|cvv))\b/i,
+      /\b(share (your |the )?(aadhaar |bank |upi |card )?(otp|pin|cvv|password|passcode|mpin|upi pin)|share (my |your )?screen and (atm |upi )?pin|tell me (your |the )?(otp|pin|cvv|code)|asks? for [^\n.]{0,40}\b(otp|upi pin|atm pin|pin|cvv|mpin|password)\b|asking for [^\n.]{0,40}\b(otp|upi pin|atm pin|pin|cvv|mpin|password)\b|send (the )?(otp|code)|enter [^\n.]{0,25}(upi pin|atm pin|cvv|otp|card number|card details)|verify (with |via )?(otp|cvv|pin)|read (out )?(the )?(\d+-digit code|otp|pin|cvv)|read your (otp|pin|cvv))\b/i,
       /\b(otp batao|otp bhejo|otp share|otp\s*\d*\s*le lo|pin batao|(?:card cvv|upi pin|otp|cvv)\s*(?:daal(?:o|ein|iye|kar|\s*kar)|bhar(?:o|ein|iye))|cvv bata|password bata|otp aur pin update|pin update karein|otp maang raha)\b/i,
       /(ओटीपी बताएं|ओटीपी भेजें|ओटीपी शेयर|पिन बताएं|यूपीआई पिन|सीवीवी|पासवर्ड बता|ओटीपी और कार्ड नंबर भरें|(?:कार्ड नंबर|ओटीपी|सीवीवी|पिन)[^\n।.]{0,20}(?:भरें|दर्ज करें|डालें)|ओटीपी मांग|पिन मांग|\d+\s*अंकों\s*का\s*(कोड|ओटीपी)\s*बता|कोड\s*बताएं)/,
       /(ஓடிபி|சிவிவி|பின்\s*எண்|ఓటిపి|యూపీఐ పిన్|నమోదు చేయండి|ಒಟಿಪಿ|ওটিপি)/,
@@ -239,7 +242,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'पैसे ट्रांसफर करने, "पैसे पाने के लिए क्यूआर स्कैन" करने या "सेफ अकाउंट" में भेजने को कहा जा रहा है।',
     },
     patterns: [
-      /\b(send money|transfer (?:money|funds)|(?:send|transfer|pay|bhej(?:o|ein|iye|na)?)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{2,}|paid\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{2,}\s+already|asks? for [^\n.]{0,30}(?:rs\.?|inr)\s*\d[\d,]*|pay a [^\n.]{0,20}deposit|(?:refundable|starter|task)?\s*deposit|invest(?:ment)?\s+(?:with|of)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]*|upi (id|transfer|right now)|collect request|(?:approve|accept|confirm)\s+(?:the\s+|this\s+)?(?:upi\s+)?(?:autopay\s+)?mandate(?:\s+request)?|scan(ned)? (this |a |the )?qr (code )?(to receive|for refund|to get)|qr scan karke|safe account|rbi verification (safe )?account|security deposit|clearance fee|processing fee|verification deposit|customs duty|buy \d+ [^\n.]{0,20}gift cards?|gift cards?|google play gift cards?|crypto|usdt)\b/i,
+      /\b(send money|transfer (?:money|funds)|(?:send|transfer|pay|bhej(?:o|ein|iye|na)?)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{2,}|paid\s+(?:rs\.?|inr|₹)?\s*\d[\d,]{2,}\s+already|(?:requires?|pay)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]*(?:\s+[a-z]{1,14}){0,3}\s*(?:shipping|registration|joining|handling|clearance|customs)\s*(?:fee|duty)|asks? for [^\n.]{0,30}(?:rs\.?|inr)\s*\d[\d,]*|pay a [^\n.]{0,20}deposit|(?:refundable|start[a-z]{2}|task)?\s*deposit|invest(?:ment)?\s+(?:with|of)\s+(?:rs\.?|inr|₹)?\s*\d[\d,]*|upi (id|transfer|right now)|collect request|(?:approve|accept|confirm)\s+(?:the\s+|this\s+)?(?:upi\s+)?(?:autopay\s+)?mandate(?:\s+request)?|scan(ned)? (this |a |the )?qr (?:code )?[^\n.]{0,35}(?:to receive|for refund|to get|cashback)|qr scan karke|safe account|rbi verification (safe )?account|security deposit|clearance fee|clearance duty|processing fee|verification deposit|customs duty|buy \d+ [^\n.]{0,20}gift cards?|gift cards?|google play gift cards?|crypto|usdt)\b/i,
       /(?:rs\.?|inr|₹)\s*\d[\d,]*(?:\s+[a-z]{1,16}){0,4}\s*(?:upi\s*(?:kar(?:o|ein|na|\s*do|\s*dein)|bhej(?:o|ein|iye|na|\s*do|\s*dein)?)|bhej(?:o|ein|iye|na|\s*do|\s*dein)?|transfer|pay|send|deposit|jama|kar(?:o|ein|\s*do)|immediately|now|today|करें|भेजें|जमा)/i,
       /(?:send|transfer|pay|bhej(?:o|ein|iye)?)\s*₹\s*\d[\d,]*/i,
       /\b(paise bhej(?:o|ein|iye)?|paise transfer|\d[\d,]+\s*(?:rs\.?|inr|rupaye|rs)?\s*(?:upi|gpay|paytm|phonepe)\s+(?:kar(?:o|ein|na|\s*do|\s*dein)?|bhej(?:o|ein|iye|na|\s*do|\s*dein)?)|\d{4,}\s*(?:mang|maang)\s*r(?:he|ahe)|qr scan karo|qr scan kiya|paise lene ke liye|verification deposit|safe account mein|google pay|phonepe|paytm karo)\b/i,
@@ -261,7 +264,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'एनीडेस्क, टीमव्यूअर, क्विकसपोर्ट, एपीके फ़ाइल इंस्टॉल करने या स्क्रीन शेयर करने को कहा जा रहा है।',
     },
     patterns: [
-      /\b(anydesk|teamviewer|quicksupport|rustdesk|ammyy|screen ?share|share your screen|install (this )?apk|download \.apk|remote access|9-digit code)\b/i,
+      /\b(anydesk|teamviewer|quicksupport|rustdesk|ammyy|screen ?share|share your screen|install (this )?apk|download (?:[a-z0-9_-]+)?\.apk|remote access|9-digit code)\b/i,
       /\b(screen share karo|anydesk download|apk install karo|support app daalo)\b/i,
       /(एनीडेस्क|टीमव्यूअर|क्विकसपोर्ट|स्क्रीन शेयर|रिमोट ऐप|स्क्रीन कोड|एपीके इंस्टॉल|रिमोट एक्सेस)/,
     ],
@@ -282,6 +285,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
     patterns: [
       /\b(bit\.ly|tinyurl\.com|t\.co|rb\.gy|cutt\.ly|is\.gd|shorturl\.at|ngrok\.io|trycloudflare\.com)\b/i,
       /(?:https?:\/\/)?\b[a-z0-9-]*(kyc|verify|update|pan|aadhar|aadhaar|uidai|incometax|income-tax|epfo|gov\.in|nic\.in|bank|sbi|hdfc|icici|axis|rbi|trai|refund|claim|help|fastag|challan|echallan|bijli|electricity|lic|policy)[a-z0-9.-]*\.(xyz|top|club|online|site|info|click|live|tk|ml|ga|in\.net|co\.in-)(?:\/[^\s]*)?/i,
+      /(?:https?:\/\/)?\b(?:sbi|hdfc|icici|axis|kotak|pnb|bob|paytm|phonepe|gpay|amazon|flipkart|bluedart|delhivery|fedex|dhl|indiapost|incometax|income-tax|epfo|uidai|aadhaar|pan|rbi|trai|fastag|bescom|mseb|jio|airtel)-(?:[a-z0-9-]+-)?(?:kyc|verify|update|refund|claim|help|redelivery|support|reward|prize|unblock|login|portal|account|bill|challan|fastag)\.(?:com|in|net|co|shop)(?:\/[^\s]*)?/i,
       /\b[a-z0-9_-]+\.apk\b/i,
       /\b(click (this |the )?link to (update kyc|unblock|claim refund|pay challan|update fastag)|kyc update link)\b/i,
       /(केवाईसी अपडेट लिंक|लिंक पर क्लिक करें|खाता अनब्लॉक लिंक|चालान लिंक)/,
@@ -301,7 +305,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'आधिकारिक माध्यम छोड़कर व्हाट्सएप वीडियो, स्काइप या टेलीग्राम पर आने को कहा जा रहा है।',
     },
     patterns: [
-      /\b(come on (whatsapp|skype|telegram)|switch to (whatsapp|video call)|join skype|add me on telegram|(appear|join|connect|speak|talk) [\w\s]{0,20}on (whatsapp|skype|telegram)( video)?( call)?)\b/i,
+      /\b(come on (whatsapp|skype|telegram)|switch to (whatsapp|video call)|join skype|add me on telegram|(?:join|message)\s+(?:our|the|my)?\s*(?:telegram|whatsapp|skype)\b|(?:whatsapp|telegram)\s+group\b|(appear|join|connect|speak|talk) [\w\s]{0,20}on (whatsapp|skype|telegram)( video)?( call)?)\b/i,
       /\b(whatsapp video par aao|telegram par message karo|skype par aao)\b/i,
       /(व्हाट्सएप वीडियो कॉल पर|टेलीग्राम पर आएं|स्काइप पर आएं)/,
     ],
@@ -320,7 +324,7 @@ const SIGNAL_RULES: SignalRuleSpec[] = [
       hi: 'अचानक लॉटरी, इनाम या गारंटीड भारी मुनाफे का लालच दिया जा रहा है।',
     },
     patterns: [
-      /\b(you (have )?won (a )?(lottery|prize|jackpot|crore|lakh)|kbc (winner|lottery)|guaranteed \d+%(\s+\w+){0,2}\s*(return|profit|income|signals)|double your money|income tax refund.*click|free iphone|vip[^\n.]{0,15}group|institutional ipo|block deal.*\d+%|earn (rs\.?|inr|₹)?\s*\d[\d,]*\s*(per day|daily)|(?:work-from-home|part-time)[^\n.]{0,25}(?:job|review job|task)[^\n.]{0,20}(?:paying|select|earn)|daily (?:rs\.?|inr|₹)?\s*\d[\d,]*\s*(?:kamane|kamao)|daily from home|hotel rating|rate hotels|like youtube videos|prepaid task|crypto mentor|forex profit)\b/i,
+      /\b(you (have )?won (a )?(lottery|prize|jackpot|crore|lakh)|kbc (winner|lottery)|guaranteed \d+%(\s+\w+){0,2}\s*(return|profit|income|signals)|double your money|income tax refund.*click|free iphone|vip[^\n.]{0,15}group|institutional ipo|block deal.*\d+%|earn (rs\.?|inr|₹)?\s*\d[\d,]*\s*(per day|daily)|(?:work-from-home|part-time)[^\n.]{0,25}(?:job|review job|task)[^\n.]{0,20}(?:paying|select|earn)|(?:youtube|video|app|product)\s+rating\s+(?:work|job|task)|daily (?:rs\.?|inr|₹)?\s*\d[\d,]*\s*(?:kamane|kamao)|daily from home|hotel rating|rate hotels|like youtube videos|prepaid task|crypto mentor|forex profit|limited[- ]time ad|only \d+ slots? left)\b/i,
       /\b(lottery (lagi|jeeti) hai|inaam jeeta|paise double|guaranteed munafa|kbc (se|lottery)|ghar baithe (kamao|kamai)|task poora karke)\b/i,
       /(लॉटरी जीती|इनाम जीता|पैसे डबल|गारंटीड रिटर्न|केबीसी लॉटरी|घर बैठे कमाई|लॉटरी)/,
       /(লটারি জিতেছেন|কেবিসি লটারি|লক্ষ টাকা|லாட்டரி|లాటరీ|ಲಾಟರಿ)/,
@@ -358,7 +362,7 @@ const COUNTER_RULES: CounterRuleSpec[] = [
     id: 'anti_fraud_warning',
     weight: 18,
     patterns: [
-      /\b(never share (your )?(otp|pin|cvv|passwords?)|bank never asks for (otp|pin|cvv)|never asks for (otp|pin|cvv)|do not (?:pay any [^\n.]{0,20}or )?share (this |your )?(otp|pin|cvv|passwords?|code)(?: or (?:otp|pin|cvv|passwords?))?(?: with anyone)?|do not [^\n.]{0,30}(?:share|tell|give)\s+(?:your\s+)?(?:otp|pin|cvv)|do not enter (your )?(upi )?(pin|otp|cvv)|valid for \d+ min(utes)?\.? do not share|rbi kehta hai|awareness alert|beware of scams|never click unknown[^\n.]{0,20}links?)\b/i,
+      /\b(never\s+(?:[^\n.]{0,30}\s+or\s+)?(?:share|tell|give)\s+(?:your\s+)?(?:otp|pin|cvv|passwords?)|bank never asks for (otp|pin|cvv)|never asks for (otp|pin|cvv)|do not (?:pay any [^\n.]{0,20}or )?share (this |your )?(otp|pin|cvv|passwords?|code)(?: or (?:otp|pin|cvv|passwords?))?(?: with anyone)?|do not [^\n.]{0,30}(?:share|tell|give)\s+(?:your\s+)?(?:otp|pin|cvv)|do not enter (your )?(upi )?(pin|otp|cvv)|valid for \d+ min(utes)?\.? do not share|rbi kehta hai|awareness alert|beware of scams|never click unknown[^\n.]{0,20}links?)\b/i,
       /\b(otp kisi ko na batayein|kisi ko bhi otp|otp aur pin kisi ko)\b/i,
       /(किसी के साथ साझा न करें|ओटीपी किसी को न बताएं|कभी भी[^\n।.]{0,25}(?:नहीं मांगता|न बताएं|साझा न करें))/,
     ],
@@ -443,6 +447,11 @@ export function analyzeSignals(
           const term = m[0].trim();
           if (!matchedTerms.includes(term)) matchedTerms.push(term);
         }
+      }
+    }
+    if (rule.tactic === 'malicious_link_app' && matchedTerms.length === 0) {
+      for (const h of extractTyposquatDomains(canonical)) {
+        if (!matchedTerms.includes(h)) matchedTerms.push(h);
       }
     }
     if (matchedTerms.length > 0) {
@@ -595,6 +604,10 @@ export function analyzeSignals(
     floorVerdict = maxVerdict(floorVerdict, 'high');
     hardTriggers.push('Suspicious link combined with urgency, credential ask, callback refusal, or authority claim');
   }
+  if (hasPrize && (hasMoney || hasPressure || hasCred)) {
+    floorVerdict = maxVerdict(floorVerdict, 'high');
+    hardTriggers.push('Fake ad or prize lure combined with payment, urgency, or credential ask');
+  }
 
   // Pressure alone -> at most caution!
   if (
@@ -606,7 +619,8 @@ export function analyzeSignals(
     !hasSecrecy &&
     !hasCallbackRefusal &&
     !hasAuthority &&
-    !hasFamilyEmergency
+    !hasFamilyEmergency &&
+    !hasPrize
   ) {
     ceilingVerdict = 'caution';
   }
@@ -729,7 +743,18 @@ export function analyzeSignals(
       if (out.length >= 3) break;
     }
     if (out.length === 0) {
-      if (calibrationSafeOverride || score < 25) {
+      if (alreadyPaid || alreadyShared) {
+        if (lang === 'hi') {
+          out.push('आपने बताया है कि पैसे भेजे जा चुके हैं या ओटीपी/रिमोट एक्सेस साझा हो गया है—तुरंत बैंक और 1930 को सूचित करें।');
+          out.push('रकम वापस दिलाने के नाम पर कोई अतिरिक्त शुल्क या नया ओटीपी न दें।');
+        } else if (lang === 'hinglish') {
+          out.push('Aapne bataya hai ki paise bhej diye gaye hain ya OTP/app share ho gaya hai—turant bank aur 1930 ko call karein.');
+          out.push('Refund ke naam par koi aur fee ya naya OTP bilkul na dein.');
+        } else {
+          out.push('You reported that money was already sent or an OTP/remote app was already shared—act immediately to limit loss.');
+          out.push('Hang up now, contact your bank (card-back number) and 1930, and never pay any extra fee for a refund.');
+        }
+      } else if (calibrationSafeOverride || score < 25) {
         if (lang === 'hi') {
           out.push('कोई दबाव, गोपनीयता की शर्त या अनजान भुगतान मांग नहीं मिली।');
           out.push('संदेश का स्वर सामान्य और सूचनात्मक है।');

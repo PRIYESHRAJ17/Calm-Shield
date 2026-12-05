@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { COPY } from '../config/i18n';
 import type { LanguageCode } from '../types/analysis';
@@ -209,6 +209,7 @@ interface ChannelShowcaseProps {
 
 export function ChannelShowcase({ language }: ChannelShowcaseProps) {
   const t = COPY[language];
+  const prefersReduced = useReducedMotion();
   const [activeTabId, setActiveTabId] = useState<string>(CHANNEL_TABS[0].id);
   const [hoveredTabId, setHoveredTabId] = useState<string | null>(null);
   const [activeFeatureIdx, setActiveFeatureIdx] = useState<number>(0);
@@ -219,12 +220,12 @@ export function ChannelShowcase({ language }: ChannelShowcaseProps) {
   const isHoveringInactive = hoveredTabId !== null && hoveredTabId !== activeTabId;
 
   useEffect(() => {
-    if (isHovering) return;
+    if (isHovering || prefersReduced) return;
     const timer = window.setTimeout(() => {
       setActiveFeatureIdx((prev) => (prev + 1) % currentTab.subFeatures.length);
     }, 6000);
     return () => window.clearTimeout(timer);
-  }, [activeTabId, activeFeatureIdx, isHovering, currentTab.subFeatures.length]);
+  }, [activeTabId, activeFeatureIdx, isHovering, prefersReduced, currentTab.subFeatures.length]);
 
   return (
     <section
@@ -439,7 +440,7 @@ export function ChannelShowcase({ language }: ChannelShowcaseProps) {
                             {feat.desc[language]}
                           </p>
                           <div className="mt-4 h-[2px] w-full overflow-hidden bg-black/8">
-                            {!isHovering ? (
+                            {!isHovering && !prefersReduced ? (
                               <motion.div
                                 key={`${currentTab.id}-${idx}-timer`}
                                 initial={{ scaleX: 0 }}

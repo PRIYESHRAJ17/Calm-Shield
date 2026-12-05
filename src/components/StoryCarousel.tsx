@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { COPY } from '../config/i18n';
 import type { LanguageCode } from '../types/analysis';
@@ -17,6 +17,7 @@ const CARD_STYLES = [
 
 export function StoryCarousel({ language }: StoryCarouselProps) {
   const t = COPY[language];
+  const prefersReduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
@@ -117,13 +118,15 @@ export function StoryCarousel({ language }: StoryCarouselProps) {
           <AnimatePresence mode="wait">
             <motion.div
               key={`${language}-${index}`}
-              initial={{ opacity: 0, x: 18 }}
-              animate={{ opacity: 1, x: dragOffset }}
-              exit={{ opacity: 0, x: -18 }}
+              initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 18 }}
+              animate={prefersReduced ? { opacity: 1 } : { opacity: 1, x: dragOffset }}
+              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -18 }}
               transition={
-                isDragging
-                  ? { duration: 0.02 }
-                  : { duration: 0.35, ease: [0.215, 0.61, 0.355, 1] }
+                prefersReduced
+                  ? { duration: 0.01 }
+                  : isDragging
+                    ? { duration: 0.02 }
+                    : { duration: 0.35, ease: [0.215, 0.61, 0.355, 1] }
               }
               className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12"
             >

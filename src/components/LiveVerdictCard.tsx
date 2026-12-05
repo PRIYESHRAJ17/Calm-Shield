@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
   Check,
@@ -136,10 +136,17 @@ function HoldConfirmButton({
         onPointerUp={stopHold}
         onPointerLeave={stopHold}
         onPointerCancel={stopHold}
+        onBlur={stopHold}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            onConfirmed();
+            if (!e.repeat) startHold();
+          }
+        }}
+        onKeyUp={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            stopHold();
           }
         }}
         aria-pressed={confirmed}
@@ -166,6 +173,168 @@ function HoldConfirmButton({
   );
 }
 
+function formatUnknownMeta(value: unknown): string {
+  if (!value) return '';
+  if (typeof value === 'string') return value.trim();
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => formatUnknownMeta(item))
+      .filter(Boolean)
+      .join('\n- ');
+  }
+  if (typeof value === 'object') {
+    const obj = value as Record<string, unknown>;
+    if ('whatHappened' in obj) {
+      const lines = [
+        obj.whatHappened ? `What: ${String(obj.whatHappened)}` : '',
+        obj.when ? `When: ${String(obj.when)}` : '',
+        obj.channel ? `Channel: ${String(obj.channel)}` : '',
+        obj.claimedIdentity ? `Claimed Identity: ${String(obj.claimedIdentity)}` : '',
+        obj.amountMentioned ? `Amount: ${String(obj.amountMentioned)}` : '',
+        obj.upiOrBankRef ? `UPI/Bank Ref: ${String(obj.upiOrBankRef)}` : '',
+        obj.callerDetails ? `Caller/Contact: ${String(obj.callerDetails)}` : '',
+        Array.isArray(obj.maskedSensitiveDigits) && obj.maskedSensitiveDigits.length
+          ? `Masked PII: ${obj.maskedSensitiveDigits.map(String).join(', ')}`
+          : '',
+        Array.isArray(obj.evidenceList) && obj.evidenceList.length
+          ? `Evidence: ${obj.evidenceList.map(String).join(', ')}`
+          : '',
+      ].filter(Boolean);
+      return lines.join('\n');
+    }
+    if (Array.isArray(obj.items)) {
+      return (obj.items as Array<Record<string, unknown>>)
+        .map((it) =>
+          `[${String(it.verdict || 'info').toUpperCase()}] ${String(it.target || '')} — ${String(it.reason || '')}`.trim(),
+        )
+        .filter(Boolean)
+        .join('\n- ');
+    }
+    if (Array.isArray(obj.turns) && obj.turns.length) {
+      return (obj.turns as Array<Record<string, unknown>>)
+        .map((turn) => `Step ${String(turn.step || '')} (${String(turn.summary || '')}): "${String(turn.excerpt || '')}"`)
+        .join('\n- ');
+    }
+    if (typeof obj.label === 'string' && typeof obj.whyUsed === 'string') {
+      return `${obj.label}: ${obj.whyUsed}`;
+    }
+    if (typeof obj.howTheyContact === 'string' && typeof obj.neverAsk === 'string') {
+      return `${obj.claimedLabel ? `${String(obj.claimedLabel)}: ` : ''}${obj.howTheyContact} ${obj.neverAsk}`;
+    }
+    const textKeys = [
+      'summaryLine',
+      'summary',
+      'headline',
+      'rule',
+      'explanation',
+      'takeaway',
+      'message',
+      'warning',
+      'detail',
+      'title',
+    ];
+    const parts: string[] = [];
+    for (const k of textKeys) {
+      if (typeof obj[k] === 'string' && obj[k]) parts.push(String(obj[k]));
+    }
+    if (parts.length > 0) return parts.join(' — ');
+    return Object.entries(obj)
+      .filter(([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean')
+      .map(([k, v]) => `${k}: ${String(v)}`)
+      .join(' | ');
+  }
+  return '';
+}
+
+function buildCopySummaryText(result: AnalysisResult, severityLabel: string): string {
+  const sections: string[] = [
+    `${result.headline} (${severityLabel})`,
+    result.plainSummary,
+    result.calmingInstruction,
+  ];
+
+  if (result.detectedReasons.length > 0) {
+    sections.push(`What stood out:\n- ${result.detectedReasons.join('\n- ')}`);
+  }
+
+  const meta = (result.engineMeta || {}) as Record<string, unknown>;
+  const extras = (meta.extras && typeof meta.extras === 'object' ? meta.extras : {}) as Record<string, unknown>;
+  const pickMeta = (...keys: string[]): unknown => {
+    for (const k of keys) {
+      if (meta[k] !== undefined && meta[k] !== null) return meta[k];
+      if (extras[k] !== undefined && extras[k] !== null) return extras[k];
+    }
+    return undefined;
+  };
+
+  const actions = result.recommendedActions || [];
+  const usedTitles = new Set<string>();
+  const pickAction = (rx: RegExp) => {
+    const matches = actions.filter((a) => !usedTitles.has(a.title) && rx.test(a.title));
+    matches.forEach((m) => usedTitles.add(m.title));
+    return matches;
+  };
+
+  const exitLinesMeta = formatUnknownMeta(pickMeta('exitLines', 'exitScripts'));
+  const exitActions = pickAction(/exit lines|polite sentences|कॉल काटने/i);
+  if (exitLinesMeta || exitActions.length > 0) {
+    const lines = exitLinesMeta
+      ? [`- ${exitLinesMeta}`]
+      : exitActions.map((a) => a.detail);
+    sections.push(`Exit Lines:\n${lines.join('\n')}`);
+  }
+
+  const domainMeta = formatUnknownMeta(pickMeta('domainXray', 'domainXRay'));
+  const playbookMeta = formatUnknownMeta(pickMeta('playbook', 'scamPlaybook'));
+  const hookAnatomyMeta = formatUnknownMeta(pickMeta('hookAnatomy'));
+  const authorityMeta = formatUnknownMeta(pickMeta('authorityCheck', 'authorityReality'));
+  const mismatchRaw = pickMeta('identityChannelMismatch') as { detected?: boolean } | undefined;
+  const mismatchMeta = mismatchRaw?.detected ? formatUnknownMeta(mismatchRaw) : '';
+  const timelineRaw = pickMeta('escalationTimeline') as { detected?: boolean } | undefined;
+  const timelineMeta = timelineRaw?.detected ? formatUnknownMeta(timelineRaw) : '';
+  const moneyRaw = pickMeta('moneyDirectionCheck') as { triggered?: boolean } | undefined;
+  const moneyMeta = moneyRaw?.triggered ? formatUnknownMeta(moneyRaw) : '';
+
+  const hookTakeaways = [
+    domainMeta,
+    playbookMeta,
+    moneyMeta,
+    mismatchMeta,
+    authorityMeta,
+    hookAnatomyMeta,
+    timelineMeta,
+  ].filter(Boolean);
+  const hookActions =
+    hookTakeaways.length > 0
+      ? []
+      : pickAction(/x-?ray|playbook|hook|authority|mismatch|timeline|money-direction|स्क्रिप्ट|दबाव/i);
+
+  if (hookTakeaways.length > 0 || hookActions.length > 0) {
+    const lines = [
+      ...hookTakeaways.map((item) => `- ${item}`),
+      ...hookActions.map((a) => `${a.title}: ${a.detail}`),
+    ];
+    sections.push(`Domain X-Ray & Hook Takeaways:\n${lines.join('\n')}`);
+  }
+
+  const forwardMeta = formatUnknownMeta(pickMeta('forwardSafeWarning', 'forwardWarning'));
+  const forwardActions = pickAction(/forward-?safe|फ़ॉरवर्ड-सुरक्षित/i);
+  if (forwardMeta || forwardActions.length > 0) {
+    const lines = forwardMeta ? [forwardMeta] : forwardActions.map((a) => a.detail);
+    sections.push(`Forward-Safe Warning:\n${lines.join('\n')}`);
+  }
+
+  const reportMeta = result.severity !== 'safe' ? formatUnknownMeta(pickMeta('reportDraft')) : '';
+  const reportActions = pickAction(/report draft|रिपोर्ट ड्राफ़्ट/i);
+  if (reportMeta || reportActions.length > 0) {
+    const lines = reportMeta ? [reportMeta] : reportActions.map((a) => a.detail);
+    sections.push(`PII-Masked Report Draft:\n${lines.join('\n')}`);
+  }
+
+  sections.push(`SHA-256: ${result.technicalDetails.payloadSha256}`);
+  return sections.filter(Boolean).join('\n\n');
+}
+
 export function LiveVerdictCard({
   language,
   isChecking,
@@ -180,6 +349,7 @@ export function LiveVerdictCard({
   onOpenFocus,
 }: LiveVerdictCardProps) {
   const t = COPY[language];
+  const prefersReduced = useReducedMotion();
   const voice = useVoiceReader();
   const [ttsNotice, setTtsNotice] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -195,12 +365,7 @@ export function LiveVerdictCard({
 
   const handleCopySummary = async () => {
     if (!result) return;
-    const summaryText = [
-      `${result.headline} (${t.severityBadge[result.severity]})`,
-      result.plainSummary,
-      result.calmingInstruction,
-      `SHA-256: ${result.technicalDetails.payloadSha256}`,
-    ].join('\n\n');
+    const summaryText = buildCopySummaryText(result, t.severityBadge[result.severity]);
     try {
       await navigator.clipboard.writeText(summaryText);
       setCopied(true);
@@ -226,7 +391,12 @@ export function LiveVerdictCard({
   };
 
   return (
-    <div className="rounded-[16px] border border-white/12 bg-[#1F1F1F] p-4 sm:p-5">
+    <div
+      aria-live="polite"
+      aria-atomic="false"
+      aria-busy={isChecking}
+      className="rounded-[16px] border border-white/12 bg-[#1F1F1F] p-4 sm:p-5"
+    >
       <AnimatePresence mode="wait">
         {/* Error State */}
         {errorMessage && (
@@ -396,7 +566,10 @@ export function LiveVerdictCard({
               }`}
             >
               {voice.isSpeaking ? (
-                <VolumeX className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
+                <VolumeX
+                  className={`h-3.5 w-3.5 ${prefersReduced ? '' : 'animate-pulse'}`}
+                  aria-hidden="true"
+                />
               ) : (
                 <Volume2 className="h-3.5 w-3.5 text-[#E2F78C]" aria-hidden="true" />
               )}
@@ -505,7 +678,7 @@ export function LiveVerdictCard({
                   transition={{ delay: idx * 0.06 }}
                   className="flex items-start gap-2 rounded-[8px] border border-white/10 bg-[#181818] px-3 py-2 text-xs text-white/85"
                 >
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-[#418B5C]" />
+                  <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-[#418B5C]" />
                   <span>{reason}</span>
                 </motion.li>
               ))}
@@ -613,7 +786,7 @@ export function LiveVerdictCard({
                   aria-label={t.closeBtn}
                   className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[8px] border border-black/10 text-[#2A3241] hover:bg-[#F7F7F7]"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
 

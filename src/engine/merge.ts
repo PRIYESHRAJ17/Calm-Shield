@@ -1,4 +1,5 @@
 import { buildActionPlan, buildReportDraft } from './actions.ts';
+import { buildHookIntelligence } from './hookIntelligence.ts';
 import { runRulesEngine } from './providers/rulesProvider.ts';
 import { maxVerdict, minVerdict } from './signals.ts';
 import { detectEchoedInjectionInText, isSafeCallerTestQuestion } from './validate.ts';
@@ -154,6 +155,18 @@ export function mergeAnalysis(opts: {
     pack,
     headline: modelResult.headline,
     hasVideo: evidence.hasVideoFrames || evidence.hasInlineVideoWithAudio,
+    isFamilyEmergency: tacticsSet.has('family_emergency'),
+  });
+
+  const hook = buildHookIntelligence({
+    evidence,
+    signals,
+    verdict: finalVerdict,
+    situation: finalSituation,
+    tactics: Array.from(tacticsSet),
+    language: evidence.language,
+    modelExtras: modelResult.extras,
+    observations: modelResult.observations,
   });
 
   // When safety floor escalated OR calibration guard downgraded the model verdict OR echoed injection appeared,
@@ -183,13 +196,31 @@ export function mergeAnalysis(opts: {
     ? calibratedCopy.reasons
     : modelResult.reasons;
 
+  const prioritizedReasons: string[] = [];
+  if (finalVerdict !== 'safe') {
+    for (const q of hook.evidenceQuotes.slice(0, 2)) {
+      if (q.formatted) prioritizedReasons.push(q.formatted);
+    }
+    if (hook.playbook?.summaryLine) {
+      prioritizedReasons.push(hook.playbook.summaryLine);
+    } else if (hook.moneyDirectionCheck?.rule) {
+      prioritizedReasons.push(hook.moneyDirectionCheck.rule);
+    }
+  }
+
   const uniqueReasons: string[] = [];
-  for (const r of baseReasons) {
+  for (const r of [...prioritizedReasons, ...baseReasons]) {
     const clean = r.trim();
     if (clean && !uniqueReasons.includes(clean)) {
       uniqueReasons.push(clean);
     }
     if (uniqueReasons.length >= 4) break;
+  }
+  if (uniqueReasons.length < 2 && hook.hookAnatomy.length > 0) {
+    for (const item of hook.hookAnatomy) {
+      if (!uniqueReasons.includes(item.whyUsed)) uniqueReasons.push(item.whyUsed);
+      if (uniqueReasons.length >= 2) break;
+    }
   }
 
   // When audio/video was supplied or missing, append a concise honest note if space permits
@@ -219,7 +250,7 @@ export function mergeAnalysis(opts: {
 
   // Prefer deterministic containment steps for already_paid/already_shared_info/physical_threat;
   // otherwise keep Step 1 safe stop rule + merge model steps when verdict wasn't overridden
-  const doNow =
+  let doNow =
     verdictOverridden ||
     finalSituation === 'already_paid' ||
     finalSituation === 'already_shared_info' ||
@@ -236,10 +267,77 @@ export function mergeAnalysis(opts: {
           };
         });
 
-  const finalHeadline = calibratedCopy ? calibratedCopy.headline : modelResult.headline;
-  const finalSummary = calibratedCopy ? calibratedCopy.summary : modelResult.summary;
-  const finalCalm = calibratedCopy ? calibratedCopy.calmInstruction : modelResult.calmInstruction;
-  const finalFamilyShareText = calibratedCopy ? calibratedCopy.familyShareText : actionPlan.familyShareText;
+  let finalHeadline = calibratedCopy ? calibratedCopy.headline : modelResult.headline;
+  let finalSummary = calibratedCopy ? calibratedCopy.summary : modelResult.summary;
+  let finalCalm = calibratedCopy ? calibratedCopy.calmInstruction : modelResult.calmInstruction;
+  const finalFamilyShareText = actionPlan.familyShareText;
+
+  // Feature 5: Panic-Adaptive Brevity when distress cues are detected on non-safe inputs
+  if (hook.distressDetected && finalVerdict !== 'safe') {
+    const lang = evidence.language;
+    if (lang === 'hi') {
+      finalCalm = 'गहरी सांस लें। आप सुरक्षित हैं—अभी कॉल या चैट रोक दें।';
+      finalSummary =
+        finalSituation === 'physical_threat'
+          ? 'बात बंद करें, सुरक्षित स्थान पर जाएं और अभी 112 या सेव किए गए पारिवारिक नंबर पर कॉल करें।'
+          : hook.isAfterPayment
+            ? 'अभी कॉल काटें और कोई नया शुल्क न दें। तुरंत कार्ड के पीछे वाले बैंक नंबर और 1930 पर कॉल करें।'
+            : 'अभी रुकें और कॉल काटें—कोई पैसा या ओटीपी न भेजें। तुरंत सेव नंबर से परिवार को या 1930 पर कॉल करें।';
+    } else if (lang === 'hinglish') {
+      finalCalm = 'Gehri saans lein. Aap surakshit hain—abhi call ya chat band karein.';
+      finalSummary =
+        finalSituation === 'physical_threat'
+          ? 'Baat rokein, safe jagah rahein aur abhi 112 ya saved family number par call karein.'
+          : hook.isAfterPayment
+            ? 'Abhi call kaatein—koi aur fee na dein. Turant card ke peeche wale bank number aur 1930 par call karein.'
+            : 'Abhi rukein aur call kaatein—paisa ya OTP mat bhejein. Saved family number par ya 1930 par call karein.';
+    } else {
+      finalCalm = 'Breathe slowly. You are safe once you pause and hang up.';
+      finalSummary =
+        finalSituation === 'physical_threat'
+          ? 'Stop talking to them, move to a safe room, and call 112 or a saved family contact now.'
+          : hook.isAfterPayment
+            ? 'Hang up right now and pay no extra fee. Call your bank (card-back number) and 1930 immediately.'
+            : 'Stop and hang up right now—send no money or OTP. Call a trusted family contact on a saved number or 1930.';
+    }
+    doNow = doNow.map((step, idx) => {
+      if (idx === 0) {
+        return {
+          ...step,
+          detail:
+            lang === 'hi'
+              ? 'अभी कॉल काटें और कोई पैसा, ओटीपी या ऐप साझा न करें।'
+              : lang === 'hinglish'
+                ? 'Abhi call kaatein aur koi paisa, OTP ya app share na karein.'
+                : 'Hang up or stop replying now—do not send money, OTP, or install any app.',
+        };
+      }
+      if (idx === 1) {
+        return {
+          ...step,
+          detail:
+            finalSituation === 'physical_threat'
+              ? lang === 'hi'
+                ? 'अभी 112 या परिवार के सेव नंबर पर कॉल करें।'
+                : lang === 'hinglish'
+                  ? 'Abhi 112 ya family ke saved number par call karein.'
+                  : 'Call 112 or your saved family contact right now.'
+              : hook.isAfterPayment
+                ? lang === 'hi'
+                  ? 'कार्ड के पीछे वाले नंबर से बैंक और 1930 व cybercrime.gov.in पर अभी सूचना दें।'
+                  : lang === 'hinglish'
+                    ? 'Card ke peeche wale bank number aur 1930 / cybercrime.gov.in par abhi call karein.'
+                    : 'Call your bank (card-back number) and 1930 / cybercrime.gov.in right now.'
+                : lang === 'hi'
+                  ? 'अपने सेव पारिवारिक नंबर या बैंक कार्ड के पीछे वाले नंबर पर खुद कॉल करके जांचें।'
+                  : lang === 'hinglish'
+                    ? 'Apne saved family number ya bank card ke peeche wale number par khud call karein.'
+                    : 'Call a trusted family member on their saved number or your bank card-back number.',
+        };
+      }
+      return step;
+    });
+  }
 
   const rawReasoningLines = [
     `source=${source} | model=${modelUsed} | pack=${pack.id} | degraded=${String(degraded)}`,
@@ -279,10 +377,26 @@ export function mergeAnalysis(opts: {
     rawReasoning: rawReasoningLines.join('\n'),
     extras: {
       ...(modelResult.extras || {}),
+      playbook: hook.playbook,
+      evidenceQuotes: hook.evidenceQuotes,
+      exitLines: hook.exitLines,
+      authorityCheck: hook.authorityCheck,
+      hookAnatomy: hook.hookAnatomy,
+      panicAdaptive: {
+        distressDetected: hook.distressDetected,
+        cues: hook.distressCues,
+      },
+      domainXray: hook.domainXray,
+      identityChannelMismatch: hook.identityChannelMismatch,
+      escalationTimeline: hook.escalationTimeline,
+      moneyDirectionCheck: hook.moneyDirectionCheck,
+      forwardSafeWarning: hook.forwardSafeWarning,
+      visualChecklist: hook.visualChecklist,
       reportDraft: buildReportDraft({
         evidence,
         situation: finalSituation,
         headline: finalHeadline,
+        claimedIdentity: hook.claimedIdentityLabel,
       }),
     },
   };

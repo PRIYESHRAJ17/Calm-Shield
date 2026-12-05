@@ -4,6 +4,8 @@ import { getRuntimeConfig } from '../src/engine/runtime.config.ts';
 
 const CORS_HEADERS: Record<string, string> = {
   'Content-Type': 'application/json; charset=utf-8',
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
@@ -83,6 +85,29 @@ export async function handleAnalyzeHttp(
     }
     try {
       parsedBody = parsedBody.trim() ? JSON.parse(parsedBody) : {};
+    } catch {
+      return {
+        status: 400,
+        headers: CORS_HEADERS,
+        payload: {
+          error: 'Could not read what you sent. Please paste the message or attach a supported photo, audio, or video.',
+          errorCode: 'INVALID_JSON',
+        },
+      };
+    }
+  } else if (parsedBody && typeof parsedBody === 'object' && typeof req.rawByteLength !== 'number') {
+    try {
+      const approxBytes = Buffer.byteLength(JSON.stringify(parsedBody), 'utf8');
+      if (approxBytes > config.maxServerBodyBytes) {
+        return {
+          status: 413,
+          headers: CORS_HEADERS,
+          payload: {
+            error: 'File or message is too large to upload at once. Please try a shorter clip under 2.5 MB or paste the message text.',
+            errorCode: 'PAYLOAD_TOO_LARGE',
+          },
+        };
+      }
     } catch {
       return {
         status: 400,

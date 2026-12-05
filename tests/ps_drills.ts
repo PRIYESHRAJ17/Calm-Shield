@@ -136,7 +136,7 @@ async function runDrills() {
     });
   }
 
-  console.log('=== RETARGET DRILLS TIMED RESULTS (CONFIG-ONLY CHANGES) ===');
+  console.log('=== SCENARIO PACK DRILLS TIMED RESULTS (CONFIG-ONLY CHANGES) ===');
   console.table(summaryRows);
 }
 

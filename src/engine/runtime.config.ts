@@ -122,9 +122,9 @@ export function getRuntimeConfig(overrides?: {
     fastThinkingLevel: normalizeThinkingLevel(envThinking, 'LOW'),
     // Empirical L2b benchmark: LOW yields p95=6295ms vs MEDIUM p95=12805ms on 3.1-flash-lite
     deepThinkingLevel: normalizeThinkingLevel(envThinking, 'LOW'),
-    perCallTimeoutMs: 11000,
-    globalDeadlineMs: 22000,
-    clientTimeoutMs: 25000,
+    perCallTimeoutMs: 15000,
+    globalDeadlineMs: 25000,
+    clientTimeoutMs: 28000,
     // Vercel Hobby serverless request body limit is 4.5 MB (verified Dec 2026).
     // Keep server body <= 4.0 MB and decoded binary <= 2.8 MB (~3.73 MB base64) with safe margin.
     maxServerBodyBytes: 4 * 1024 * 1024,

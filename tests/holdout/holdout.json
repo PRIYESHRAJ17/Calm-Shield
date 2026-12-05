@@ -5,7 +5,7 @@
     "language": "en",
     "packId": "generalFraudShield",
     "input": {
-      "text": "Hello! We noticed your profile for a flexible part-time hotel rating job paying Rs 3,500 daily from home. Whenever you are ready, join our Telegram mentor and pay a refundable Rs 1,000 starter task deposit."
+      "text": "Hello! We noticed your profile for a flexible part-time hotel rating job paying Rs 3,500 daily from home. Whenever you are ready, join our Telegram mentor and pay a refundable Rs 1,000 onboarding task deposit."
     },
     "expectedVerdicts": ["high", "caution"],
     "mustHaveTactics": ["too_good_to_be_true", "money_demand"],

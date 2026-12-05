@@ -139,7 +139,7 @@ export function Header({ language, onLanguageChange }: HeaderProps) {
             aria-label={mobileOpen ? t.menuClose : t.menuOpen}
             className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-black/10 bg-white text-[#2A3241] md:hidden"
           >
-            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            {mobileOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
           </button>
         </div>
       </div>

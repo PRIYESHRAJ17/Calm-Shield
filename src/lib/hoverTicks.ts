@@ -36,7 +36,16 @@ function ensureAudio(): boolean {
   }
 }
 
+function isReducedMotionPreferred(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
 function playNoiseTick(mode: 'arcade' | 'soft') {
+  if (isReducedMotionPreferred()) return;
   if (!ensureAudio() || !audioCtx || !compressor || !noiseBuffer) return;
   try {
     const now = audioCtx.currentTime;
@@ -87,6 +96,7 @@ function playNoiseTick(mode: 'arcade' | 'soft') {
 }
 
 export function playPopTick() {
+  if (isReducedMotionPreferred()) return;
   if (!ensureAudio() || !audioCtx || !compressor) return;
   try {
     const now = audioCtx.currentTime;
@@ -107,6 +117,7 @@ export function playPopTick() {
 }
 
 export function playSwooshTick() {
+  if (isReducedMotionPreferred()) return;
   if (!ensureAudio() || !audioCtx || !compressor) return;
   try {
     const now = audioCtx.currentTime;

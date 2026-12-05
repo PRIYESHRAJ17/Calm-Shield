@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -25,7 +26,7 @@ LANGUAGES = [
     ("hi", "हिंदी"),
 ]
 
-# Preset button index order in TEMPLATE_PRESETS: 0=high, 1=caution, 2=safe
+# Preset button index order in SCENARIO_PRESETS: 0=high, 1=caution, 2=safe
 SEVERITIES = [
     ("high", 0),
     ("caution", 1),
@@ -322,23 +323,37 @@ def run_capture(mode: str, url: str) -> int:
     return 0
 
 
+def is_port_in_use(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(0.3)
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--baseline", action="store_true")
-    parser.add_argument("--url", default="http://localhost:5173")
+    parser.add_argument("--url", default="")
     args = parser.parse_args()
 
+    default_port = int(os.environ.get("VERIFY_UI_PORT", "5174" if is_port_in_use(5173) else "5173"))
+    target_url = args.url or f"http://localhost:{default_port}"
+
+    child_env = os.environ.copy()
+    child_env["FORCE_RULES"] = "true"
+    child_env["GEMINI_API_KEY"] = "your_key_here"
+
     proc = subprocess.Popen(
-        ["npx", "vite", "--port", "5173"],
+        ["npx", "vite", "--port", str(default_port)],
         cwd=str(ROOT),
+        env=child_env,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         shell=(os.name == "nt"),
     )
     try:
-        wait_for_server(args.url, timeout_sec=30.0)
+        wait_for_server(target_url, timeout_sec=30.0)
         # Verify real Vite dev middleware endpoints (/api/health + /api/analyze) match handler contracts
-        with urllib.request.urlopen(f"{args.url}/api/health", timeout=12) as h_resp:
+        with urllib.request.urlopen(f"{target_url}/api/health", timeout=12) as h_resp:
             if h_resp.status != 200:
                 print(f"ERROR: /api/health returned HTTP {h_resp.status}", file=sys.stderr)
                 return 1
@@ -347,7 +362,7 @@ def main() -> int:
                 print(f"ERROR: /api/health missing expected keys: {h_json}", file=sys.stderr)
                 return 1
         req = urllib.request.Request(
-            f"{args.url}/api/analyze",
+            f"{target_url}/api/analyze",
             data=json.dumps({"text": "CBI digital arrest transfer Rs 50,000 now", "language": "en"}).encode("utf-8"),
             headers={"Content-Type": "application/json"},
             method="POST",
@@ -362,7 +377,7 @@ def main() -> int:
                 return 1
 
         mode = "baseline" if args.baseline else "compare"
-        return run_capture(mode, args.url)
+        return run_capture(mode, target_url)
     finally:
         if os.name == "nt":
             subprocess.run(

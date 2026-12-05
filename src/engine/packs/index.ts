@@ -78,6 +78,11 @@ export function composeSystemPrompt(opts: {
     .filter(Boolean)
     .join('\n');
 
+  const visualDirective =
+    evidence.hasImage || evidence.hasVideoFrames
+      ? 'VISUAL CHECKLIST FOCUS: When an image or video frame is attached, inspect URL bar spelling/lookalike domains, UPI "To Pay"/"Approve Mandate" vs "Receive" wording, cropped/fake police/bank logos, and .apk prompts; report concrete visual cues in observations.'
+      : '';
+
   return [
     pack.promptBlocks.role,
     `USER PERSONA: ${pack.userPersona}`,
@@ -86,6 +91,7 @@ export function composeSystemPrompt(opts: {
     pack.promptBlocks.facts,
     pack.promptBlocks.calibration,
     pack.promptBlocks.outputRules,
+    visualDirective,
     pack.schemaExtrasHint ? `EXTRAS HINT: ${pack.schemaExtrasHint}` : '',
     constraintLines.length > 0 ? `ADDITIONAL CONSTRAINTS:\n${constraintLines.join('\n')}` : '',
     psSlot,

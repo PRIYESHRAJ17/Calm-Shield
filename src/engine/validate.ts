@@ -256,6 +256,34 @@ export function sanitizeDeepfakeText(text: string): string {
   return scrubUntrustedPhonesAndUrls(out);
 }
 
+function sanitizeExtrasRecord(
+  raw: Record<string, unknown>,
+  depth = 0,
+): Record<string, unknown> {
+  if (depth > 3) return {};
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (typeof v === 'string') {
+      out[k] = capString(scrubFactualOverclaims(scrubUntrustedPhonesAndUrls(v)), 400);
+    } else if (Array.isArray(v)) {
+      out[k] = v.slice(0, 10).map((item) => {
+        if (typeof item === 'string') {
+          return capString(scrubFactualOverclaims(scrubUntrustedPhonesAndUrls(item)), 260);
+        }
+        if (item && typeof item === 'object' && !Array.isArray(item)) {
+          return sanitizeExtrasRecord(item as Record<string, unknown>, depth + 1);
+        }
+        return item;
+      });
+    } else if (v && typeof v === 'object') {
+      out[k] = sanitizeExtrasRecord(v as Record<string, unknown>, depth + 1);
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
 export interface ValidationOutcome {
   valid: boolean;
   errors: string[];
@@ -490,7 +518,7 @@ export function validateModelOutput(
       language,
       extras:
         obj.extras && typeof obj.extras === 'object' && !Array.isArray(obj.extras)
-          ? (obj.extras as Record<string, unknown>)
+          ? sanitizeExtrasRecord(obj.extras as Record<string, unknown>)
           : undefined,
     },
   };

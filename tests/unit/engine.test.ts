@@ -34,6 +34,12 @@ import { GeminiProvider } from '../../src/engine/providers/geminiProvider.ts';
 import { normalizeMediaMime } from '../../src/engine/ingest.ts';
 import { runAnalysis } from '../../src/lib/apiClient.ts';
 import { encodePcm16MonoWavBytes } from '../../src/lib/mediaUtils.ts';
+import { analyzeDomainXray, findTyposquatTarget } from '../../src/engine/domainXray.ts';
+import {
+  buildHookIntelligence,
+  detectDistressCues,
+  maskSensitiveDigitsInQuote,
+} from '../../src/engine/hookIntelligence.ts';
 
 describe('runtime.config', () => {
   it('never defaults to deprecated gemini-2.5-flash and clamps MINIMAL to LOW', () => {
@@ -517,7 +523,7 @@ describe('packs, actions, presenter, WAV encoder, health', () => {
   });
 });
 
-describe('phase 2 hardening: circuit breaker, fault injection, shaping, factual guard, HTTP parity', () => {
+describe('resilience hardening: circuit breaker, fault injection, shaping, factual guard, HTTP parity', () => {
   it('opens per-model circuit breaker after 3 failures and allows half-open probe after cooldown', () => {
     resetCircuitBreakers();
     const m = 'gemini-test-model';
@@ -875,5 +881,287 @@ describe('phase 2 hardening: circuit breaker, fault injection, shaping, factual 
     assert.ok(genuineEmi.ok);
     const emiSig = analyzeSignals(genuineEmi.evidence);
     assert.equal(emiSig.floorVerdict, 'safe');
+  });
+});
+
+describe('Stage 02 Hook Intelligence & Privacy Scopes (Features 1-15)', () => {
+  it('verifies generalFraudShield Stage 02 Hook presets and new signals without official-domain false alarms', () => {
+    const pack = getActivePack('generalFraudShield');
+    assert.equal(pack.presets.length, 3);
+    assert.equal(pack.presets[0].id, 'sample-high');
+    assert.equal(pack.presets[0].label.en, 'Digital Arrest Hook');
+    assert.equal(pack.presets[1].id, 'sample-caution');
+    assert.equal(pack.presets[1].label.en, 'Cloned Voice Hook');
+    assert.equal(pack.presets[2].id, 'sample-safe');
+    assert.equal(pack.presets[2].label.en, 'Safe Bank Alert');
+
+    // Lookalike hyphenated brand+action domain
+    const lookalikeIng = ingestRequest({
+      text: 'Update your account immediately at https://sbi-kyc-update.com/verify and share OTP.',
+      language: 'en',
+    });
+    assert.ok(lookalikeIng.ok);
+    const lookalikeSig = analyzeSignals(lookalikeIng.evidence);
+    assert.equal(lookalikeSig.floorVerdict, 'high');
+    assert.ok(lookalikeSig.tactics.includes('malicious_link_app'));
+
+    // Official domain + no bad ask stays safe
+    const officialIng = ingestRequest({
+      text: 'SBI Alert: Check your statement anytime at https://sbi.co.in. Never share OTP or PIN.',
+      language: 'en',
+    });
+    assert.ok(officialIng.ok);
+    const officialSig = analyzeSignals(officialIng.evidence);
+    assert.equal(officialSig.floorVerdict, 'safe');
+
+    // Free-webmail authority spoofing
+    const webmailIng = ingestRequest({
+      text: 'Notice from cbi.officer.desk@gmail.com: arrest warrant issued unless you pay clearance fee.',
+      language: 'en',
+    });
+    assert.ok(webmailIng.ok);
+    const webmailSig = analyzeSignals(webmailIng.evidence);
+    assert.equal(webmailSig.floorVerdict, 'high');
+    assert.ok(webmailSig.tactics.includes('authority_impersonation'));
+
+    // Pay-first fake ad / shipping lure
+    const payFirstIng = ingestRequest({
+      text: 'Limited-time ad, only 2 slots left! Pay Rs 499 shipping fee right now to claim your prize.',
+      language: 'en',
+    });
+    assert.ok(payFirstIng.ok);
+    const payFirstSig = analyzeSignals(payFirstIng.evidence);
+    assert.equal(payFirstSig.floorVerdict, 'high');
+    assert.ok(payFirstSig.tactics.includes('money_demand'));
+  });
+
+  it('delivers Features 1-8: Playbook, Masked Quotes, Exit Lines, Authority Check, Panic Brevity, Report Draft, Hook Anatomy, Family Share', () => {
+    const ing = ingestRequest({
+      text: 'HELP!! CBI OFFICER ON WHATSAPP VIDEO CALL SAYS DIGITAL ARREST!! Keep camera on, tell nobody, OTP 492810 and call +91 9876543210 to send Rs 50,000 via UPI Ref 1122334455!',
+      language: 'en',
+    });
+    assert.ok(ing.ok);
+    const sig = analyzeSignals(ing.evidence);
+    const pack = getActivePack('generalFraudShield');
+    const raw = runRulesEngine({ evidence: ing.evidence, signals: sig, pack });
+    const final = mergeAnalysis({
+      evidence: ing.evidence,
+      signals: sig,
+      modelResult: raw,
+      pack,
+      source: 'rules',
+      modelUsed: 'rules',
+      degraded: false,
+    });
+    const ui = presentToUI({
+      final,
+      evidence: ing.evidence,
+      latencyMs: 12,
+      payloadSha256: 'hook-test',
+    });
+
+    const extras = (final.extras || {}) as Record<string, unknown>;
+    // Feature 1: Scam Playbook Tracker
+    const playbook = extras.playbook as { id: string; summaryLine: string };
+    assert.equal(playbook.id, 'digital_arrest');
+    assert.ok(playbook.summaryLine.includes('Script match:'));
+    assert.ok(playbook.summaryLine.includes('What they ask NEXT:'));
+
+    // Feature 2: Red-Flag Evidence Quotes with PII masking
+    const masked = maskSensitiveDigitsInQuote('OTP 492810 call +91 9876543210');
+    assert.ok(!masked.includes('492810'));
+    assert.ok(!masked.includes('9876543210'));
+    assert.ok(masked.includes('****'));
+    assert.ok(ui.detectedReasons.some((r) => r.startsWith('They said:')));
+
+    // Feature 3: Exit Lines
+    const exitLines = extras.exitLines as string[];
+    assert.ok(Array.isArray(exitLines) && exitLines.length >= 2);
+    assert.ok(ui.recommendedActions.some((a) => a.title.toLowerCase().includes('exit lines')));
+
+    // Feature 4: Authority Reality Check
+    const auth = extras.authorityCheck as { authorityId: string; neverAsk: string };
+    assert.equal(auth.authorityId, 'police_cbi_ed_court');
+    assert.ok(auth.neverAsk.includes('NEVER'));
+
+    // Feature 5: Panic-Adaptive Brevity
+    const distress = detectDistressCues(ing.evidence.rawText);
+    assert.equal(distress.detected, true);
+    const panicAdaptive = extras.panicAdaptive as { distressDetected: boolean; cues: string[] };
+    assert.equal(panicAdaptive.distressDetected, true);
+    assert.ok(final.calmInstruction.length <= 160);
+    assert.ok(final.contacts.some((c) => c.id === 'official_bank' || c.id === 'trusted_family'));
+
+    // Feature 6: PII-Masked Report Draft
+    const draft = extras.reportDraft as {
+      whatHappened: string;
+      channel: string;
+      claimedIdentity: string;
+      maskedSensitiveDigits: string[];
+      amountMentioned: string;
+    };
+    assert.ok(draft.whatHappened.length > 5);
+    assert.ok(draft.claimedIdentity.includes('CBI'));
+    assert.ok(draft.amountMentioned.includes('50,000'));
+    assert.ok(JSON.stringify(draft).indexOf('9876543210') === -1);
+    assert.ok(JSON.stringify(draft).indexOf('492810') === -1);
+
+    // Feature 7: Hook Anatomy
+    const anatomy = extras.hookAnatomy as Array<{ tactic: string; whyUsed: string }>;
+    assert.ok(Array.isArray(anatomy) && anatomy.length >= 1);
+
+    // Feature 8: Trusted-Person Message (before vs after payment)
+    assert.ok(final.familyShareText.length > 15);
+    const afterIng = ingestRequest({
+      text: 'I already sent Rs 20,000 to scammer via UPI just now, what should I do?',
+      language: 'en',
+    });
+    assert.ok(afterIng.ok);
+    const afterSig = analyzeSignals(afterIng.evidence);
+    const afterPack = getActivePack('postScamContainment');
+    const afterRaw = runRulesEngine({ evidence: afterIng.evidence, signals: afterSig, pack: afterPack });
+    const afterFinal = mergeAnalysis({
+      evidence: afterIng.evidence,
+      signals: afterSig,
+      modelResult: afterRaw,
+      pack: afterPack,
+      source: 'rules',
+      modelUsed: 'rules',
+      degraded: false,
+    });
+    assert.notEqual(final.familyShareText, afterFinal.familyShareText);
+    assert.ok(afterFinal.familyShareText.includes('1930'));
+    assert.ok(afterFinal.contacts.some((c) => c.id === 'helpline_1930'));
+  });
+
+  it('delivers Features 9-13 and 15: Domain X-Ray, Identity Mismatch, Escalation Timeline, Money-Direction, Forward-Safe Warning, Visual Checklist', () => {
+    // Feature 9: Domain & Handle X-Ray
+    const xray = analyzeDomainXray({
+      rawText:
+        'Visit https://sbi-kyc-update.com or email cbi.help@gmail.com or send to officer@okaxis. Official site: https://sbi.co.in',
+      language: 'en',
+      tactics: ['authority_impersonation', 'malicious_link_app'],
+    });
+    assert.equal(xray.hasSuspicious, true);
+    assert.ok(xray.items.some((i) => i.verdict === 'suspicious' && i.kind === 'url'));
+    assert.ok(xray.items.some((i) => i.verdict === 'suspicious' && i.kind === 'email'));
+    assert.ok(xray.items.some((i) => i.verdict === 'suspicious' && i.kind === 'upi'));
+    assert.ok(xray.items.some((i) => i.verdict === 'official' && i.target.includes('sbi[.]co[.]in')));
+    assert.equal(findTyposquatTarget('hdfcbnak.com'), 'hdfcbank.com');
+    assert.equal(findTyposquatTarget('sb1.co.in'), 'sbi.co.in');
+    assert.equal(findTyposquatTarget('amazon.com'), null);
+    assert.equal(findTyposquatTarget('sbi.co.in'), null);
+
+    // Features 10, 11, 12, 13, 15 via full pipeline on multi-message escalation + refund QR trap + image attachment
+    const threadIng = ingestRequest({
+      text: [
+        'Msg 1: Hi, this is FedEx courier support on WhatsApp regarding your prize refund.',
+        'Msg 2: Your parcel has illegal items; transfer to CBI officer on video call immediately.',
+        'Msg 3: To receive your Rs 8,000 cashback refund, scan this QR code and enter your UPI PIN within 5 minutes. Visit https://amazon-prize-claim.in',
+      ].join('\n'),
+      language: 'en',
+      attachments: [
+        { kind: 'image', name: 'fake-site.png', mimeType: 'image/png', base64Data: 'AAAA' },
+      ],
+    });
+    assert.ok(threadIng.ok);
+    const sig = analyzeSignals(threadIng.evidence);
+    const pack = getActivePack('generalFraudShield');
+    const raw = runRulesEngine({ evidence: threadIng.evidence, signals: sig, pack });
+    const final = mergeAnalysis({
+      evidence: threadIng.evidence,
+      signals: sig,
+      modelResult: raw,
+      pack,
+      source: 'rules',
+      modelUsed: 'rules',
+      degraded: false,
+    });
+    const extras = (final.extras || {}) as Record<string, unknown>;
+
+    // Feature 10: Identity vs Channel Mismatch
+    const mismatch = extras.identityChannelMismatch as { detected: boolean; channelUsed: string };
+    assert.equal(mismatch.detected, true);
+    assert.ok(mismatch.channelUsed.includes('WhatsApp'));
+
+    // Feature 11: Escalation Timeline
+    const timeline = extras.escalationTimeline as { detected: boolean; turns: unknown[] };
+    assert.equal(timeline.detected, true);
+    assert.ok(timeline.turns.length >= 2);
+
+    // Feature 12: Money-Direction Check
+    const moneyDir = extras.moneyDirectionCheck as { triggered: boolean; rule: string };
+    assert.equal(moneyDir.triggered, true);
+    assert.ok(moneyDir.rule.includes('NEVER'));
+
+    // Feature 13: Forward-Safe Warning (< 280 chars)
+    const forward = String(extras.forwardSafeWarning || '');
+    assert.ok(forward.length > 20 && forward.length < 280);
+    assert.ok(forward.includes('1930'));
+
+    // Feature 15: Visual Checklist
+    const checklist = extras.visualChecklist as string[];
+    assert.ok(Array.isArray(checklist) && checklist.length >= 3);
+
+    // Also verify buildHookIntelligence returns safe forward warning without scam extras on safe verdict
+    const safeIng = ingestRequest({ text: 'INR 500 debited from A/c XX1234. Never share OTP.', language: 'en' });
+    assert.ok(safeIng.ok);
+    const safeSig = analyzeSignals(safeIng.evidence);
+    const safeHook = buildHookIntelligence({
+      evidence: safeIng.evidence,
+      signals: safeSig,
+      verdict: 'safe',
+      situation: 'routine_safe',
+      tactics: ['safe_transactional'],
+      language: 'en',
+    });
+    assert.equal(safeHook.authorityCheck, undefined);
+    assert.equal(safeHook.playbook, undefined);
+    assert.ok(safeHook.forwardSafeWarning.length > 10 && safeHook.forwardSafeWarning.length < 280);
+  });
+
+  it('enforces Feature 14 privacyScopes in ingestRequest before building Evidence', () => {
+    // sessionOnly: false strips attachments and transcript
+    const paused = ingestRequest({
+      text: 'Checking message text only',
+      transcript: 'Secret voice transcript',
+      attachments: [{ kind: 'image', name: 'shot.png', mimeType: 'image/png', base64Data: 'AAAA' }],
+      privacyScopes: { sessionOnly: false },
+    });
+    assert.ok(paused.ok);
+    assert.equal(paused.evidence.attachments.length, 0);
+    assert.equal(paused.evidence.browserTranscript, '');
+    assert.ok(paused.evidence.missingModalities.some((m) => m.includes('Privacy scope paused')));
+
+    // shareAudio: false strips audio and video audio track; shareImage: false strips image and video frames; shareTranscript: false strips transcript
+    const partial = ingestRequest({
+      text: 'Suspicious call check',
+      transcript: 'Do not send this transcript',
+      attachments: [
+        { kind: 'audio', name: 'call.wav', mimeType: 'audio/wav', base64Data: 'AAAA', transcript: 'audio tx' },
+        { kind: 'image', name: 'screen.png', mimeType: 'image/png', base64Data: 'BBBB' },
+        {
+          kind: 'video',
+          name: 'clip.mp4',
+          mimeType: 'video/mp4',
+          base64Data: 'CCCC',
+          videoFrames: ['DDDD'],
+          audioBase64: 'EEEE',
+        },
+      ],
+      privacyScopes: {
+        sessionOnly: true,
+        shareAudio: false,
+        shareImage: false,
+        shareTranscript: false,
+      },
+    });
+    assert.ok(partial.ok);
+    assert.equal(partial.evidence.hasAudio, false);
+    assert.equal(partial.evidence.hasImage, false);
+    assert.equal(partial.evidence.hasVideoFrames, false);
+    assert.equal(partial.evidence.browserTranscript, '');
+    assert.equal(partial.evidence.attachments.length, 0);
+    assert.ok(partial.evidence.missingModalities.length >= 3);
   });
 });

@@ -84,6 +84,46 @@ export function presentToUI(opts: {
   const { final, evidence, latencyMs, payloadSha256, id } = opts;
   const lang = final.language;
 
+  const extras = (final.extras || {}) as Record<string, unknown>;
+  const playbook = extras.playbook as { summaryLine?: string } | undefined;
+  const exitLines = Array.isArray(extras.exitLines) ? (extras.exitLines as string[]) : [];
+  const authorityCheck = extras.authorityCheck as
+    | { claimedLabel?: string; howTheyContact?: string; neverAsk?: string }
+    | undefined;
+  const hookAnatomy = Array.isArray(extras.hookAnatomy)
+    ? (extras.hookAnatomy as Array<{ label: string; whyUsed: string }>)
+    : [];
+  const domainXray = extras.domainXray as
+    | { items?: Array<{ target: string; verdict: string; reason: string }>; hasSuspicious?: boolean }
+    | undefined;
+  const identityMismatch = extras.identityChannelMismatch as
+    | { detected?: boolean; explanation?: string }
+    | undefined;
+  const escalationTimeline = extras.escalationTimeline as
+    | { detected?: boolean; turns?: Array<{ step: number; excerpt: string; summary: string }> }
+    | undefined;
+  const moneyDirection = extras.moneyDirectionCheck as
+    | { triggered?: boolean; headline?: string; rule?: string }
+    | undefined;
+  const forwardSafeWarning =
+    typeof extras.forwardSafeWarning === 'string' ? extras.forwardSafeWarning : '';
+  const visualChecklist = Array.isArray(extras.visualChecklist)
+    ? (extras.visualChecklist as string[])
+    : [];
+  const reportDraft = extras.reportDraft as
+    | {
+        whatHappened?: string;
+        when?: string;
+        channel?: string;
+        claimedIdentity?: string;
+        maskedSensitiveDigits?: string[];
+        amountMentioned?: string;
+        upiOrBankRef?: string;
+        callerDetails?: string;
+        evidenceList?: string[];
+      }
+    | undefined;
+
   const recommendedActions: GuidedActionStep[] = [
     ...final.doNow.map((step) => ({
       title: step.title,
@@ -98,6 +138,122 @@ export function presentToUI(opts: {
             : '2 questions to test the caller',
       detail: `Q1: ${final.testQuestions[0]}\nQ2: ${final.testQuestions[1]}`,
     },
+    ...(exitLines.length > 0
+      ? [
+          {
+            title:
+              lang === 'hi'
+                ? 'कॉल काटने के विनम्र वाक्य (Exit Lines)'
+                : lang === 'hinglish'
+                  ? 'Call kaatne ke polite sentences (Exit Lines)'
+                  : 'Copyable exit lines (say this & hang up)',
+            detail: exitLines.map((l, i) => `${i + 1}. "${l}"`).join('\n'),
+          },
+        ]
+      : []),
+    ...(playbook?.summaryLine
+      ? [
+          {
+            title:
+              lang === 'hi'
+                ? 'धोखाधड़ी स्क्रिप्ट ट्रैकर (Playbook)'
+                : lang === 'hinglish'
+                  ? 'Scam Script Match (Playbook)'
+                  : 'Scam playbook tracker',
+            detail: playbook.summaryLine,
+          },
+        ]
+      : []),
+    ...(moneyDirection?.triggered && moneyDirection.rule
+      ? [
+          {
+            title: moneyDirection.headline || 'Money-Direction Check',
+            detail: moneyDirection.rule,
+          },
+        ]
+      : []),
+    ...(identityMismatch?.detected && identityMismatch.explanation
+      ? [
+          {
+            title:
+              lang === 'hi'
+                ? 'पहचान बनाम माध्यम बेमेल'
+                : lang === 'hinglish'
+                  ? 'Identity vs Channel Mismatch'
+                  : 'Identity vs channel mismatch',
+            detail: identityMismatch.explanation,
+          },
+        ]
+      : []),
+    ...(domainXray?.items && domainXray.items.length > 0
+      ? [
+          {
+            title:
+              lang === 'hi'
+                ? 'लिंक और हैंडल एक्स-रे (Domain X-Ray)'
+                : lang === 'hinglish'
+                  ? 'Link & Handle X-Ray'
+                  : 'Domain & handle X-Ray',
+            detail: domainXray.items
+              .map((item) => `[${item.verdict.toUpperCase()}] ${item.target} — ${item.reason}`)
+              .join('\n'),
+          },
+        ]
+      : []),
+    ...(authorityCheck?.howTheyContact && authorityCheck?.neverAsk
+      ? [
+          {
+            title:
+              lang === 'hi'
+                ? `असली प्रक्रिया जांच (${authorityCheck.claimedLabel})`
+                : lang === 'hinglish'
+                  ? `Asli Authority Check (${authorityCheck.claimedLabel})`
+                  : `Authority reality check (${authorityCheck.claimedLabel})`,
+            detail: `${authorityCheck.howTheyContact} ${authorityCheck.neverAsk}`,
+          },
+        ]
+      : []),
+    ...(hookAnatomy.length > 0
+      ? [
+          {
+            title:
+              lang === 'hi'
+                ? 'यह दबाव क्यों बनाया जाता है (Hook Anatomy)'
+                : lang === 'hinglish'
+                  ? 'Scammers yeh panic hook kyun use karte hain'
+                  : 'Hook anatomy — why they use these tactics',
+            detail: hookAnatomy.map((h) => `• ${h.label}: ${h.whyUsed}`).join('\n'),
+          },
+        ]
+      : []),
+    ...(escalationTimeline?.detected && escalationTimeline.turns?.length
+      ? [
+          {
+            title:
+              lang === 'hi'
+                ? 'मैसेज बढ़ने का क्रम (Escalation Timeline)'
+                : lang === 'hinglish'
+                  ? 'Message Escalation Timeline'
+                  : 'Escalation timeline',
+            detail: escalationTimeline.turns
+              .map((turn) => `Step ${turn.step} (${turn.summary}): "${turn.excerpt}"`)
+              .join('\n'),
+          },
+        ]
+      : []),
+    ...(visualChecklist.length > 0
+      ? [
+          {
+            title:
+              lang === 'hi'
+                ? 'स्क्रीनशॉट / वीडियो जांच सूची'
+                : lang === 'hinglish'
+                  ? 'Screenshot / Video Visual Checklist'
+                  : 'Visual inspection checklist',
+            detail: visualChecklist.map((v, i) => `${i + 1}. ${v}`).join('\n'),
+          },
+        ]
+      : []),
     {
       title:
         lang === 'hi'
@@ -118,6 +274,44 @@ export function presentToUI(opts: {
             : 'Ready-to-send family message',
       detail: final.familyShareText,
     },
+    ...(forwardSafeWarning
+      ? [
+          {
+            title:
+              lang === 'hi'
+                ? 'फ़ॉरवर्ड-सुरक्षित चेतावनी (<280 अक्षर)'
+                : lang === 'hinglish'
+                  ? 'Forward-Safe Family Warning (<280 chars)'
+                  : 'Forward-safe group warning (<280 chars)',
+            detail: forwardSafeWarning,
+          },
+        ]
+      : []),
+    ...(final.verdict !== 'safe' && reportDraft
+      ? [
+          {
+            title:
+              lang === 'hi'
+                ? '1930 / cybercrime.gov.in रिपोर्ट ड्राफ़्ट (PII सुरक्षित)'
+                : lang === 'hinglish'
+                  ? '1930 / cybercrime.gov.in Report Draft (PII Masked)'
+                  : '1930 / cybercrime.gov.in report draft (PII-masked)',
+            detail: [
+              `What: ${reportDraft.whatHappened}`,
+              `When: ${reportDraft.when}`,
+              `Channel: ${reportDraft.channel || evidence.inputModeLabel}`,
+              `Claimed Identity: ${reportDraft.claimedIdentity || 'Unknown'}`,
+              `Amount: ${reportDraft.amountMentioned}`,
+              `UPI/Ref: ${reportDraft.upiOrBankRef}`,
+              `Caller/Contact: ${reportDraft.callerDetails}`,
+              ...(reportDraft.maskedSensitiveDigits?.length
+                ? [`Masked PII: ${reportDraft.maskedSensitiveDigits.join(', ')}`]
+                : []),
+              `Evidence checklist: ${(reportDraft.evidenceList || []).join(', ')}`,
+            ].join('\n'),
+          },
+        ]
+      : []),
   ];
 
   // Ensure detectedReasons are unique non-empty strings (React key safety)

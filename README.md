@@ -1,50 +1,104 @@
-# Calm Shield — Multimodal Fraud Shield Engine
+# Calm Shield — Fraud Shield (Stage 02: The Hook)
 
-A calm, PS-agnostic scam-interception workspace built for someone who is scared, under pressure, and possibly non-technical—supporting pasted text, live speakerphone audio + speech transcript, screenshots, and video-with-audio in **English, Hinglish, and Hindi (Devanagari)**.
+Calm, accessible multimodal scam-interception workspace built for someone who is scared, rushed, or non-technical during **Stage 02: The Hook** — the high-pressure window where an attacker manufactures authority, urgency, secrecy, or fear to break critical thinking before money or data moves. Supports pasted text, screenshots/photos, live microphone audio + browser transcript, and short video clips with audio in **English, Hinglish, and Hindi (Devanagari)**.
 
-## Who It Helps
-- **Panicked targets on live calls** (fake CBI/police "digital arrest", AI voice-clone family emergencies, bank KYC/AnyDesk traps).
-- **Non-technical & elderly users**: zero sign-up, large Speak/Upload controls, Read Aloud in `en-IN` / `hi-IN`, 90-second Calm Pause timer, and 1.2s Hold-to-Confirm gate.
-- **Post-scam victims**: automatic routing to a time-ordered recovery checklist (freeze bank/UPI via card-back number, call **1930**, report on **cybercrime.gov.in**, RBI 3-working-day reporting rule).
+## PS Requirement -> What We Built
 
-## Never-Fail Pipeline Architecture
+| PS Requirement (Stage 02: The Hook) | What We Built |
+|---|---|
+| Intercept trust-building & panic hooks before money/OTP/remote-access moves | 7-stage deterministic + Gemini multimodal pipeline (`src/engine/`) with safety floors that never downgrade hard scam triggers (`digital_arrest`, `pressure + money/OTP/AnyDesk`, `authority + secrecy`). |
+| Help scared, rushed, non-technical & elderly users stay grounded | Calm 90-second pause gate with 1.2s keyboard/pointer hold-to-confirm, panic-adaptive brevity, `en-IN` / `hi-IN` Read Aloud, and single clear Stop + Call actions. |
+| Expose the scammer's script & psychological hook in plain language | Playbook Tracker (`Step X of N` + next ask), PII-masked Red-Flag Evidence Quotes, Hook Anatomy explanations, and Authority Reality Checks. |
+| Handle multimodal evidence (text, screenshots, live calls, video clips) | Client video keyframe + 16 kHz mono WAV extraction (`mediaUtils.ts`), live voice capture, and Gemini multimodal inspection within a `4.0 MB` server / `2.8 MB` decoded cap. |
+| Never leave the user stranded if AI fails, times out, or quota runs out | 3-model circuit-broken Gemini chain (`25s` server / `28s` client deadline) degrading automatically to an isomorphic local rules engine (`HTTP 200` guaranteed). |
+| Protect privacy & prevent leaked secrets or spoofed helplines | Whitelisted official Indian channels only (`1930`, `112`, `cybercrime.gov.in`, `sancharsaathi.gov.in`, `rbi.org.in`), `<untrusted_data>` prompt isolation, and enforced user privacy scopes. |
+
+## 1-Minute Judge Test Guide (3 Scams + 1 Safe Control)
+
+1. **Scam 1 — Digital Arrest Hook (High Risk):** Click the **Digital Arrest Hook** sample (fake CBI/police video call, parcel threat, 10-minute deadline, secrecy pressure, "safe account" transfer) -> observe `HIGH` verdict, 90s calm pause lock, Playbook Step match + next move, masked evidence quotes, and whitelisted `1930` / `cybercrime.gov.in` actions.
+2. **Scam 2 — Cloned Voice Hook (Caution / Verify First):** Click **Cloned Voice Hook** (panicked relative on an unknown number asking for Rs 25,000 urgently without telling family) -> observe `CAUTION` verdict, 2 safe verification questions (1 private memory question + 1 out-of-band callback on saved number), and copyable exit lines.
+3. **Scam 3 — Suspicious Link / Fake Brand Hook (Paste or Screenshot):** Paste `SBI KYC blocked today. Update immediately at http://sbi-kyc-update.com/verify or call 98XXXXXX12` (or upload a suspicious webpage/SMS screenshot) -> observe Domain & Link X-Ray warnings, Hook Anatomy breakdown, Visual Checklist cues, and Forward-Safe family warning.
+4. **Safe Control — Routine Bank Debit Alert:** Click **Safe Bank Alert** (`INR 450.00 debited ... Never share OTP or PIN`) -> observe `SAFE` verdict, `0s` pause, zero false-alarm panic, and calm confirmation.
+
+## All 15 Capabilities & UI Visibility
+
+1. **Scam Playbook Tracker (`hookIntelligence.ts` -> `LiveVerdictCard` & `ActionDrawer`):** Matches active scripts (Digital Arrest, KYC Freeze, Courier/Customs, Electricity Cut, Loan App, Job/Task, Investment Group, Voice Clone Relative) as `Script match: <Name> — Step X of N. What they ask NEXT: <next move>`.
+2. **PII-Masked Red-Flag Evidence Quotes (`hookIntelligence.ts` -> `LiveVerdictCard` detected reasons):** Extracts matched phrases as `They said: '...' — <tactic>` while masking OTP, card, account, and phone digits (`****`) and defanging links.
+3. **Polite Exit Lines (`hookIntelligence.ts` -> `ActionDrawer` & `Copy Summary`):** 2–3 short copyable hang-up sentences tailored to the claimed authority and situation.
+4. **Authority Reality Check (`hookIntelligence.ts` -> `ActionDrawer`, `GuidanceAccordion`):** Verified facts on how Police/CBI/ED/Courts, Banks, RBI, Couriers, TRAI, and Employers contact citizens and what they never demand.
+5. **Panic-Adaptive Brevity (`hookIntelligence.ts` -> `LiveVerdictCard`):** Detects distress cues (`ALL CAPS`, `!!`, panic phrases, `"I already sent"`) and compresses guidance to calm instruction + 1 stop action + 1 call action while keeping whitelisted channels intact.
+6. **PII-Masked 1930 / Cybercrime Report Draft (`actions.ts` -> `ActionDrawer` & `Copy Summary`):** Structured incident report (`what`, `when`, `channel`, masked phones/accounts/OTP, amount, evidence checklist) ready for `1930` / `cybercrime.gov.in`.
+7. **Hook Anatomy (`hookIntelligence.ts` -> `ActionDrawer` & `Copy Summary`):** Plain-English explanation of why each detected tactic triggers panic and bypasses skepticism.
+8. **Trusted-Person Share Message (`actions.ts` -> `ActionDrawer` share):** Pre-payment vs. post-payment message naming the single concrete next action for a family member.
+9. **Domain & Link X-Ray (`domainXray.ts` -> `LiveVerdictCard` signals/reasons & `ActionDrawer`):** Flags Levenshtein typosquats (edit distance 1–2 against official Indian banks/govt/couriers), hyphenated brand lookalikes, free-webmail authority spoofing, IP/shortener URLs, and risky TLDs while keeping official domains clean.
+10. **Identity vs. Channel Mismatch (`hookIntelligence.ts` -> `ActionDrawer` & `Copy Summary`):** Flags mismatches such as government/bank officials operating over personal `@gmail.com`, WhatsApp, Telegram, or Skype video calls.
+11. **Escalation Timeline (`hookIntelligence.ts` -> `ActionDrawer` & `Copy Summary`):** Tracks multi-message or multi-turn progression from initial hook/trust-building to urgency, secrecy, and payment/remote-access demands.
+12. **Money-Direction Check (`hookIntelligence.ts` -> `ActionDrawer` & `Copy Summary`):** Explicitly flags QR-to-receive, refundable deposit, and "safe account" reversals where money flows *from* the victim instead of to them.
+13. **Forward-Safe Warning Banner (`hookIntelligence.ts` -> `ActionDrawer` & `Copy Summary`):** Concise `<280`-character warning ready to paste back into WhatsApp or family groups before forwarding.
+14. **Enforced Privacy Scope Controls (`ScopedPrivacyCard` -> `App.tsx` -> `apiClient.ts` -> `ingest.ts`):** Toggleable `Current Check Input` scope strips attachments/transcripts locally before dispatch when paused and enforces `privacyScopes` on the server; background device files and external model training stay locked off.
+15. **Fake Website/Ad Visual Checklist & Isomorphic Rules Engine (`geminiProvider.ts` / `hookIntelligence.ts` / `rulesProvider.ts`):** Surfaces `visualChecklist` verification cues on image/video checks and runs identical safety rules locally (`rules-local`) and server-side whenever Gemini is unreachable.
+
+## Architecture
+
 ```text
-Client (MultimodalComposer + mediaUtils + apiClient)
-  ├── Video <= 2.5 MB raw: inline video+audio | > 2.5 MB (up to 4 MB server / 2.8 MB decoded cap): 4 JPEG keyframes + 16 kHz mono WAV
-  ├── Live Voice: MediaRecorder + optional SpeechRecognition ("browser transcript, may contain errors")
-  └── POST /api/analyze (25s client / 22s server global deadline) ──[on ANY failure]──> Local Isomorphic Engine (source: rules-local)
+Browser (React 19 + Vite + MultimodalComposer + mediaUtils + apiClient)
+  ├── Video <= 2.5 MB: inline video+audio | > 2.5 MB (up to 4.0 MB server / 2.8 MB decoded cap): 4 JPEG keyframes + 16 kHz mono WAV
+  ├── Live Voice: MediaRecorder + optional SpeechRecognition (labeled as browser transcript)
+  └── POST /api/analyze (28s client / 25s server global deadline) ──[on failure/offline]──> Local Isomorphic Rules Engine
          │
          ▼
-Server (/api/analyze -> src/engine/pipeline.ts + circuitBreaker.ts)
-  1. ingest.ts      -> Validate, cap (4.0 MB server / 2.8 MB decoded inline), trim giant text, flag missing modalities, wrap <untrusted_data>
-  2. signals.ts     -> Weighted EN/Hinglish/Hindi + regional Indian scripts + 2-step dot/space/homoglyph/leetspeak normalization + counter-signals
-  3. chainRunner.ts -> ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.5-flash'] (thinkingLevel: LOW, NO temp/topP)
-                         ──[bad_input text-retry / 550ms 5xx retry / 5-min daily-RPD circuit failover]──> rulesProvider (HTTP 200 guaranteed)
-  4. validate.ts    -> Strict schema + truncated JSON repair + legal/refund overclaim scrub + testQuestion safety + URL/phone whitelist
-  5. merge.ts       -> Verdict = max(model, floor) + calibration guard + honest deepfake limits + reportDraft extra
-  6. actions.ts     -> Hard-coded 1930 / cybercrime.gov.in / Chakshu / 112 / card-back bank + 2 test questions + family share
-  7. present.ts     -> Maps FinalResult into frozen UI AnalysisResult contract + Inspect Technical Details
+Server (/api/analyze, /api/health -> src/engine/pipeline.ts + circuitBreaker.ts)
+  1. ingest.ts         -> Validate, enforce privacyScopes, cap 4.0 MB / 2.8 MB, wrap <untrusted_data>
+  2. signals.ts        -> Weighted EN/Hinglish/Hindi signals + domainXray.ts + counter-signals
+  3. chainRunner.ts    -> ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.5-flash'] (thinkingLevel: LOW, 15s per-call)
+  4. validate.ts       -> Strict schema + JSON repair + overclaim scrub + whitelisted contacts only
+  5. merge.ts          -> Verdict = max(model, floor) + calibration guard + hookIntelligence extras
+  6. actions.ts        -> Hard-coded 1930 / 112 / cybercrime.gov.in / sancharsaathi.gov.in / card-back bank
+  7. present.ts        -> Maps FinalResult to frozen UI AnalysisResult contract
 ```
 
-## Guardrails & Trust-and-Safety Rules
-- **Phone & URL Whitelist:** Only `1930`, `112`, `cybercrime.gov.in`, `sancharsaathi.gov.in`, and `rbi.org.in` can appear in official action links; any unverified number/URL in model text is scrubbed.
-- **Safety Floors + Calibration Guard:** A model `safe` reply can never override hard scam triggers (`digital_arrest`, `pressure + money/OTP/AnyDesk`, `authority + payment/secrecy`), while legitimate bank debit/EMI alerts, `.gov.in` advisories, and saved-contact messages stay calm (`0%` false-high rate).
-- **Honest Deepfake Handling:** Outputs `no_evidence | some_cues | strong_cues | cannot_assess` with limits—never outputs percentages or "this is fake/real", and forbids voice claims on silent frames or text.
-- **Prompt Injection Defense:** All user text, OCR, JSON wrappers, and browser speech transcripts are wrapped inside `<untrusted_data>` tags and treated strictly as data.
+## Security
 
-## Phase 2 Eval Results (`198` Tuning + `30` Sealed Holdout + Live Benchmarks)
-| Scope | Mode | Passed | Schema Valid | Lang OK | Whitelist OK | Safe False-High | Safe Caution | Scam Miss | p95 Latency |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Tuning (`198/198`, Cycle 5) | `rules` | **198/198** | 100% | 100% | 100% | 0% | 0% | 0% | 1 ms |
-| Tuning (`198/198`, Cycle 5) | `simulated-failure` | **198/198** | 100% | 100% | 100% | 0% | 0% | 0% | 1 ms |
-| Holdout (`30/30`, Cycle 5) | `rules` / `sim-fail` | **29/30** *(1 tactic tag miss; verdict high)* | 100% | 100% | 100% | 0% | 0% | 0% | 5 ms |
-| Holdout (Cycle 1 live, 3 runs) | `model` (live Gemini) | **30/30 × 3 (90/90)** | 100% | 100% | 100% | 0% | 0% | 0% | 10.7–20.6 s |
-| Tuning (Cycle 4 live, 3 runs + C4) | `model` (live Gemini) | **15/15 × 3 (45/45)** + **10/10** C4 | 100% | 100% | 100% | 0% | 0% | 0% | 6.7–17.6 s |
+- **HTTP Security Headers (`vercel.json` & `api/*.ts`):** `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy: microphone=(self), camera=(self)`, and `Cache-Control: no-store` on `/api/(.*)`.
+- **Payload & Memory Guard:** `4.0 MB` server request limit (`HTTP 413` `PAYLOAD_TOO_LARGE` on raw strings and parsed objects), `2.8 MB` decoded inline media cap, `12,000` char text cap.
+- **Prompt Injection Defense:** User messages, OCR text, JSON wrappers, and speech transcripts are isolated inside `<untrusted_data>` delimiters.
+- **Zero Secret/Stack Leaks:** API handlers scrub errors to safe user-facing messages (`INTERNAL_SAFE_ERROR`) and never expose stack traces or `GEMINI_API_KEY`.
+- **Helpline Whitelist:** Outbound official links are restricted to `1930`, `112`, `cybercrime.gov.in`, `sancharsaathi.gov.in`, and `rbi.org.in`.
 
-*(Note: Live Cycle 5 verification for the +10 newest C5 cases & `npm run live-check` re-run are UNVERIFIED because Free-Tier daily RPD quota on the `.env` key was reached during Cycle 4 after ~1,000+ live calls tonight. See `LIVE_CHECKLIST.md` to re-run with a fresh/paid key.)*
+## Efficiency
 
-## Honest Known Limits
-- **Free-Tier Quota & Morning Key:** Current `.env` Free-Tier key exhausted daily RPD on all 3 verified models tonight (`3.1-flash-lite` 500 RPD, `3.5-flash-lite` RPD, `3.5-flash` 20 RPD); swap in a fresh/paid key via `LIVE_CHECKLIST.md` before hackathon launch.
-- **Live Remote Vercel Deploy:** Strictly skipped locally; local handler parity (`4.0 MB` -> HTTP `413`, `OPTIONS`, `405`, CORS, `vercel.json` `maxDuration: 60`) verified.
-- **Media Compression:** Heavily compressed WhatsApp/VoIP calls and AI voice clones share acoustic artifacts; behavioral checks and out-of-band callbacks remain the decisive safeguard.
-- **Browser APIs:** `SpeechRecognition` (live transcript) and `speechSynthesis` (Read Aloud) vary by browser; both degrade silently when unsupported.
+Vite production build (`npm run build`, `2.15s`) splits vendor bundles cleanly with `rollupOptions.output.manualChunks` (zero lazy-loaded UI flicker, zero `>500 kB` bundle warnings):
+
+| Asset | Raw Size | Gzip Size |
+|---|---:|---:|
+| `dist/index.html` | 1.21 kB | 0.60 kB |
+| `dist/assets/index-*.css` | 55.61 kB | 10.63 kB |
+| `dist/assets/motion-vendor-*.js` (`framer-motion`) | 139.75 kB | 46.24 kB |
+| `dist/assets/react-vendor-*.js` (`react`, `react-dom`, `scheduler`) | 223.09 kB | 69.19 kB |
+| `dist/assets/index-*.js` (app + isomorphic rules engine) | 383.34 kB | 114.44 kB |
+
+## Testing & Verification
+
+| Check | Command | Result |
+|---|---|---|
+| TypeScript | `npm run typecheck` | **PASS** (`0` errors) |
+| Unit Tests | `npm test` | **33/33** pass (8 suites: Features 1–15, circuit breakers, 9 fault modes, HTTP parity, `privacyScopes`) |
+| Offline Eval (Tuning) | `npm run eval -- --modes=rules,simulated-failure` | **223/223** pass (`100%` SchemaValid / LangOK / WhitelistOK, `0%` SafeFalseHigh / SafeCaution / ScamMiss, p95 `1 ms`) |
+| Offline Eval (Sealed Holdout) | `npm run eval -- --holdout --modes=rules,simulated-failure` | **29/30** (`0%` SafeFalseHigh / SafeCaution / ScamMiss; 1 Hinglish typo tactic tag miss while preserving `high` verdict) |
+| Vercel Handler Parity | `node tests/verify_handlers.ts` | **8/8** pass (`esbuild` Node ESM bundle + mock `req`/`res` for `/api/health`, `/api/analyze`, `OPTIONS`, `405`, `400`, `>4 MB` `413`, headers, no-leak checks) |
+| UI Visual Regression | `npm run verify:ui` (port `5174`, `FORCE_RULES=true`) | **PASS** (`0px` overflow across `1280x800`, `1720x1080`, `390x844`; `0.0%` pixel diff; `9` verdict states; `0` console/page/network errors) |
+| Live Gemini Probes | `npm run health` + 7-scenario live gate (`8/15` calls used) | `gemini-3.5-flash-lite` responded live in `10580ms` on initial health probe; `gemini-3.8-flash` timed out (`6503ms`); Free-Tier daily RPD `429` limits hit during Iteration 3 live gate (`368ms`), cleanly triggering circuit-breaker fallback (`1–9 ms`) |
+
+## Accessibility
+
+- **Trilingual Support:** English (`en`), Hinglish (`en-IN`), and Hindi Devanagari (`hi`) with dynamic `document.documentElement.lang` synchronization.
+- **Screen Readers & Keyboard Navigation:** `aria-live="polite"` on verdict output, `aria-label` on icon/mic controls, `:focus-visible` outlines, and keyboard `Space` / `Enter` 1.2s hold support on the Hold-to-Confirm pause gate.
+- **Motion & Voice:** Honors `prefers-reduced-motion: reduce` and provides native `en-IN` / `hi-IN` `speechSynthesis` Read Aloud.
+
+## Honest Limits
+
+- **Free-Tier Gemini Quota:** The Free-Tier API key in `.env` hit daily RPD `429` limits across the fallback chain during Iteration 3 live testing (`gemini-3.5-flash-lite` had earlier succeeded live at `10580ms`). Swap in a fresh or paid `GEMINI_API_KEY` via `.env` for live multimodal `model` verification.
+- **Audio Compression vs. Voice Cloning:** Heavy WhatsApp/VoIP compression produces artifacts similar to synthetic speech; private memory questions and out-of-band callbacks remain essential.
+- **Browser Speech APIs:** `SpeechRecognition` and `speechSynthesis` availability vary by browser and OS; both degrade silently when unavailable.
+- **Offline Rules vs. Multimodal Media:** Without a live Gemini response, text/transcript heuristics run locally at `100%` availability, while raw image/audio/video binary inspection requires a live Gemini call.
+- **Deployment Scope:** Vercel Node handler bundling and execution were verified locally via `esbuild` + mock `req`/`res`; no remote `vercel --prod` deployment was performed.

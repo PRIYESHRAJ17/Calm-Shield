@@ -14,7 +14,7 @@ import { OrbitalGalaxy } from './components/OrbitalGalaxy';
 import { ScopedPrivacyCard } from './components/ScopedPrivacyCard';
 import { StickyShowcaseSection } from './components/StickyShowcaseSection';
 import { StoryCarousel } from './components/StoryCarousel';
-import { TEMPLATE_PRESETS } from './config/domain';
+import { PRIVACY_SCOPES, SCENARIO_PRESETS } from './config/domain';
 import { COPY } from './config/i18n';
 import { runAnalysis } from './lib/apiClient';
 import { initHoverTicks } from './lib/hoverTicks';
@@ -38,8 +38,16 @@ export default function App() {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
+  const [privacyScopes, setPrivacyScopes] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(PRIVACY_SCOPES.map((s) => [s.id, s.defaultEnabled])),
+  );
 
   const t = COPY[language];
+
+  useEffect(() => {
+    document.documentElement.lang =
+      language === 'hi' ? 'hi' : language === 'hinglish' ? 'en-IN' : 'en';
+  }, [language]);
 
   useEffect(() => {
     const cleanup = initHoverTicks();
@@ -77,6 +85,7 @@ export default function App() {
           text: activeText,
           language,
           attachments,
+          privacyScopes,
         }),
         new Promise((resolve) => window.setTimeout(resolve, 950)),
       ]);
@@ -94,7 +103,7 @@ export default function App() {
   };
 
   const handleTriggerHeroSample = () => {
-    const sample = TEMPLATE_PRESETS[0].text[language];
+    const sample = SCENARIO_PRESETS[0].text[language];
     setText(sample);
     document.getElementById('check')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     handleSubmit(sample);
@@ -161,7 +170,14 @@ export default function App() {
 
           <GuidanceAccordion language={language} />
 
-          <ScopedPrivacyCard language={language} />
+          <ScopedPrivacyCard
+            language={language}
+            scopeStates={privacyScopes}
+            onToggleScope={(id, locked) => {
+              if (locked) return;
+              setPrivacyScopes((prev) => ({ ...prev, [id]: !prev[id] }));
+            }}
+          />
 
           <OrbitalGalaxy language={language} />
 

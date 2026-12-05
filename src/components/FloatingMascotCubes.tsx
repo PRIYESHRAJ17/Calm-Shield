@@ -158,7 +158,7 @@ function MascotCube({ side, themes, className }: MascotCubeProps) {
         style={{ transformStyle: 'preserve-3d' }}
         className="relative h-20 w-20 drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)] sm:h-24 sm:w-24"
       >
-        <svg viewBox="0 0 112 112" fill="none" className="h-full w-full">
+        <svg viewBox="0 0 112 112" fill="none" className="h-full w-full" aria-hidden="true">
           {/* Top 3D chamfer */}
           <path d="M18 18L32 8H96L82 18H18Z" fill={palette.top} />
           {/* Side 3D chamfer */}

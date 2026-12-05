@@ -56,6 +56,15 @@ export interface ConstraintFlags {
   mustCiteSource?: boolean;
 }
 
+export interface PrivacyScopes {
+  sessionOnly?: boolean;
+  deviceFiles?: boolean;
+  externalTraining?: boolean;
+  shareAudio?: boolean;
+  shareImage?: boolean;
+  shareTranscript?: boolean;
+}
+
 export interface EvidenceAttachment {
   kind: 'image' | 'audio' | 'video' | 'text';
   name: string;
@@ -78,6 +87,7 @@ export interface AnalyzeRequestInput {
   attachments?: EvidenceAttachment[];
   psContext?: string;
   constraints?: ConstraintFlags;
+  privacyScopes?: PrivacyScopes;
   forceRules?: boolean;
   mode?: 'live' | 'rules' | 'mock-fail';
 }
@@ -258,10 +268,71 @@ export interface GlobalDeadline {
 export interface ReportDraft {
   whatHappened: string;
   when: string;
+  channel?: string;
+  claimedIdentity?: string;
+  maskedSensitiveDigits?: string[];
   amountMentioned: string;
   upiOrBankRef: string;
   callerDetails: string;
   evidenceList: string[];
+}
+
+export type HookPlaybookId =
+  | 'digital_arrest'
+  | 'kyc_freeze'
+  | 'courier_customs'
+  | 'electricity_cut'
+  | 'loan_app'
+  | 'job_task'
+  | 'investment_group'
+  | 'voice_clone_relative';
+
+export type AuthorityId =
+  | 'police_cbi_ed_court'
+  | 'bank'
+  | 'rbi'
+  | 'courier'
+  | 'telecom_trai'
+  | 'employer';
+
+export interface PlaybookMatch {
+  id: HookPlaybookId;
+  name: string;
+  stepCurrent: number;
+  stepTotal: number;
+  nextMove: string;
+  summaryLine: string;
+}
+
+export interface EvidenceQuote {
+  quote: string;
+  tactic: TacticTag;
+  tacticLabel: string;
+  formatted: string;
+}
+
+export interface AuthorityRealityCheck {
+  authorityId: AuthorityId;
+  claimedLabel: string;
+  howTheyContact: string;
+  neverAsk: string;
+}
+
+export interface HookAnatomyItem {
+  tactic: TacticTag;
+  label: string;
+  whyUsed: string;
+}
+
+export interface HookIntelligenceBundle {
+  playbook?: PlaybookMatch;
+  evidenceQuotes: EvidenceQuote[];
+  exitLines: string[];
+  authorityCheck?: AuthorityRealityCheck;
+  hookAnatomy: HookAnatomyItem[];
+  distressDetected: boolean;
+  distressCues: string[];
+  isAfterPayment: boolean;
 }
 
 export interface ProviderConfig {

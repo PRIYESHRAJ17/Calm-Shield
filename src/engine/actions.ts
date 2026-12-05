@@ -125,35 +125,61 @@ export const SITUATION_QUESTION_BANK: Record<Situation, Record<LanguageCode, [st
   },
 };
 
+function maskDigitsKeepTail(raw: string, keepLast = 2): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length <= 4) return '****';
+  return `${'*'.repeat(Math.max(4, digits.length - keepLast))}${digits.slice(-keepLast)}`;
+}
+
 export function buildReportDraft(opts: {
   evidence: Evidence;
   situation: Situation;
   headline: string;
+  claimedIdentity?: string;
 }): ReportDraft {
   const text = opts.evidence.rawText || '';
   const amountMatch = text.match(/(?:₹|rs\.?|inr)\s*[\d,]+(?:\.\d{1,2})?/i);
   const utrMatch = text.match(/\b(?:utr|ref(?:erence)?|txn)\s*[:#-]?\s*([a-z0-9]{6,22})\b/i);
   const upiMatch = text.match(/\b[a-z0-9._-]{2,}@[a-z]{2,}\b/i);
-  const phoneMatch = text.match(/(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/);
+  const phoneMatches = text.match(/(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/g) || [];
+  const otpOrCardMatches =
+    text.match(/\b(?:otp|pin|cvv|card|a\/c|account)\s*[:#-]?\s*\d{4,16}\b/gi) || [];
 
   const timeHintMatch = text.match(/\b(\d+\s*(?:min|mins|minutes|hr|hrs|hour|hours)\s*ago|today|tonight|\d{1,2}:\d{2}\s*(?:am|pm)?)\b/i);
+
+  const maskedSensitiveDigits: string[] = [];
+  for (const p of phoneMatches.slice(0, 2)) {
+    maskedSensitiveDigits.push(`Phone ${maskDigitsKeepTail(p, 2)}`);
+  }
+  for (const m of otpOrCardMatches.slice(0, 3)) {
+    const label = m.split(/[:#\s-]+/)[0]?.toUpperCase() || 'CODE';
+    maskedSensitiveDigits.push(`${label} ****`);
+  }
 
   const evidenceList = [
     ...opts.evidence.inputsPresent,
     ...opts.evidence.attachments.map((a) => `${a.kind}: ${a.name}`),
   ];
 
+  const maskedPhone = phoneMatches[0] ? maskDigitsKeepTail(phoneMatches[0], 2) : '';
+  const maskedUpi = upiMatch
+    ? `${upiMatch[0].split('@')[0].slice(0, 3)}***@${upiMatch[0].split('@')[1]}`
+    : '';
+
   return {
     whatHappened: `${opts.situation}: ${opts.headline}`,
     when: timeHintMatch ? timeHintMatch[0] : 'Just now / Current session (fill exact date & time before submitting)',
+    channel: opts.evidence.inputModeLabel || 'Text',
+    claimedIdentity: opts.claimedIdentity || 'Unknown sender / caller',
+    maskedSensitiveDigits,
     amountMentioned: amountMatch ? amountMatch[0] : 'None stated in input (add exact INR amount if money left)',
     upiOrBankRef: utrMatch
       ? `UTR/Ref ${utrMatch[1]}`
-      : upiMatch
-        ? `UPI ID ${upiMatch[0]}`
+      : maskedUpi
+        ? `UPI ID ${maskedUpi}`
         : 'Add bank transaction ID / UTR from SMS or bank statement',
-    callerDetails: phoneMatch
-      ? `Phone ${phoneMatch[0]} (preserve call log / screenshot)`
+    callerDetails: maskedPhone
+      ? `Phone ${maskedPhone} (masked; preserve full call log / screenshot locally)`
       : 'Preserve caller number, WhatsApp profile, and screenshots',
     evidenceList: evidenceList.length > 0 ? evidenceList.slice(0, 6) : ['Submitted text message'],
   };
@@ -279,16 +305,17 @@ export function buildFamilyShareText(opts: {
   verdict: Verdict;
   situation: Situation;
   headline: string;
+  isFamilyEmergency?: boolean;
 }): string {
-  const { language, verdict, situation, headline } = opts;
+  const { language, verdict, situation, headline, isFamilyEmergency } = opts;
   if (situation === 'already_paid' || situation === 'already_shared_info') {
     if (language === 'hi') {
-      return `ज़रूरी मदद चाहिए: अभी एक संदिग्ध कॉल/लिंक के कारण संभवतः पैसे या ओटीपी साझा हो गए हैं (${headline})। कृपया तुरंत मेरे पास आएं या बात करें—हमें अभी बैंक और 1930 पर रिपोर्ट करना है।`;
+      return `ज़रूरी मदद चाहिए (भुगतान के बाद): संभवतः एक घोटाले में पैसे या ओटीपी साझा हो गए हैं (${headline})। आपका अगला कदम: कृपया अभी मुझे कॉल करें और तुरंत मेरे बैंक तथा 1930 पर रिपोर्ट कराने में मदद करें।`;
     }
     if (language === 'hinglish') {
-      return `Urgent madad chahiye: abhi ek sandigdha call/link mein shayad paise ya OTP share ho gaya hai (${headline}). Please turant mujhe call karo—humein abhi bank aur 1930 par report karna hai.`;
+      return `Urgent madad chahiye (payment ho chuki hai): shayad ek scam call/link mein paise ya OTP share ho gaya hai (${headline}). Aapka next step: please abhi mujhe call karo aur bank + 1930 par report karwane mein madad karo.`;
     }
-    return `Urgent help needed: I may have just fallen for a scam call/message (${headline}). Please call me right now so we can freeze my bank/UPI and report on 1930 immediately.`;
+    return `Urgent help needed (after payment/info share): I may have fallen for a scam (${headline}). Next step for you: call me right now and help me freeze my bank/UPI and report on 1930 immediately.`;
   }
   if (verdict === 'safe') {
     if (language === 'hi') {
@@ -299,13 +326,22 @@ export function buildFamilyShareText(opts: {
     }
     return `Quick update: I checked a message with Calm Shield (${headline}) and no urgent scam signs appeared.`;
   }
+  if (isFamilyEmergency) {
+    if (language === 'hi') {
+      return `कृपया अभी जांचें (पैसे भेजने से पहले): किसी ने परिवार की आपात स्थिति का दावा करके पैसे मांगे हैं (${headline})। आपका अगला कदम: कृपया उस रिश्तेदार के सेव नंबर पर सीधे कॉल करके पुष्टि करें कि वे सुरक्षित हैं।`;
+    }
+    if (language === 'hinglish') {
+      return `Please abhi check karo (paise bhejne se pehle): koi family emergency bata kar urgent paise maang raha hai (${headline}). Aapka next step: please us relative ke saved number par seedha call karke confirm karo ki woh theek hain.`;
+    }
+    return `Please verify right now (before paying): someone using a family emergency claim (${headline}) wants urgent money/secrecy. Next step for you: call our relative directly on their saved number to confirm they are safe.`;
+  }
   if (language === 'hi') {
-    return `कृपया अभी मुझसे बात करें: मुझे एक संदिग्ध कॉल/संदेश मिला है (${headline}) जिसमें जल्दबाज़ी या पैसे/ओटीपी का दबाव है। मैंने अभी कदम रोक दिया है और पहले आपसे पुष्टि करना चाहता हूँ।`;
+    return `कृपया अभी मुझसे बात करें (पैसे भेजने से पहले): मुझे एक संदिग्ध कॉल/संदेश मिला है (${headline}) जिसमें जल्दबाज़ी या गोपनीयता का दबाव है। आपका अगला कदम: कृपया अभी मुझे कॉल करें और बैंक/रिश्तेदार के सेव नंबर से पुष्टि करने में मदद करें।`;
   }
   if (language === 'hinglish') {
-    return `Please abhi mujhe call karo: mujhe ek sandigdha call/message aaya hai (${headline}) jisme jaldi baazi ya paise/OTP ka pressure hai. Maine abhi sab rok diya hai aur pehle aapse verify karna chahta hoon.`;
+    return `Please abhi mujhe call karo (paise bhejne se pehle): mujhe ek sandigdha call/message aaya hai (${headline}) jisme jaldi baazi ya secrecy ka pressure hai. Aapka next step: please abhi call karke official ya saved number se verify karne mein madad karo.`;
   }
-  return `Please call me right now: I received a suspicious call/message (${headline}) asking for urgency, secrecy, or money/OTP. I have paused and want to verify with you before doing anything.`;
+  return `Please call me right now (before I pay or reply): I received a high-pressure call/message (${headline}). Next step for you: call me on my saved number and help me verify independently before any money or OTP moves.`;
 }
 
 export function buildActionPlan(opts: {
@@ -315,11 +351,18 @@ export function buildActionPlan(opts: {
   pack: Pack;
   headline: string;
   hasVideo?: boolean;
+  isFamilyEmergency?: boolean;
 }): ActionPlan {
-  const { situation, verdict, language, pack, headline, hasVideo } = opts;
+  const { situation, verdict, language, pack, headline, hasVideo, isFamilyEmergency } = opts;
   const contactIds = selectContactIds(situation, verdict);
   const contacts = contactIds.map((id) => OFFICIAL_CONTACTS[id]);
-  const familyShareText = buildFamilyShareText({ language, verdict, situation, headline });
+  const familyShareText = buildFamilyShareText({
+    language,
+    verdict,
+    situation,
+    headline,
+    isFamilyEmergency,
+  });
 
   // Build two verification questions (Q1 private knowledge / situation-specific, Q2 out-of-band check)
   const situationQuestions = SITUATION_QUESTION_BANK[situation]?.[language];

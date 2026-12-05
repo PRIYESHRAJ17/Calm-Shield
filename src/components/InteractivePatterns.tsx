@@ -71,13 +71,13 @@ export function PatternBowl({ className = '' }: { className?: string }) {
  * Inline geometric Pattern 3: Twin dots / pill morph (slides across & scales on hover).
  */
 export function PatternDots({ className = '' }: { className?: string }) {
-  const [cycle, setCycle] = useState(0);
+  const [animTick, setAnimTick] = useState(0);
   const animatingRef = useRef(false);
 
   const handleEnter = (e: React.PointerEvent) => {
     if (e.pointerType !== 'mouse' || animatingRef.current) return;
     animatingRef.current = true;
-    setCycle((c) => c + 1);
+    setAnimTick((c) => c + 1);
     window.setTimeout(() => {
       animatingRef.current = false;
     }, 680);
@@ -93,8 +93,8 @@ export function PatternDots({ className = '' }: { className?: string }) {
       <svg width="52" height="32" viewBox="0 0 52 32" fill="none" className="overflow-hidden rounded-[6px]">
         <rect width="52" height="32" rx="6" fill="#FFF9DF" />
         <motion.g
-          key={cycle}
-          initial={cycle === 0 ? false : { x: -24 }}
+          key={animTick}
+          initial={animTick === 0 ? false : { x: -24 }}
           animate={{ x: 0 }}
           transition={{ duration: 0.65, ease: POWER2_IN_OUT }}
         >
@@ -110,13 +110,13 @@ export function PatternDots({ className = '' }: { className?: string }) {
  * Inline geometric Pattern 4: Track & sliding disc (disc glides through tunnel on hover).
  */
 export function PatternTrack({ className = '' }: { className?: string }) {
-  const [cycle, setCycle] = useState(0);
+  const [animTick, setAnimTick] = useState(0);
   const busyRef = useRef(false);
 
   const handleEnter = (e: React.PointerEvent) => {
     if (e.pointerType !== 'mouse' || busyRef.current) return;
     busyRef.current = true;
-    setCycle((c) => c + 1);
+    setAnimTick((c) => c + 1);
     window.setTimeout(() => {
       busyRef.current = false;
     }, 820);
@@ -133,12 +133,12 @@ export function PatternTrack({ className = '' }: { className?: string }) {
         <rect width="27" height="32" rx="3" fill="#9FDBFF" />
         <path d="M27 0H54V32H27C18.2 32 11 24.8 11 16C11 7.2 18.2 0 27 0Z" fill="#1C91FF" />
         <motion.circle
-          key={cycle}
+          key={animTick}
           cx="36"
           cy="16"
           r="9"
           fill="#FFC3DF"
-          initial={cycle === 0 ? { x: 0 } : { x: -48 }}
+          initial={animTick === 0 ? { x: 0 } : { x: -48 }}
           animate={{ x: 0 }}
           transition={{ duration: 0.78, ease: POWER2_IN_OUT }}
         />

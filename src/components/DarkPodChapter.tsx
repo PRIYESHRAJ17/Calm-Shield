@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { COPY } from '../config/i18n';
 import type { AnalysisResult, LanguageCode, MediaAttachment } from '../types/analysis';
@@ -40,6 +40,7 @@ interface DarkPodChapterProps {
 export function DarkPodChapter(props: DarkPodChapterProps) {
   const { language, onTriggerSample } = props;
   const t = COPY[language];
+  const prefersReduced = useReducedMotion();
   const podSectionRef = useRef<HTMLDivElement>(null);
   const [focusedZone, setFocusedZone] = useState<FocusedZone>(null);
 
@@ -75,7 +76,7 @@ export function DarkPodChapter(props: DarkPodChapterProps) {
   return (
     <div ref={podSectionRef} className="relative bg-white">
       <motion.section
-        style={{ scale: podScale }}
+        style={prefersReduced ? undefined : { scale: podScale }}
         className="mx-0 origin-top rounded-t-[28px] bg-[#1B1B1B] px-4 pt-14 pb-10 text-white sm:rounded-t-[56px] sm:px-8 sm:pt-20 sm:pb-16"
       >
         <div className="mx-auto max-w-6xl space-y-14">

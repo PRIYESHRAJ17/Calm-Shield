@@ -76,7 +76,7 @@ export function ActionDrawer({
                 aria-label={t.closeBtn}
                 className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[8px] border border-black/10 text-[#2A3241] hover:bg-[#F7F7F7]"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
@@ -108,11 +108,11 @@ export function ActionDrawer({
                   <span className="font-mono-meta text-xs uppercase text-[#418B5C]">
                     {t.drawerStepOf} {stepIndex + 1} / {steps.length}
                   </span>
-                  <div className="flex gap-1.5">
+                  <div className="flex flex-wrap justify-end gap-1.5">
                     {steps.map((_, idx) => (
                       <span
                         key={idx}
-                        className={`h-1.5 w-6 rounded-full transition-colors ${
+                        className={`h-1.5 w-3 rounded-full transition-colors sm:w-4 ${
                           idx <= stepIndex ? 'bg-[#418B5C]' : 'bg-black/10'
                         }`}
                       />
@@ -132,7 +132,7 @@ export function ActionDrawer({
                     <h3 className="font-serif-editorial text-2xl text-[#2A3241]">
                       {currentStep.title}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[#364153]">
+                    <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#364153]">
                       {currentStep.detail}
                     </p>
                   </motion.div>

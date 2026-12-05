@@ -142,7 +142,38 @@ export function ingestRequest(
     truncated = true;
   }
 
-  const rawAttachments = Array.isArray(body.attachments) ? body.attachments : [];
+  const scopes =
+    body.privacyScopes && typeof body.privacyScopes === 'object'
+      ? body.privacyScopes
+      : undefined;
+  const sessionScopeEnabled = scopes?.sessionOnly !== false;
+  const allowAudioScope = sessionScopeEnabled && scopes?.shareAudio !== false;
+  const allowImageScope = sessionScopeEnabled && scopes?.shareImage !== false;
+  const allowTranscriptScope = sessionScopeEnabled && scopes?.shareTranscript !== false;
+
+  const rawAttachmentsInput = Array.isArray(body.attachments) ? body.attachments : [];
+
+  if (!sessionScopeEnabled) {
+    if (browserTranscript || rawAttachmentsInput.length > 0 || rawAttachmentsInput.some((a) => Boolean((a as EvidenceAttachment)?.transcript))) {
+      const msg =
+        'Privacy scope paused (session-only inspection off): attached media and live transcript were stripped before inspection.';
+      missingModalities.push(msg);
+      notices.push(msg);
+    }
+    browserTranscript = '';
+  } else {
+    const hadAnyTranscript =
+      Boolean(browserTranscript) ||
+      rawAttachmentsInput.some((a) => Boolean((a as EvidenceAttachment)?.transcript));
+    if (!allowTranscriptScope && hadAnyTranscript) {
+      browserTranscript = '';
+      const msg = 'Privacy scope: transcript sharing disabled by user — live transcript stripped before inspection.';
+      missingModalities.push(msg);
+      notices.push(msg);
+    }
+  }
+
+  const rawAttachments = !sessionScopeEnabled ? [] : rawAttachmentsInput;
   if (rawAttachments.length > 6) {
     truncated = true;
     notices.push(`Only the first 6 attachments were inspected (${rawAttachments.length - 6} skipped).`);
@@ -154,7 +185,44 @@ export function ingestRequest(
 
   for (const item of rawAttachments.slice(0, 6)) {
     if (!item || typeof item !== 'object') continue;
-    const att = item as EvidenceAttachment;
+    const rawAtt = item as EvidenceAttachment;
+    const att: EvidenceAttachment = {
+      ...rawAtt,
+      ...(allowTranscriptScope ? {} : { transcript: undefined }),
+      ...(allowAudioScope ? {} : { audioBase64: undefined }),
+      ...(allowImageScope ? {} : { videoFrames: undefined }),
+    };
+    if (att.kind === 'audio' && !allowAudioScope) {
+      const msg = `Privacy scope: audio sharing disabled by user — audio "${(att.name || 'audio').slice(0, 60)}" was stripped before inspection.`;
+      if (!missingModalities.includes(msg)) missingModalities.push(msg);
+      notices.push(msg);
+      continue;
+    }
+    if (att.kind === 'image' && !allowImageScope) {
+      const msg = `Privacy scope: image sharing disabled by user — image "${(att.name || 'image').slice(0, 60)}" was stripped before inspection.`;
+      if (!missingModalities.includes(msg)) missingModalities.push(msg);
+      notices.push(msg);
+      continue;
+    }
+    if (att.kind === 'video') {
+      if (!allowAudioScope && rawAtt.audioBase64) {
+        const msg = 'Privacy scope: audio sharing disabled by user — extracted video audio was stripped before inspection.';
+        if (!missingModalities.includes(msg)) missingModalities.push(msg);
+        notices.push(msg);
+      }
+      if (!allowImageScope && rawAtt.videoFrames?.length) {
+        const msg = 'Privacy scope: image sharing disabled by user — video frames were stripped before inspection.';
+        if (!missingModalities.includes(msg)) missingModalities.push(msg);
+        notices.push(msg);
+      }
+      if (!allowAudioScope && !allowImageScope) {
+        continue;
+      }
+      if (!allowAudioScope && att.base64Data) {
+        // Inline video carries an audio track; strip inline video binary so audio is never inspected when disabled.
+        att.base64Data = undefined;
+      }
+    }
     const mime = normalizeMediaMime(att.mimeType);
     const name = (att.name || 'attachment').slice(0, 120);
 

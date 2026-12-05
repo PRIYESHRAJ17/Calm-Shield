@@ -19,7 +19,7 @@ export const PROMPT_VARIANTS: PromptVariant[] = [
   {
     id: 'V1_baseline',
     name: 'Baseline General Prompt',
-    rationale: 'Phase 1 baseline calibration and output rules without few-shot anchors.',
+    rationale: 'Initial baseline calibration and output rules without few-shot anchors.',
     calibrationOverride: `CALIBRATION & HONESTY RULES:
 - Legitimate bank debit alerts, requested OTPs with "never share OTP" warnings, hospital/school reminders, and routine messages from saved contacts must stay "safe" (or mild "caution"), NEVER "high".
 - Do NOT claim "this is fake" or "this is real" and NEVER output a % probability for deepfakes. Use deepfakeAssessment.level: no_evidence | some_cues | strong_cues | cannot_assess.

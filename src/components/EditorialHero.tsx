@@ -1,5 +1,5 @@
 import { type ReactNode, useRef, useState } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { COPY } from '../config/i18n';
 import type { LanguageCode } from '../types/analysis';
 import { PatternBar, PatternBowl, PatternDots, PatternTrack } from './InteractivePatterns';
@@ -169,6 +169,7 @@ function BauhausShapesBlock() {
 
 export function EditorialHero({ language, onTriggerSample }: EditorialHeroProps) {
   const t = COPY[language];
+  const prefersReduced = useReducedMotion();
   const ribbonRef = useRef<HTMLDivElement>(null);
 
   const { scrollYProgress: ribbonScroll } = useScroll({
@@ -235,7 +236,7 @@ export function EditorialHero({ language, onTriggerSample }: EditorialHeroProps)
       {/* Continuous Bauhaus Geometric Ribbon with Individual Hover 3D Flips */}
       <motion.div
         ref={ribbonRef}
-        style={{ y: ribbonY }}
+        style={prefersReduced ? undefined : { y: ribbonY }}
         initial={{ opacity: 0, y: 26 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.34 }}

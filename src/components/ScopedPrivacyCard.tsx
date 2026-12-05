@@ -9,17 +9,28 @@ import { PopCard, RevealLine } from './MotionPrimitives';
 
 interface ScopedPrivacyCardProps {
   language: LanguageCode;
+  scopeStates?: Record<string, boolean>;
+  onToggleScope?: (id: string, locked?: boolean) => void;
 }
 
-export function ScopedPrivacyCard({ language }: ScopedPrivacyCardProps) {
+export function ScopedPrivacyCard({
+  language,
+  scopeStates,
+  onToggleScope,
+}: ScopedPrivacyCardProps) {
   const t = COPY[language];
-  const [states, setStates] = useState<Record<string, boolean>>(() =>
+  const [localStates, setLocalStates] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(PRIVACY_SCOPES.map((s) => [s.id, s.defaultEnabled])),
   );
+  const states = scopeStates ?? localStates;
 
   const toggleScope = (id: string, locked?: boolean) => {
     if (locked) return;
-    setStates((prev) => ({ ...prev, [id]: !prev[id] }));
+    if (onToggleScope) {
+      onToggleScope(id, locked);
+    } else {
+      setLocalStates((prev) => ({ ...prev, [id]: !prev[id] }));
+    }
   };
 
   const columns = [

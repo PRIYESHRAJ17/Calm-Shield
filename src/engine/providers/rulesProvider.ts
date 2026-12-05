@@ -151,6 +151,7 @@ export function runRulesEngine(opts: {
     pack,
     headline: copy.headline,
     hasVideo: evidence.hasVideoFrames || evidence.hasInlineVideoWithAudio,
+    isFamilyEmergency: signals.tactics.includes('family_emergency'),
   });
 
   const observations: ObservationItem[] = signals.matches.slice(0, 4).map((m) => ({

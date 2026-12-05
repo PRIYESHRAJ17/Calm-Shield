@@ -15,7 +15,7 @@ import {
   UploadCloud,
   X,
 } from 'lucide-react';
-import { TEMPLATE_PRESETS } from '../config/domain';
+import { SCENARIO_PRESETS } from '../config/domain';
 import { COPY } from '../config/i18n';
 import {
   CLIENT_MAX_RAW_VIDEO_INLINE_BYTES,
@@ -499,7 +499,7 @@ export function MultimodalComposer({
                   aria-label={t.attachmentRemove}
                   className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[6px] text-white/60 hover:bg-white/10 hover:text-white"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             ))}
@@ -581,7 +581,7 @@ export function MultimodalComposer({
             {t.presetsHeading}
           </p>
           <div className="flex flex-wrap gap-2">
-            {TEMPLATE_PRESETS.map((preset) => (
+            {SCENARIO_PRESETS.map((preset) => (
               <motion.button
                 key={preset.id}
                 type="button"
@@ -592,6 +592,7 @@ export function MultimodalComposer({
                 className="inline-flex cursor-pointer items-center gap-2 rounded-[8px] border border-white/15 bg-[#282828] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:border-white/35 hover:bg-[#333333] disabled:opacity-50"
               >
                 <span
+                  aria-hidden="true"
                   style={{ backgroundColor: presetDotColor(preset.severityHint) }}
                   className="h-2 w-2 rounded-full"
                 />
