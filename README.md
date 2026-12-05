@@ -1,5 +1,7 @@
 # Calm Shield — Fraud Shield (Stage 02: The Hook)
 
+**Live App:** https://calm-shield.vercel.app | **Repository:** https://github.com/PRIYESHRAJ17/Calm-Shield
+
 Calm, accessible multimodal scam-interception workspace built for someone who is scared, rushed, or non-technical during **Stage 02: The Hook** — the high-pressure window where an attacker manufactures authority, urgency, secrecy, or fear to break critical thinking before money or data moves. Supports pasted text, screenshots/photos, live microphone audio + browser transcript, and short video clips with audio in **plain English** (English-only UI and output).
 
 ## PS Requirement -> What We Built
@@ -100,13 +102,16 @@ curl https://<your-vercel-domain>/api/health
 Calm-Shield/
 ├── index.html                  # Document entry (<html lang="en">, Instrument Sans/Serif/Geist Mono fonts)
 ├── vite.config.ts              # Vite 6 frontend build + /api dev middleware + manual vendor chunks
-├── vercel.json                 # Serverless /api functions, security headers, and SPA rewrites
+├── vercel.json                 # Serverless /api/*.mjs functions, security headers, and SPA rewrites
+├── scripts/
+│   └── build_api.mjs           # Bundles src/server/*.ts -> self-contained Node ESM api/*.mjs handlers
 ├── api/
-│   ├── analyze.ts              # POST /api/analyze Vercel handler + input validation
-│   └── health.ts               # GET /api/health endpoint (key/SDK presence check)
+│   ├── analyze.mjs             # Bundled POST /api/analyze Vercel Node ESM handler
+│   └── health.mjs              # Bundled GET /api/health Vercel Node ESM handler
 ├── src/
 │   ├── main.tsx & App.tsx      # React 19 application root & state orchestration
 │   ├── index.css               # Tailwind CSS v4 styles, theme tokens, focus & reduced-motion rules
+│   ├── server/                 # TypeScript source handlers (analyze.ts, health.ts)
 │   ├── components/             # 18 UI components (MultimodalComposer, LiveVerdictCard, ActionDrawer,
 │   │                           # ScopedPrivacyCard, Header, EditorialHero, ChannelShowcase, GuidanceAccordion, etc.)
 │   ├── config/                 # domain.ts (presets & domain config) & i18n.ts (plain-English UI copy)
@@ -138,7 +143,7 @@ Server (/api/analyze, /api/health -> src/engine/pipeline.ts + circuitBreaker.ts)
 
 ## Security
 
-- **HTTP Security Headers (`vercel.json` & `api/*.ts`):** `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy: microphone=(self), camera=(self)`, and `Cache-Control: no-store` on `/api/(.*)`.
+- **HTTP Security Headers (`vercel.json` & `src/server/*.ts`):** `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy: microphone=(self), camera=(self)`, and `Cache-Control: no-store` on `/api/(.*)`.
 - **Payload & Memory Guard:** `4.0 MB` server request limit (`HTTP 413` `PAYLOAD_TOO_LARGE` on raw strings and parsed objects), `2.8 MB` decoded inline media cap, `12,000` char text cap.
 - **Prompt Injection Defense:** User messages, OCR text, JSON wrappers, and speech transcripts are isolated inside `<untrusted_data>` delimiters.
 - **Zero Secret/Stack Leaks:** API handlers scrub errors to safe user-facing messages (`INTERNAL_SAFE_ERROR`) and never expose stack traces or `GEMINI_API_KEY`.
@@ -181,4 +186,4 @@ Vite production build (`npm run build`, `2.12s`) splits vendor bundles cleanly w
 - **Audio Compression vs. Voice Cloning:** Heavy WhatsApp/VoIP compression produces artifacts similar to synthetic speech; private memory questions and out-of-band callbacks remain essential.
 - **Browser Speech APIs:** `SpeechRecognition` and `speechSynthesis` availability vary by browser and OS; both degrade silently when unavailable.
 - **Offline Rules vs. Multimodal Media:** Without a live Gemini response, text/transcript heuristics run locally at `100%` availability, while raw image/audio/video binary inspection requires a live Gemini call.
-- **Deployment Scope:** Vercel Node handler bundling and execution were verified locally via `esbuild` + mock `req`/`res`; no remote `vercel --prod` deployment was performed.
+- **Production Deployment:** Deployed live at `https://calm-shield.vercel.app` (`GET /` HTTP `200`, `GET /api/health` HTTP `200` with `3/3` Gemini models healthy, and `POST /api/analyze` HTTP `200` returning `severity="high"`, `source="model"` via `gemini-3.1-flash-lite` in `3472 ms`). Browser spoken audio output from `speechSynthesis` requires human listening in a real browser.
