@@ -282,7 +282,7 @@ export function sanitizeDeepfakeText(
   return scrubUntrustedPhonesAndUrls(out.replace(/\s{2,}/g, ' ').trim());
 }
 
-/** Clean model headlines without ever injecting deepfake uncertainty boilerplate. */
+/** Clean model headlines without injecting deepfake uncertainty wording. */
 export function sanitizeHeadline(
   text: string,
   _opts?: { hasMedia?: boolean },

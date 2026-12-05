@@ -22,7 +22,7 @@ Calm, accessible multimodal scam-interception workspace built for someone who is
 
 ## All 15 Capabilities & UI Visibility
 
-1. **Scam Playbook Tracker (`hookIntelligence.ts` -> `LiveVerdictCard` & `ActionDrawer`):** Matches active scripts (Digital Arrest, KYC Freeze, Courier/Customs, Electricity Cut, Loan App, Job/Task, Investment Group, Voice Clone Relative) as `Script match: <Name> — Step X of N. What they ask NEXT: <next move>`.
+1. **Scam Playbook Tracker (`hookIntelligence.ts` -> `LiveVerdictCard` & `ActionDrawer`):** Matches active scripts (Digital Arrest, KYC Freeze, Courier/Customs, Electricity Cut, Loan App, Job/Task, Investment Group, Voice Clone Relative, Prize/Lottery/OTP Claim) as `Script match: <Name> — Step X of N. What they ask NEXT: <next move>`.
 2. **PII-Masked Red-Flag Evidence Quotes (`hookIntelligence.ts` -> `LiveVerdictCard` detected reasons):** Extracts matched phrases as `They said: '...' — <tactic>` while masking OTP, card, account, and phone digits (`****`) and defanging links.
 3. **Polite Exit Lines (`hookIntelligence.ts` -> `ActionDrawer` & `Copy Summary`):** 2–3 short copyable hang-up sentences tailored to the claimed authority and situation.
 4. **Authority Reality Check (`hookIntelligence.ts` -> `ActionDrawer`, `GuidanceAccordion`):** Verified facts on how Police/CBI/ED/Courts, Banks, RBI, Couriers, TRAI, and Employers contact citizens and what they never demand.
@@ -54,7 +54,7 @@ Server (/api/analyze, /api/health -> src/engine/pipeline.ts + circuitBreaker.ts)
   4. validate.ts       -> Strict schema + JSON repair + overclaim scrub + whitelisted contacts only
   5. merge.ts          -> Verdict = max(model, floor) + calibration guard + hookIntelligence extras
   6. actions.ts        -> Hard-coded 1930 / 112 / cybercrime.gov.in / sancharsaathi.gov.in / card-back bank
-  7. present.ts        -> Maps FinalResult to frozen UI AnalysisResult contract
+  7. present.ts        -> Maps FinalResult to UI AnalysisResult contract
 ```
 
 ## Security
@@ -67,7 +67,7 @@ Server (/api/analyze, /api/health -> src/engine/pipeline.ts + circuitBreaker.ts)
 
 ## Efficiency
 
-Vite production build (`npm run build`, `2.15s`) splits vendor bundles cleanly with `rollupOptions.output.manualChunks` (zero lazy-loaded UI flicker, zero `>500 kB` bundle warnings):
+Vite production build (`npm run build`, `2.12s`) splits vendor bundles cleanly with `rollupOptions.output.manualChunks` (zero lazy-loaded UI flicker, zero `>500 kB` bundle warnings):
 
 | Asset | Raw Size | Gzip Size |
 |---|---:|---:|
@@ -75,7 +75,7 @@ Vite production build (`npm run build`, `2.15s`) splits vendor bundles cleanly w
 | `dist/assets/index-*.css` | 55.39 kB | 10.61 kB |
 | `dist/assets/motion-vendor-*.js` (`framer-motion`) | 139.75 kB | 46.24 kB |
 | `dist/assets/react-vendor-*.js` (`react`, `react-dom`, `scheduler`) | 223.09 kB | 69.19 kB |
-| `dist/assets/index-*.js` (app + isomorphic rules engine) | 268.76 kB | 83.16 kB |
+| `dist/assets/index-*.js` (app + isomorphic rules engine) | 268.82 kB | 83.18 kB |
 
 ## Testing & Verification
 
@@ -83,7 +83,7 @@ Vite production build (`npm run build`, `2.15s`) splits vendor bundles cleanly w
 |---|---|---|
 | TypeScript | `npm run typecheck` | **PASS** (`0` errors) |
 | Unit Tests | `npm test` | **43/43** pass (11 suites: Features 1–15, Read Aloud reliability, score bands & monotonicity, circuit breakers, 9 fault modes, HTTP parity, `privacyScopes`) |
-| Offline Eval (Tuning) | `npm run eval -- --modes=rules,simulated-failure` | **182/182** pass (`100%` SchemaValid / LangOK / WhitelistOK, `0%` SafeFalseHigh / ScamMiss; includes 24 English promotion-vs-scam cases) |
+| Offline Eval (Tuning) | `npm run eval -- --modes=rules,simulated-failure` | **182/182** pass (`100%` SchemaValid / LangOK / WhitelistOK, `0%` SafeFalseHigh / `1.3%` SafeCaution / `0%` ScamMiss; includes 24 English promotion-vs-scam cases) |
 | Offline Eval (Sealed Holdout) | `npm run eval -- --holdout --modes=rules,simulated-failure` | **22/22** pass (`0%` SafeFalseHigh / SafeCaution / ScamMiss) |
 | Vercel Handler Parity | `node tests/verify_handlers.ts` | **8/8** pass (`esbuild` Node ESM bundle + mock `req`/`res` for `/api/health`, `/api/analyze`, `OPTIONS`, `405`, `400`, `>4 MB` `413`, headers, no-leak checks) |
 | UI Visual Regression | `npm run verify:ui` (`FORCE_RULES=true`) | **PASS** (`0px` overflow across `1280x800`, `1720x1080`, `390x844`; `0.0%` pixel diff; `3` English verdict states; `0` console/page/network errors) |
@@ -98,7 +98,7 @@ Vite production build (`npm run build`, `2.15s`) splits vendor bundles cleanly w
 
 ## Honest Limits
 
-- **Free-Tier Gemini Quota:** The Free-Tier API key in `.env` hit daily RPD `429` limits across the fallback chain during Iteration 3 live testing (`gemini-3.5-flash-lite` had earlier succeeded live at `10580ms`). Swap in a fresh or paid `GEMINI_API_KEY` via `.env` for live multimodal `model` verification.
+- **Free-Tier Gemini Quota:** Free-tier Gemini API keys enforce daily request limits (`429`). When quota is reached, the circuit breaker automatically degrades to the deterministic local rules engine so checks stay available; configure an active `GEMINI_API_KEY` in `.env` or Vercel environment variables for live multimodal `model` responses.
 - **Audio Compression vs. Voice Cloning:** Heavy WhatsApp/VoIP compression produces artifacts similar to synthetic speech; private memory questions and out-of-band callbacks remain essential.
 - **Browser Speech APIs:** `SpeechRecognition` and `speechSynthesis` availability vary by browser and OS; both degrade silently when unavailable.
 - **Offline Rules vs. Multimodal Media:** Without a live Gemini response, text/transcript heuristics run locally at `100%` availability, while raw image/audio/video binary inspection requires a live Gemini call.

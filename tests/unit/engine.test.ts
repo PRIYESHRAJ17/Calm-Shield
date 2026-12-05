@@ -1263,7 +1263,7 @@ describe('Stage 02 bug-fix regressions (headline, playbook, absolute legal copy)
       const uiHeadline = String(res.payload.headline || '');
       assert.ok(
         !/observable cues|conclusive/i.test(uiHeadline),
-        `Pipeline headline leaked media boilerplate: ${uiHeadline}`,
+        `Pipeline headline leaked media disclaimer: ${uiHeadline}`,
       );
       assert.match(uiHeadline, /^[A-Z]/);
     }
