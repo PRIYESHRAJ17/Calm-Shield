@@ -93,7 +93,8 @@ Vite production build (`npm run build`, `2.15s`) splits vendor bundles cleanly w
 
 - **English-Only Plain Language:** Fixed `<html lang="en">` UI and plain Grade-6 English output across every response; non-English user inputs are still analyzed and answered in plain English.
 - **Screen Readers & Keyboard Navigation:** `aria-live="polite"` on verdict output, `aria-label` on icon/mic controls, `:focus-visible` outlines, and keyboard `Space` / `Enter` 1.2s hold support on the Hold-to-Confirm pause gate.
-- **Motion & Voice:** Honors `prefers-reduced-motion: reduce` and provides native English `speechSynthesis` Read Aloud.
+- **Motion & Voice:** Honors `prefers-reduced-motion: reduce`.
+- **Read Aloud:** Click-triggered English `speechSynthesis` (`rate=0.9`, `en-IN` -> `en-GB`/`en-US` -> `en*` voice selection with `voiceschanged` wait, 160–200 char sentence chunking to avoid Chrome cutoffs, panic-mode brevity, spoken `1930` / masked digits, auto-stop on toggle/result-change/tab-hide, and `aria-live` fallback notice when unavailable).
 
 ## Honest Limits
 

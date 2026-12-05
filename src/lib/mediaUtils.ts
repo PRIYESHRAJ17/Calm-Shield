@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MediaAttachment } from '../types/analysis.ts';
+import {
+  createReadAloudController,
+  type ReadAloudController,
+  type SpeechSynthesisLike,
+  type UtteranceCtorLike,
+} from './readAloud.ts';
 
 export const CLIENT_MAX_INLINE_BYTES = Math.floor(2.8 * 1024 * 1024);
 export const CLIENT_MAX_RAW_VIDEO_INLINE_BYTES = Math.floor(2.5 * 1024 * 1024);
@@ -486,34 +492,64 @@ export function useVoiceRecorder(
 
 export function useVoiceReader() {
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [unavailableMessage, setUnavailableMessage] = useState<string | null>(null);
+  const controllerRef = useRef<ReadAloudController | null>(null);
+
+  const getController = useCallback((): ReadAloudController => {
+    if (!controllerRef.current) {
+      const synth =
+        typeof window !== 'undefined' && 'speechSynthesis' in window
+          ? (window.speechSynthesis as unknown as SpeechSynthesisLike)
+          : null;
+      const UtteranceCtor =
+        typeof window !== 'undefined' && typeof window.SpeechSynthesisUtterance === 'function'
+          ? (window.SpeechSynthesisUtterance as unknown as UtteranceCtorLike)
+          : null;
+      controllerRef.current = createReadAloudController({
+        synth,
+        UtteranceCtor,
+        onSpeakingChange: setIsSpeaking,
+        onUnavailable: setUnavailableMessage,
+      });
+    }
+    return controllerRef.current;
+  }, []);
 
   const stop = useCallback(() => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    controllerRef.current?.stop();
     setIsSpeaking(false);
   }, []);
 
-  useEffect(() => stop, [stop]);
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (typeof document !== 'undefined' && document.hidden) {
+        stop();
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
+    return () => {
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibility);
+      }
+      stop();
+    };
+  }, [stop]);
 
   const speak = useCallback(
-    (text: string): boolean => {
-      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-        return false;
-      }
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'en-US';
-      utterance.rate = 0.9;
-      utterance.onstart = () => setIsSpeaking(true);
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => setIsSpeaking(false);
-      setIsSpeaking(true);
-      window.speechSynthesis.speak(utterance);
-      return true;
+    async (text: string): Promise<boolean> => {
+      setUnavailableMessage(null);
+      return getController().speak(text);
     },
-    [],
+    [getController],
   );
 
-  return { isSpeaking, speak, stop };
+  return {
+    isSpeaking,
+    unavailableMessage,
+    clearUnavailable: useCallback(() => setUnavailableMessage(null), []),
+    speak,
+    stop,
+  };
 }

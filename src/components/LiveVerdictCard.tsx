@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { COPY } from '../config/i18n';
 import { formatTimer, useVoiceReader } from '../lib/mediaUtils';
+import { buildReadAloudScript } from '../lib/readAloud';
 import type { AnalysisResult } from '../types/analysis';
 
 interface LiveVerdictCardProps {
@@ -358,8 +359,21 @@ export function LiveVerdictCard({
     setHoldConfirmed(false);
     setCopied(false);
     setTtsNotice(null);
+    voice.clearUnavailable();
     voice.stop();
-  }, [result?.id]);
+  }, [result?.id, voice.stop, voice.clearUnavailable]);
+
+  useEffect(() => {
+    if (isChecking) {
+      voice.stop();
+    }
+  }, [isChecking, voice.stop]);
+
+  useEffect(() => {
+    if (voice.unavailableMessage) {
+      setTtsNotice(voice.unavailableMessage);
+    }
+  }, [voice.unavailableMessage]);
 
   const handleCopySummary = async () => {
     if (!result) return;
@@ -379,12 +393,13 @@ export function LiveVerdictCard({
       voice.stop();
       return;
     }
-    const ok = voice.speak(
-      `${result.headline}. ${result.plainSummary} ${result.calmingInstruction}`,
-    );
-    if (!ok) {
-      setTtsNotice(t.ttsUnsupported);
-    }
+    setTtsNotice(null);
+    const script = buildReadAloudScript(result);
+    void voice.speak(script).then((ok) => {
+      if (!ok) {
+        setTtsNotice(t.ttsUnsupported);
+      }
+    });
   };
 
   return (
@@ -556,6 +571,7 @@ export function LiveVerdictCard({
               type="button"
               onClick={handleToggleSpeak}
               aria-pressed={voice.isSpeaking}
+              aria-label={voice.isSpeaking ? 'Stop reading aloud' : 'Read verdict aloud'}
               className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8px] border px-3 text-xs font-medium transition-colors ${
                 voice.isSpeaking
                   ? 'border-[#E2F78C] bg-[#E2F78C] text-[#1B1B1B]'
@@ -574,7 +590,11 @@ export function LiveVerdictCard({
             </button>
           </div>
 
-          {ttsNotice && <p className="text-xs text-white/65">{ttsNotice}</p>}
+          {ttsNotice && (
+            <p role="status" aria-live="polite" className="text-xs text-white/65">
+              {ttsNotice}
+            </p>
+          )}
 
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1">
