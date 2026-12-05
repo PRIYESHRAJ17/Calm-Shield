@@ -107,7 +107,7 @@ Calm-Shield/
 ├── src/
 │   ├── main.tsx & App.tsx      # React 19 application root & state orchestration
 │   ├── index.css               # Tailwind CSS v4 styles, theme tokens, focus & reduced-motion rules
-│   ├── components/             # 19 UI components (MultimodalComposer, LiveVerdictCard, ActionDrawer,
+│   ├── components/             # 18 UI components (MultimodalComposer, LiveVerdictCard, ActionDrawer,
 │   │                           # ScopedPrivacyCard, Header, EditorialHero, ChannelShowcase, GuidanceAccordion, etc.)
 │   ├── config/                 # domain.ts (presets & domain config) & i18n.ts (plain-English UI copy)
 │   ├── lib/                    # apiClient.ts, mediaUtils.ts (WAV/keyframe prep), readAloud.ts, hoverTicks.ts
