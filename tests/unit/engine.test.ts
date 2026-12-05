@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { Type, type Schema } from '@google/genai';
-import { handleAnalyzeRequest } from '../../api/analyze.ts';
-import { handleHealthRequest } from '../../api/health.ts';
+import { handleAnalyzeRequest } from '../../src/server/analyze.ts';
+import { handleHealthRequest } from '../../src/server/health.ts';
 import { buildActionPlan, OFFICIAL_CONTACTS } from '../../src/engine/actions.ts';
 import { ingestRequest } from '../../src/engine/ingest.ts';
 import { mergeAnalysis } from '../../src/engine/merge.ts';
@@ -25,8 +25,8 @@ import {
   scrubUntrustedPhonesAndUrls,
   validateModelOutput,
 } from '../../src/engine/validate.ts';
-import { handleAnalyzeHttp } from '../../api/analyze.ts';
-import { handleHealthHttp, clearHealthCache } from '../../api/health.ts';
+import { handleAnalyzeHttp } from '../../src/server/analyze.ts';
+import { handleHealthHttp, clearHealthCache } from '../../src/server/health.ts';
 import {
   canAttemptModel,
   recordModelFailure,

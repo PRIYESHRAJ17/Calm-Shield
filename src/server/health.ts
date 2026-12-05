@@ -3,8 +3,8 @@ import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import {
   getCircuitSnapshot,
   type ModelCircuitSnapshot,
-} from '../src/engine/providers/circuitBreaker.ts';
-import { getRuntimeConfig } from '../src/engine/runtime.config.ts';
+} from '../engine/providers/circuitBreaker.ts';
+import { getRuntimeConfig } from '../engine/runtime.config.ts';
 
 export interface ModelHealthEntry {
   model: string;

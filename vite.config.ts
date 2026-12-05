@@ -3,8 +3,8 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import dotenv from 'dotenv';
-import { handleAnalyzeHttp } from './api/analyze.ts';
-import { handleHealthHttp } from './api/health.ts';
+import { handleAnalyzeHttp } from './src/server/analyze.ts';
+import { handleHealthHttp } from './src/server/health.ts';
 import { getRuntimeConfig } from './src/engine/runtime.config.ts';
 
 dotenv.config();

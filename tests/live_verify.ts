@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
-import { handleAnalyzeHttp } from '../api/analyze.ts';
-import { handleHealthRequest } from '../api/health.ts';
+import { handleAnalyzeHttp } from '../src/server/analyze.ts';
+import { handleHealthRequest } from '../src/server/health.ts';
 import { composeSystemPrompt, getActivePack } from '../src/engine/packs/index.ts';
 import {
   FRAUD_SHIELD_RESPONSE_SCHEMA,

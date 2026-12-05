@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
-import { handleAnalyzeRequest } from '../api/analyze.ts';
+import { handleAnalyzeRequest } from '../src/server/analyze.ts';
 import { WHITELISTED_DOMAINS, WHITELISTED_PHONES } from '../src/engine/actions.ts';
 import { resetCircuitBreakers } from '../src/engine/providers/circuitBreaker.ts';
 import { GeminiProvider } from '../src/engine/providers/geminiProvider.ts';

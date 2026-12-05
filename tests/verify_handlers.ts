@@ -75,14 +75,14 @@ async function main() {
   const fakeKey = 'AIzaSyFakeVerifyKeyDoNotLeak99999';
 
   try {
-    const healthBundlePath = await bundleHandler('api/health.ts', path.join(tmpDir, 'health.mjs'));
-    const analyzeBundlePath = await bundleHandler('api/analyze.ts', path.join(tmpDir, 'analyze.mjs'));
+    const healthBundlePath = await bundleHandler('src/server/health.ts', path.join(tmpDir, 'health.mjs'));
+    const analyzeBundlePath = await bundleHandler('src/server/analyze.ts', path.join(tmpDir, 'analyze.mjs'));
 
     const healthMod = await import(pathToFileURL(healthBundlePath).href);
     const analyzeMod = await import(pathToFileURL(analyzeBundlePath).href);
 
-    assert.equal(typeof healthMod.default, 'function', 'api/health.ts must export default handler');
-    assert.equal(typeof analyzeMod.default, 'function', 'api/analyze.ts must export default handler');
+    assert.equal(typeof healthMod.default, 'function', 'src/server/health.ts must export default handler');
+    assert.equal(typeof analyzeMod.default, 'function', 'src/server/analyze.ts must export default handler');
 
     // 1. GET /api/health (offline deterministic check without live Gemini call)
     process.env.GEMINI_API_KEY = '';

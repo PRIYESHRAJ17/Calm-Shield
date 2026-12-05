@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
-import { handleAnalyzeHttp } from '../api/analyze.ts';
-import { handleHealthRequest } from '../api/health.ts';
+import { handleAnalyzeHttp } from '../src/server/analyze.ts';
+import { handleHealthRequest } from '../src/server/health.ts';
 import { resetCircuitBreakers } from '../src/engine/providers/circuitBreaker.ts';
 import { GeminiProvider } from '../src/engine/providers/geminiProvider.ts';
 import type { LanguageCode, PackId, Verdict } from '../src/engine/types.ts';

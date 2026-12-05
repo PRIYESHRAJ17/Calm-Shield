@@ -1,6 +1,6 @@
-import { runAnalyzePipeline } from '../src/engine/pipeline.ts';
-import type { AnalysisProvider } from '../src/engine/providers/types.ts';
-import { getRuntimeConfig } from '../src/engine/runtime.config.ts';
+import { runAnalyzePipeline } from '../engine/pipeline.ts';
+import type { AnalysisProvider } from '../engine/providers/types.ts';
+import { getRuntimeConfig } from '../engine/runtime.config.ts';
 
 const CORS_HEADERS: Record<string, string> = {
   'Content-Type': 'application/json; charset=utf-8',

@@ -1,5 +1,5 @@
 import dotenv from 'dotenv';
-import { handleHealthRequest } from '../api/health.ts';
+import { handleHealthRequest } from '../src/server/health.ts';
 
 dotenv.config();
 
