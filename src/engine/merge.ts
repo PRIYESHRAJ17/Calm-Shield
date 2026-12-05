@@ -276,7 +276,7 @@ export function mergeAnalysis(opts: {
   if (hook.distressDetected && finalVerdict !== 'safe') {
     const lang = evidence.language;
     if (lang === 'hi') {
-      finalCalm = 'गहरी सांस लें। आप सुरक्षित हैं—अभी कॉल या चैट रोक दें।';
+      finalCalm = 'गहरी सांस लें। पहले कॉल या चैट रोक दें ताकि आप शांति से सोच सकें।';
       finalSummary =
         finalSituation === 'physical_threat'
           ? 'बात बंद करें, सुरक्षित स्थान पर जाएं और अभी 112 या सेव किए गए पारिवारिक नंबर पर कॉल करें।'
@@ -284,7 +284,7 @@ export function mergeAnalysis(opts: {
             ? 'अभी कॉल काटें और कोई नया शुल्क न दें। तुरंत कार्ड के पीछे वाले बैंक नंबर और 1930 पर कॉल करें।'
             : 'अभी रुकें और कॉल काटें—कोई पैसा या ओटीपी न भेजें। तुरंत सेव नंबर से परिवार को या 1930 पर कॉल करें।';
     } else if (lang === 'hinglish') {
-      finalCalm = 'Gehri saans lein. Aap surakshit hain—abhi call ya chat band karein.';
+      finalCalm = 'Gehri saans lein. Pehle call ya chat band karein taaki aap shaanti se soch sakein.';
       finalSummary =
         finalSituation === 'physical_threat'
           ? 'Baat rokein, safe jagah rahein aur abhi 112 ya saved family number par call karein.'
@@ -292,7 +292,7 @@ export function mergeAnalysis(opts: {
             ? 'Abhi call kaatein—koi aur fee na dein. Turant card ke peeche wale bank number aur 1930 par call karein.'
             : 'Abhi rukein aur call kaatein—paisa ya OTP mat bhejein. Saved family number par ya 1930 par call karein.';
     } else {
-      finalCalm = 'Breathe slowly. You are safe once you pause and hang up.';
+      finalCalm = 'Breathe slowly. Pause and hang up first so you can think clearly.';
       finalSummary =
         finalSituation === 'physical_threat'
           ? 'Stop talking to them, move to a safe room, and call 112 or a saved family contact now.'

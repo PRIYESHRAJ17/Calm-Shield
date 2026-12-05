@@ -285,7 +285,8 @@ export type HookPlaybookId =
   | 'loan_app'
   | 'job_task'
   | 'investment_group'
-  | 'voice_clone_relative';
+  | 'voice_clone_relative'
+  | 'otp_prize_lottery';
 
 export type AuthorityId =
   | 'police_cbi_ed_court'

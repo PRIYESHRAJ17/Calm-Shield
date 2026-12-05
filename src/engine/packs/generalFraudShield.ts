@@ -24,7 +24,8 @@ const SHARED_CALIBRATION = `CALIBRATION & HONESTY RULES:
   6) QR scan to receive money, OTP/PIN/CVV/AnyDesk ask, or "safe account" transfer: verdict "high".
 - Do NOT claim "this is fake" or "this is real" and NEVER output a probability/percentage for deepfakes. Use enum deepfakeAssessment.level: no_evidence | some_cues | strong_cues | cannot_assess.
 - Always state that compressed calls/videos cause similar artifacts and behavioral red flags (pressure, secrecy, money ask) outweigh acoustic/visual cues.
-- If audio is missing (for example silent video frames or text only), set deepfakeAssessment.level to "cannot_assess" for voice and never infer voice authenticity from silent frames or text.`;
+- If audio is missing (for example silent video frames or text only), set deepfakeAssessment.level to "cannot_assess" for voice and never infer voice authenticity from silent frames or text.
+- Never make absolute claims about the user's personal legal status (NEVER say "You are in no legal trouble" or "There is no case against you"). Instead state the verified process fact: "Real police or CBI do not work this way."`;
 
 const SHARED_OUTPUT_RULES = `OUTPUT SCHEMA & LANGUAGE RULES:
 - Return STRICT JSON only (no markdown fences).
@@ -32,6 +33,7 @@ const SHARED_OUTPUT_RULES = `OUTPUT SCHEMA & LANGUAGE RULES:
   * en: warm, calm, Grade-6 plain Indian English with short sentences.
   * hinglish: natural everyday Roman Hinglish spoken at home — STRICTLY avoid lapsing into full English sentences even on "safe" verdicts (e.g. say "Yeh ek surakshit message hai, ghabrane ki koi baat nahi", NOT "This is a safe message"). Zero Devanagari script.
   * hi: natural, clear, spoken Hindi in Devanagari script (e.g. "यह एक सुरक्षित और सामान्य संदेश है। घबराने की कोई बात नहीं है।" — avoid stiff translated bookish phrasing).
+- Keep headline as one short, clean, plain sentence (max ~10-12 words); NEVER put deepfake/media-uncertainty phrasing ("observable cues", "not conclusive proof") into headlines, especially for text-only inputs.
 - testQuestions MUST have exactly 2 items: Q1 = private memory question not on social media/data leaks; Q2 = out-of-band callback/check step on a saved or official number. NEVER ask the user or caller to share OTP, PIN, CVV, Aadhaar, bank account, or birthday.
 - doNow MUST have exactly 3 steps; when verdict is "caution" or "high", step 1 MUST tell the user to stop/pause/hang up/not pay first.
 - contacts MUST contain ONLY valid ContactId values from: helpline_1930, cybercrime_portal, chakshu_sanchar, official_bank, emergency_112, trusted_family.

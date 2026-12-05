@@ -56,12 +56,15 @@ const VALID_CONTACTS = new Set<ContactId>([
   'trusted_family',
 ]);
 
-const OVERCLAIM_PATTERNS = [
-  /\b(this|it)\s+is\s+(definitely\s+|100%\s+|certainly\s+)?(a\s+)?(fake|deepfake|ai[- ]generated|cloned|real|authentic|genuine)\b/gi,
+const MEDIA_CERTAINTY_PATTERNS = [
+  /\b(this|it)\s+is\s+(definitely\s+|100%\s+|certainly\s+)?(a\s+)?(deepfake|ai[- ]generated|cloned|real|authentic|genuine)\b/gi,
   /\b\d{1,3}%\s*(chance|probability|likely|sure|fake|ai|deepfake|real|authentic|genuine|cloned)\b/gi,
   /\bprobability\s*(of|:|=)\s*\d+\s*%?/gi,
   /\b\d{1,3}%\s+probability\s+of\b/gi,
 ];
+
+const FAKE_CLAIM_PATTERN =
+  /\b(this|it)\s+is\s+(definitely\s+|100%\s+|certainly\s+)?(a\s+)?fake\b/gi;
 
 const UNAPPROVED_FACT_PATTERNS: Array<{ rx: RegExp; replacement: string }> = [
   {
@@ -83,6 +86,22 @@ const UNAPPROVED_FACT_PATTERNS: Array<{ rx: RegExp; replacement: string }> = [
   {
     rx: /\b(ipc\s*(section)?\s*\d+[a-z]?|section\s*\d+[a-z]?\s*(of\s*)?(ipc|it act|bns)|bns\s*(section)?\s*\d+[a-z]?)\b/gi,
     replacement: 'applicable cybercrime reporting rules',
+  },
+  {
+    rx: /\byou(?:'re| are)\s+(?:in\s+)?no\s+(?:real\s+)?legal\s+trouble\b[.!]?/gi,
+    replacement: 'Real police or CBI do not work this way.',
+  },
+  {
+    rx: /\byou(?:'re| are)\s+not\s+in\s+(?:any\s+)?(?:real\s+)?legal\s+trouble\b[.!]?/gi,
+    replacement: 'Real police or CBI do not work this way.',
+  },
+  {
+    rx: /\bthere\s+is\s+no\s+(?:real\s+)?(?:case|warrant|fir|arrest warrant)\s+against\s+you\b[.!]?/gi,
+    replacement: 'Real police or CBI do not work this way.',
+  },
+  {
+    rx: /\byou\s+have\s+(?:broken\s+no\s+law|done\s+nothing\s+illegal|no\s+criminal\s+case)\b[.!]?/gi,
+    replacement: 'Real police or CBI do not work this way.',
   },
 ];
 
@@ -114,7 +133,7 @@ export function scrubFactualOverclaims(text: string): string {
   for (const { rx, replacement } of UNAPPROVED_FACT_PATTERNS) {
     out = out.replace(rx, replacement);
   }
-  return out;
+  return out.replace(/([^.])\.\.(?!\.)/g, '$1.').replace(/\s{2,}/g, ' ').trim();
 }
 
 export function isSafeCallerTestQuestion(question: string): boolean {
@@ -248,12 +267,65 @@ export function scrubUntrustedPhonesAndUrls(text: string): string {
   return out;
 }
 
-export function sanitizeDeepfakeText(text: string): string {
+export function sanitizeDeepfakeText(
+  text: string,
+  opts?: { hasMedia?: boolean },
+): string {
   let out = scrubFactualOverclaims(text || '');
-  for (const rx of OVERCLAIM_PATTERNS) {
-    out = out.replace(rx, 'observable cues only (not conclusive proof)');
+  out = out.replace(FAKE_CLAIM_PATTERN, (match, subj, _mod, article) => {
+    const cap = /^[A-Z]/.test(String(subj || match));
+    const prefix = cap ? 'This' : 'this';
+    return `${prefix} appears to be ${article ? 'a ' : ''}fake`;
+  });
+  const certaintyReplacement =
+    opts?.hasMedia === false
+      ? 'cannot be confirmed from text alone'
+      : 'observable cues only (not conclusive proof)';
+  for (const rx of MEDIA_CERTAINTY_PATTERNS) {
+    out = out.replace(rx, certaintyReplacement);
   }
-  return scrubUntrustedPhonesAndUrls(out);
+  return scrubUntrustedPhonesAndUrls(out.replace(/\s{2,}/g, ' ').trim());
+}
+
+/** Clean model headlines without ever injecting deepfake uncertainty boilerplate. */
+export function sanitizeHeadline(
+  text: string,
+  _opts?: { hasMedia?: boolean },
+): string {
+  let out = scrubFactualOverclaims(text || '');
+  out = out.replace(/observable cues only\s*\(not conclusive proof\)\s*/gi, '');
+  out = out.replace(/cannot be confirmed from text alone\s*/gi, '');
+  out = out.replace(
+    /\b(this|it)\s+is\s+(?:definitely|100%|certainly)\s+(?:a\s+)?(fake|deepfake|ai[- ]generated|cloned)\b/gi,
+    (_m, _subj, noun) => `Suspected ${noun.toLowerCase()}`,
+  );
+  out = out.replace(
+    /\b(this|it)\s+is\s+(a\s+)?fake\b/gi,
+    (_m, _subj, article) => `This looks like ${article ? 'a ' : ''}fake`,
+  );
+  out = out.replace(
+    /\b(this|it)\s+is\s+(?:definitely\s+|100%\s+|certainly\s+)?(?:a\s+)?(deepfake|ai[- ]generated|cloned)\b/gi,
+    (_m, _subj, noun) => `Possible ${noun.toLowerCase()}`,
+  );
+  out = out.replace(
+    /\b(this|it)\s+is\s+(?:definitely\s+|100%\s+|certainly\s+)?(?:a\s+)?\d{1,3}%\s*(real|authentic|genuine)\b/gi,
+    'Needs independent check',
+  );
+  out = out.replace(
+    /\b(this|it)\s+is\s+(?:definitely\s+|100%\s+|certainly\s+)?(real|authentic|genuine)\b/gi,
+    'Appears routine — verify directly',
+  );
+  out = out.replace(
+    /\b\d{1,3}%\s*(chance|probability|likely|sure|fake|ai|deepfake|real|authentic|genuine|cloned)\b/gi,
+    'suspected',
+  );
+  out = out.replace(/\bprobability\s*(of|:|=)\s*\d+\s*%?/gi, 'suspected');
+  out = out.replace(/\b\d{1,3}%\s+probability\s+of\b/gi, 'suspected');
+  out = scrubUntrustedPhonesAndUrls(out).replace(/\s{2,}/g, ' ').trim();
+  if (out) {
+    out = out.replace(/^([a-z])/, (_, c: string) => c.toUpperCase());
+  }
+  return out;
 }
 
 function sanitizeExtrasRecord(
@@ -297,6 +369,7 @@ export function validateModelOutput(
   opts?: {
     fallbackTestQuestions?: [string, string];
     fallbackDoNow?: [string, string, string];
+    hasMedia?: boolean;
   },
 ): ValidationOutcome {
   const errors: string[] = [];
@@ -355,18 +428,20 @@ export function validateModelOutput(
       ? obj.language
       : fallbackLanguage;
 
+  const mediaOpts = { hasMedia: opts?.hasMedia };
+
   const headline = capString(
-    sanitizeDeepfakeText(String(obj.headline))
+    sanitizeHeadline(String(obj.headline), mediaOpts)
       .split(/\s+/)
       .slice(0, 14)
       .join(' '),
     120,
   );
-  const summary = capString(sanitizeDeepfakeText(String(obj.summary)), 520);
-  const calmInstruction = capString(sanitizeDeepfakeText(String(obj.calmInstruction)), 300);
+  const summary = capString(sanitizeDeepfakeText(String(obj.summary), mediaOpts), 520);
+  const calmInstruction = capString(sanitizeDeepfakeText(String(obj.calmInstruction), mediaOpts), 300);
 
   const reasons = (obj.reasons as unknown[])
-    .map((r) => capString(sanitizeDeepfakeText(String(r || '')), 220))
+    .map((r) => capString(sanitizeDeepfakeText(String(r || ''), mediaOpts), 220))
     .filter(Boolean)
     .slice(0, 4);
 
@@ -381,7 +456,7 @@ export function validateModelOutput(
           modality: (['text', 'audio', 'video', 'image', 'behavior'].includes(String(o.modality))
             ? o.modality
             : 'behavior') as ObservationItem['modality'],
-          cue: capString(sanitizeDeepfakeText(String(o.cue)), 180),
+          cue: capString(sanitizeDeepfakeText(String(o.cue), mediaOpts), 180),
         }))
         .slice(0, 5)
     : [];
@@ -396,7 +471,7 @@ export function validateModelOutput(
             modality: (['text', 'audio', 'video', 'image', 'behavior'].includes(String(b.modality))
               ? b.modality
               : 'behavior') as ObservationItem['modality'],
-            cue: capString(sanitizeDeepfakeText(String(b.cue)), 180),
+            cue: capString(sanitizeDeepfakeText(String(b.cue), mediaOpts), 180),
           }))
           .slice(0, 4)
       : [],
@@ -405,6 +480,7 @@ export function validateModelOutput(
         typeof rawDf.limits === 'string' && stripControlChars(rawDf.limits)
           ? rawDf.limits
           : 'Compressed calls and videos produce similar artifacts; behavioral red flags outweigh acoustic or visual cues.',
+        { hasMedia: true },
       ),
       280,
     ),

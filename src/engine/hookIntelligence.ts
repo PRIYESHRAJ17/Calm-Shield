@@ -515,7 +515,8 @@ const PLAYBOOKS: PlaybookSpec[] = [
       hinglish: 'Fake Part-Time Job / Prepaid Task Script',
       hi: 'नकली पार्ट-टाइम जॉब / टास्क स्क्रिप्ट',
     },
-    matchRx: /\b(work-from-home|part-time|hotel rating|like youtube|prepaid task|registration fee|joining fee|only \d+ slots? left)\b|(घर बैठे कमाई|टास्क)/i,
+    matchRx:
+      /\b(prepaid task|daily task|like youtube|hotel rating|earn\s*(?:rs\.?|inr|₹)?\s*\d[\d,]*\s*(?:\/|per)\s*(?:day|hour|week|task)|(?:rs\.?|inr|₹)\s*\d[\d,]*\s*(?:\/|per)\s*(?:day|hour|task)|registration fee|joining fee|only \d+ slots? left|(?:work[- ]from[- ]home|part[- ]time)[^\n.]{0,40}\b(?:task|earn|salary|fee|deposit|slots?|youtube|rating|telegram))\b|(घर बैठे कमाई|प्रीपेड टास्क|टास्क)/i,
     steps: [
       {
         rx: /\b(job|work-from-home|part-time|hotel|youtube|earn|slots? left)\b/i,
@@ -597,6 +598,34 @@ const PLAYBOOKS: PlaybookSpec[] = [
       },
     ],
   },
+  {
+    id: 'otp_prize_lottery',
+    name: {
+      en: 'Fake Prize / Lottery / OTP Claim Script',
+      hinglish: 'Fake Prize / Lottery / OTP Claim Script',
+      hi: 'नकली इनाम / लॉटरी / ओटीपी स्क्रिप्ट',
+    },
+    matchRx:
+      /\b(claim (?:your )?(?:prize|reward|lottery|winnings?|gift|bonus|cashback)|you (?:have )?won|lucky draw|lottery winner|kbc (?:lottery|prize|winner)|gift voucher|prize money)\b|(इनाम|लॉटरी|कैशबैक जीतने)/i,
+    steps: [
+      {
+        rx: /\b(prize|lottery|reward|won|lucky draw|cashback|gift|bonus)\b|(इनाम|लॉटरी|कैशबैक)/i,
+        nextMove: {
+          en: 'They will ask for your OTP, UPI PIN, or a small "processing fee" to release or claim the prize.',
+          hinglish: 'Agle step mein woh prize chhudane ke naam par OTP, UPI PIN ya "processing fee" maangenge.',
+          hi: 'अगले कदम में वे इनाम दिलाने के नाम पर ओटीपी, यूपीआई पिन या "प्रोसेसिंग फीस" मांगेंगे।',
+        },
+      },
+      {
+        rx: /\b(otp|pin|fee|pay|send|transfer|upi|link|click)\b|(ओटीपी|पिन|शुल्क)/i,
+        nextMove: {
+          en: 'Sharing the OTP or paying a claim fee empties your account. Real prizes never ask for OTPs or upfront fees.',
+          hinglish: 'OTP batane ya claim fee dene se khata khali ho jaata hai. Asli prize kabhi OTP ya advance fee nahi maangta.',
+          hi: 'ओटीपी बताने या क्लेम फीस देने से खाता खाली हो जाता है। असली इनाम कभी ओटीपी या एडवांस फीस नहीं मांगता।',
+        },
+      },
+    ],
+  },
 ];
 
 export function matchScamPlaybook(
@@ -609,11 +638,15 @@ export function matchScamPlaybook(
   const combined = text || '';
   let chosen = PLAYBOOKS.find((p) => p.matchRx.test(combined));
   if (!chosen) {
-    if (tactics.includes('digital_arrest')) chosen = PLAYBOOKS[0];
-    else if (tactics.includes('family_emergency')) chosen = PLAYBOOKS[1];
-    else if (tactics.includes('too_good_to_be_true')) chosen = PLAYBOOKS[5];
-    else if (tactics.includes('malicious_link_app') || tactics.includes('credential_harvest')) {
-      chosen = PLAYBOOKS[4];
+    if (tactics.includes('digital_arrest')) {
+      chosen = PLAYBOOKS.find((p) => p.id === 'digital_arrest');
+    } else if (tactics.includes('family_emergency')) {
+      chosen = PLAYBOOKS.find((p) => p.id === 'voice_clone_relative');
+    } else if (
+      (tactics.includes('malicious_link_app') || tactics.includes('credential_harvest')) &&
+      /\b(kyc|bank|sim|pan|account|card)\b|(केवाईसी|बैंक|सिम|खाता)/i.test(combined)
+    ) {
+      chosen = PLAYBOOKS.find((p) => p.id === 'kyc_freeze');
     }
   }
   if (!chosen) return undefined;
